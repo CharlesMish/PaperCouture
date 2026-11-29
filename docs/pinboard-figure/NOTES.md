@@ -1,4 +1,4 @@
-# A paper doll on the pinboard (Claude, 2026-11-29; second pass the same day)
+# A paper doll on the pinboard (Claude, 2026-11-29; three passes the same day)
 
 Branch `claude/pinboard-figure`, stacked on `claude/figure-study`, which is stacked on
 PR #54. Asked for by Charlie after Astra's go-ahead on "the shirt-and-skirt study for the
@@ -81,6 +81,88 @@ about 1.8 of spare height, so it fits above their heads or below their feet. Mak
 dolls smaller does not help, because the clothes keep their size. That matters for the
 first scene, which wants a spare piece set to one side.
 
+## Third pass: Fish Market Saturday, a scene to open
+
+Go-ahead from Astra and Charlie: author the scene as a short recipe, ship the finished
+board it produces, and let the player change everything once it opens.
+
+![The scene as it opens](scene.jpg)
+
+### For the person using it
+
+- The pinboard has **Open a scene**, under Pin current piece. It lists *Fish Market
+  Saturday* with its one-line story.
+- On an empty board it opens in one click. The empty board is always reachable from
+  "View board (0/12)", so nothing has to be folded first.
+- With pieces on the board it asks: **Replace current board** or **Keep my board**.
+  Replacing is one change and one Undo brings the arrangement back. The note beside the
+  buttons says Undo lasts until the page is reloaded, because Undo is kept in memory.
+- It opens on Roomy cork with both friends dressed and the clutch in both their hands.
+  From there it is an ordinary board, saved as you play. Reloading brings back whoever
+  went home with the bag.
+
+![She went home with it](went-home.jpg)
+
+### How a scene is made
+
+- `src/scenes/fish-market-saturday.recipe.json` is the readable part: board, each
+  doll's place, hair and pose, and each piece's fold, paper, turn, square and place. A
+  piece is `"on"` a doll (its middle on her centre line) or `"between"` two dolls (midway
+  between their near hands).
+- `scripts/build-scene.cjs` prepares it. In a fresh browser it folds and pins every piece
+  through the app's own buttons, places everything, and refuses to write the board
+  unless each doll stands where the recipe says, every piece is on the board and
+  centred, and each doll wears and holds exactly what the recipe gives her.
+- `src/scenes/fish-market-saturday.board.json` is the result, an ordinary saved board of
+  173 kB. It is fetched only when the scene is opened (its own file in the build,
+  13 kB gzipped).
+- `build-scene.cjs <id> --check` rebuilds and compares. The build is repeatable: the
+  shipped file matched byte for byte when rebuilt on the dev server and on a production
+  preview.
+
+### Charlie's circles: the fit
+
+Two different things were wrong in the picture he marked.
+
+1. **The arm left her shoulder outside the shirt.** I measured the camp shirt's real
+   outline on the board. The card arm ran 0.03 to 0.05 outside the sleeve's top edge all
+   the way down. The shoulder and elbow are now inside the sleeve
+   (`DOLL.shoulder`, `DOLL.elbow`), and the card shoulders are a little narrower, so the
+   forearm comes out of the sleeve instead of lying over it.
+2. **The skirt and shirt sat left of her.** That was my test, which placed them with
+   0.08 nudges. The recipe centres each piece on its doll and the build fails if any is
+   more than a millionth of a unit off.
+
+The outfit keeps the look's own squares, 21.6 and 24 cm. The recommended 18 and 20 cm
+show more leg, but the shirt is then too narrow for her shoulders (right, below). I
+stayed with the look's sizes; this is a taste call for Charlie.
+
+![The look's sizes, and the recommended sizes](sizes.jpg)
+
+### Also changed
+
+- The worn-or-held rule moved, unchanged, into `src/board/carry.ts` so the shipped
+  scene can be checked without a page.
+- Her bounds are narrower (0.68 from 0.74) now that the elbows are closer in, and long
+  hair is a little shorter so it stays inside them at a full head tilt. The unit check
+  caught the hair when I narrowed the bounds.
+- The scene stands the friends so each has room to step clear of the clutch. With the
+  first positions the fish-shirt doll met the board's edge while her friend's hand was
+  still on the bag.
+
+### For Astra
+
+10. **Where the opener lives.** A closed "Open a scene" section in the board's tools. It
+    is easy to miss on a first visit; the scene has no entry point outside the pinboard.
+11. **Undo after Replace lasts until reload.** That is how every Undo on the board
+    works. The saved board itself is replaced at once.
+12. **Opening gives each piece a new id**, so opening twice never collides.
+13. **The doll's arms moved.** A board saved from this branch before today with a piece
+    in her hand may find the hand a few hundredths away. Nothing merged is affected.
+14. **No snapping.** Clothes dropped by hand still land wherever they are dropped. A
+    gentle pull to her centre line would make hand-dressed dolls fit as neatly as the
+    scene does. I have not built it.
+
 ## Decisions for Astra to look at
 
 1. **Her bounds leave the forearms out** (`PAPER_FIGURE_ENVELOPE` in `src/board/decor.ts`).
@@ -120,6 +202,9 @@ first scene, which wants a spare piece set to one side.
 - **Arms in front of clothes.** Card lies under all paper, as the outline does.
 
 ## Files
+
+Third pass: `src/scenes/` (recipe, board, list), `src/board/carry.ts`,
+`scripts/build-scene.cjs`, `scripts/check-scenes.ts`, `scripts/check-scene-browser.cjs`.
 
 - `src/board/model.ts`: `FigureLook`, `guideStyle`, `figures`, validation, deep copy.
 - `src/board/decor.ts`: `makePaperFigures`, `PAPER_FIGURE_ENVELOPE`; the outline's layout
@@ -162,6 +247,14 @@ Node 22.23 in a Linux container, headless Chrome with SwiftShader. Not Node 24.
   `check-board-stacking-browser` and `check-board-space-browser` pass against the dev
   server; `check-board-review-browser` and `check-roomy-board` pass against a production
   preview. The same five pass on the commit before this one.
+- Third pass: `scripts/check-scenes.ts` (in `npm test`) reads the shipped board without
+  a browser: it parses under the saved board's rules, matches its recipe, opens with
+  each doll in her own clothes and both holding the clutch, and lets either step away
+  with it while the other lets go. `scripts/check-scene-browser.cjs` passes on the dev
+  server and a production preview: one click on an empty board; the fish-shirt doll
+  steps away with the clutch and a reload keeps it; Keep my board changes nothing;
+  Replace is one Undo; no sideways scroll at 390 and 320 px. All five existing pinboard
+  browser checks and the paper doll check pass again after the arm change.
 - `check-companion-browser.cjs` still could not be run: it needs a frozen baseline build.
 - **Not tested:** a real phone, real touch, Safari or Firefox, CI, Node 24. Nothing here
   has been cut from card or folded.

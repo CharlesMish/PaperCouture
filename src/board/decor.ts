@@ -243,9 +243,9 @@ export function makeFigureGuides(count: 1 | 2, width: number, height: number, to
 }
 
 /** The paper figure's own measures, in the outline guide's units: origin near the waist, +y up. */
-const DOLL = { head: [0, 1.36] as Point, r: .26, shoulderY: .98, shoulder: [.37, .85] as Point, elbow: [.66, .40] as Point, forearm: .72, limb: .135 };
+const DOLL = { head: [0, 1.36] as Point, r: .26, shoulderY: .98, shoulder: [.32, .84] as Point, elbow: [.58, .37] as Point, forearm: .72, limb: .135 };
 /** Head (with any hair), body, upper arms and feet. The same for every pose and hair, so bounds never jump. */
-export const PAPER_FIGURE_ENVELOPE = { minX: -.74, maxX: .74, minY: -1.72, maxY: 1.88 };
+export const PAPER_FIGURE_ENVELOPE = { minX: -.68, maxX: .68, minY: -1.72, maxY: 1.88 };
 export const PAPER_FIGURE_DEFAULT_ARM = 8;
 /** Shoulders to hips, head to feet: what a piece must sit on to be worn. Narrower than the envelope, which reaches the elbows. */
 export const PAPER_FIGURE_BODY = { minX: -.46, maxX: .46, minY: PAPER_FIGURE_ENVELOPE.minY, maxY: PAPER_FIGURE_ENVELOPE.maxY };
@@ -281,7 +281,8 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
     const back = new THREE.Shape();
     if (look.hair === 'long') {
       back.moveTo(-r * 1.12, r * .3); back.quadraticCurveTo(-r * 1.2, r * 1.3, 0, r * 1.28); back.quadraticCurveTo(r * 1.2, r * 1.3, r * 1.12, r * .3);
-      back.lineTo(r * 1.3, -r * 4.4); back.lineTo(-r * 1.3, -r * 4.4); back.closePath();
+      // Long enough to fall behind the shoulders, short enough to stay inside her bounds at a full tilt.
+      back.lineTo(r * 1.3, -r * 3.6); back.lineTo(-r * 1.3, -r * 3.6); back.closePath();
     } else if (look.hair === 'bun') {
       back.absellipse(0, r * .2, r * 1.5, r * 1.02, 0, Math.PI * 2);
       head.add(cardMesh(new THREE.Shape().absellipse(0, r * 1.42, r * .62, r * .5, 0, Math.PI * 2), ink, 0));
@@ -307,7 +308,7 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
     figure.add(neck);
 
     // One piece of card from the shoulders to the ankles: the silhouette to pin clothes on.
-    const half: Point[] = [[.085, 1.04], [.11, .995], [.36, .92], [.42, .84], [.33, .60], [.27, .08], [.36, -.36], [.30, -.95], [.215, -1.50]];
+    const half: Point[] = [[.085, 1.04], [.11, .995], [.33, .92], [.38, .84], [.31, .60], [.27, .08], [.36, -.36], [.30, -.95], [.215, -1.50]];
     const inner: Point[] = [[.075, -1.50], [.09, -.95], [0, -.50]];
     const body = new THREE.Shape(); body.moveTo(...half[0]);
     body.splineThru(half.slice(1).map(([x, y]) => new THREE.Vector2(x, y)));
@@ -322,7 +323,8 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
     for (const side of [-1, 1]) {
       const [sx, sy] = DOLL.shoulder, [ex, ey] = DOLL.elbow, length = Math.hypot(ex - sx, ey - sy);
       const nx = -(ey - sy) / length * w, ny = (ex - sx) / length * w;
-      // Upper arm to a fixed elbow, where a short sleeve ends. The forearm turns there.
+      // Upper arm to a fixed elbow, both set to lie inside the camp shirt's sleeve at its
+      // usual size, so the forearm comes out of the sleeve rather than over it.
       figure.add(cardMesh(polygon([[sx + nx, sy + ny], [sx - nx, sy - ny], [ex - nx, ey - ny], [ex + nx, ey + ny]].map(([x, y]) => [x * side, y] as Point)), card, .0009));
       figure.add(cardMesh(new THREE.Shape().absarc(ex * side, ey, w * 1.08, 0, Math.PI * 2), card, .0009));
       const raise = (side < 0 ? look.left : look.right) ?? PAPER_FIGURE_DEFAULT_ARM;

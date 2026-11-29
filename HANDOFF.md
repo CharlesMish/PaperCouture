@@ -12,6 +12,11 @@ paper lying on the hand, not by overlapping rectangles; a piece in both dolls' h
 with whichever is picked up; and the paper doll's controls say "doll". The notes have the
 new rule and two more decisions (8 and 9).
 
+Third pass, same day: *Fish Market Saturday* opens as a scene from the pinboard (one
+click on an empty board; Replace or Keep otherwise; one Undo). It is written as a recipe
+in `src/scenes/` and prepared into an ordinary saved board by `scripts/build-scene.cjs`.
+The doll's arms now sit inside the camp shirt's sleeves. Decisions 10 to 14 are new.
+
 # Paper Couture — figure study (Claude, 2026-11-27)
 
 Branch `claude/figure-study`, stacked on PR #54. A sketch-lane page asking whether the

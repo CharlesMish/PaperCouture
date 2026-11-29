@@ -4,6 +4,8 @@ import { rotationCheckPaper } from '../papers/rotationCheck';
 import { BACKGROUNDS, Background, BoardAppearance, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, MAX_PIECES } from '../board/model';
 import { PAPER_FIGURE_DEFAULT_ARM } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
+import { takenBy } from '../board/carry';
+import { Scene, SCENES } from '../scenes';
 import { createCorkTexture } from '../board/surfaces';
 import { capture, restore } from '../board/snapshot';
 import { BOARD_WIDTH as WIDTH, BOARD_HEIGHT as HEIGHT, BOARD_MARGIN as MARGIN, BOARD_FORMATS, BoardFormat } from '../board/layout';
@@ -79,6 +81,9 @@ export class Pinboard {
   private savedSize = document.createElement('p');
   private pieces = document.createElement('select');
   private status = document.createElement('p');
+  private sceneAsk = document.createElement('div');
+  private sceneWaiting?: Scene;
+  private sceneButtons: HTMLButtonElement[] = [];
   private storageStatus = document.createElement('p');
   private saveWarning = '';
   private unsaved = false;
@@ -118,6 +123,27 @@ export class Pinboard {
     };
     this.savedSize.className = 'editor-readout';
     this.add = this.button('Pin current piece', () => this.pin()); this.add.classList.add('btn-primary');
+    // Scenes: a prepared board to open and change. An empty board opens one at once;
+    // an arrangement is only replaced when the person says so, and one Undo brings it back.
+    const scenes = document.createElement('details'); scenes.className = 'board-scenes';
+    const scenesSummary = document.createElement('summary'); scenesSummary.textContent = 'Open a scene';
+    const scenesBody = document.createElement('div'); scenesBody.className = 'board-finish-controls';
+    for (const scene of SCENES) {
+      const story = document.createElement('p'); story.className = 'editor-readout'; story.textContent = scene.story;
+      const open = this.button(`Open ${scene.title}`, () => {
+        if (!this.state.items.length) { void this.openScene(scene); return; }
+        this.sceneWaiting = scene; this.refresh(); replace.focus();
+      });
+      this.sceneButtons.push(open); scenesBody.append(story, open);
+    }
+    const sceneWarning = document.createElement('p'); sceneWarning.className = 'editor-readout';
+    sceneWarning.textContent = 'This replaces the board you have now. Undo brings it back, until you reload or leave this page.';
+    const replace = this.button('Replace current board', () => { const scene = this.sceneWaiting; this.sceneWaiting = undefined; if (scene) void this.openScene(scene); });
+    const keep = this.button('Keep my board', () => { this.sceneWaiting = undefined; this.refresh(); this.status.textContent = 'Your board is unchanged.'; });
+    const sceneChoice = document.createElement('div'); sceneChoice.className = 'editor-actions'; sceneChoice.append(replace, keep);
+    this.sceneAsk.className = 'board-scene-ask'; this.sceneAsk.setAttribute('role', 'group'); this.sceneAsk.setAttribute('aria-label', 'Replace your board with this scene?');
+    this.sceneAsk.append(sceneWarning, sceneChoice); this.sceneAsk.hidden = true; scenesBody.append(this.sceneAsk);
+    scenes.append(scenesSummary, scenesBody);
     const selectionLabel = this.label('Selected', this.pieces, 'Selected board piece');
     this.pieces.onchange = () => { this.focusPaper(); this.placingPin = false; this.finishDrag(false); this.state.selected = this.pieces.value; this.refresh(); this.render(); };
     const formatLabel = this.label('Board size', this.format, 'Board size');
@@ -291,7 +317,7 @@ export class Pinboard {
     finishBody.append(this.label('Surface', this.surface, 'Board surface'), this.label('Pins', this.pinStyle, 'Pin style'), pinActions,
       this.label('Outfit guide', this.guide, 'Figure guide'), this.label('Guide style', this.guideStyle, 'Figure guide style'), this.guideAdjust, explanation, guideLabel, this.label('Light', this.lighting, 'Board lighting'), this.photo);
     finish.append(summary, finishBody);
-    tools.append(sourceLabel, sizeLabel, this.sizeNote, this.add, workshop, finish, formatLabel, selectionLabel, this.savedSize, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
+    tools.append(sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
     const photoBar = document.createElement('div'); photoBar.className = 'board-photo-bar';
     this.photoSave = this.button('Save photograph', () => { void this.exportPNG(); }); this.photoSave.classList.add('btn-primary');
     photoBar.append(this.button('Back to arranging', () => this.setPhotoMode(false)), this.photoSave);
@@ -390,44 +416,18 @@ export class Pinboard {
     const appearance = this.state.appearance; if (!appearance) return;
     appearance.figures = { ...appearance.figures, [id]: { ...appearance.figures?.[id], ...change } };
   }
-  /**
-   * What a paper doll takes with her when she is picked up.
-   *
-   * Worn: the piece's middle is on her body, or half of it is. If two dolls could
-   * wear it, the one with more of it does. A worn piece is never taken by a hand.
-   *
-   * Held: nobody wears it, and its paper (not its bounding box) lies over one of
-   * her hands. A piece in both dolls' hands goes with whichever doll is picked
-   * up, which is how one hands it to the other.
-   *
-   * Decided at pick-up, so nothing is saved and a piece is hers only while it is on her.
-   */
+  /** A doll with what she wears and holds (see `takenBy`), and how far the whole doll may travel before any part meets the board's edge. */
   private dollCarry(id: GuideId): DollCarry | undefined {
     if (!this.paperFigure) return;
     this.syncDecor();
     const info = this.decor.guideInfo(id), region = this.decor.guideRegion(id); if (!info || !region) return;
     const { width, height } = this.layout;
-    const dolls = (['one', 'left', 'right'] as GuideId[]).filter(doll => this.decor.guideInfo(doll));
-    const shared = (a: THREE.Box3, b: THREE.Box3) => Math.max(0, Math.min(a.max.x, b.max.x) - Math.max(a.min.x, b.min.x)) * Math.max(0, Math.min(a.max.y, b.max.y) - Math.max(a.min.y, b.min.y));
     const x: [number, number] = [-width/2 + MARGIN - region.min.x, width/2 - MARGIN - region.max.x];
     const y: [number, number] = [-height/2 + MARGIN - region.min.y, height/2 - MARGIN - region.max.y];
     const items: DollCarry['items'] = [];
     this.position();
-    for (const item of this.state.items) {
-      const group = this.groups.get(item.id); if (!group) continue;
-      const box = new THREE.Box3().setFromObject(group, true), area = (box.max.x - box.min.x) * (box.max.y - box.min.y);
-      const cx = (box.min.x + box.max.x) / 2, cy = (box.min.y + box.max.y) / 2;
-      const worn = (doll: GuideId) => {
-        const body = this.decor.guideBody(doll)!, on = shared(box, body);
-        const centred = cx >= body.min.x && cx <= body.max.x && cy >= body.min.y && cy <= body.max.y;
-        return centred || on >= area * .5 ? on : 0;
-      };
-      // The middle of the hand and four points toward its edge, so a piece need only touch it.
-      const holds = (doll: GuideId) => this.decor.guideHands(doll).some(hand =>
-        [[0, 0], [.8, 0], [-.8, 0], [0, .8], [0, -.8]].some(([ox, oy]) => this.decor.paperOver(hand.x + ox * hand.radius, hand.y + oy * hand.radius, group)));
-      const mine = worn(id), wearers = dolls.filter(doll => worn(doll) > 0);
-      const held = !wearers.length && holds(id);
-      if (!held && !(mine > 0 && wearers.every(doll => worn(doll) <= mine))) continue;
+    for (const { id: piece, box, held } of takenBy(this.decor, id, this.groups)) {
+      const item = this.state.items.find(i => i.id === piece); if (!item) continue;
       items.push({ id: item.id, x: item.x, y: item.y, ...(held ? { held } : {}) });
       // Every part of the doll stays on the board, so she keeps her shape at the edges.
       const lx = -width/2 + MARGIN - box.min.x, hx = width/2 - MARGIN - box.max.x, ly = -height/2 + MARGIN - box.min.y, hy = height/2 - MARGIN - box.max.y;
@@ -510,6 +510,20 @@ export class Pinboard {
     this.size.value = String(selected);
     this.sizeNote.textContent = `${source.companionCm?.length ? `New capture: ${describePaperSize(startingPaperSize(source, selected))}. ` : ''}Workshop is a close-up; this square size applies to the next capture. Printed features stay aligned. Pinned pieces keep their size.`;
   }
+  /** Put a prepared scene on the board as one change. It is read under the saved board's own rules, and its pieces get ids of their own. */
+  private async openScene(scene: Scene) {
+    if (this.exporting) return;
+    this.sceneButtons.forEach(button => button.disabled = true);
+    try {
+      const next = this.store.parse(await scene.board());
+      next.items = next.items.map(item => ({ ...item, id: crypto.randomUUID() })); next.selected = null;
+      const replaced = this.state.items.length;
+      this.focusPaper(); this.mutate(() => { this.state = next; });
+      this.status.textContent = `${scene.title} is open. ${scene.story} Pick one of them up by her head and see who keeps it.`
+        + (replaced ? ' Undo brings your board back.' : '');
+    } catch { this.status.textContent = 'This scene could not be opened. Your board is unchanged.'; }
+    this.sceneWaiting = undefined; this.refresh();
+  }
   private checkpoint(before: BoardState) { this.history.push(before); if (this.history.length > 20) this.history.shift(); }
   private mutate(action: () => void, keepGuideMode = false) {
     if (this.exporting) return;
@@ -573,6 +587,7 @@ export class Pinboard {
     this.title.focus({ preventScroll: true }); this.dialog.scrollTop = 0; this.render();
   }
   private refresh() {
+    this.sceneAsk.hidden = !this.sceneWaiting; this.sceneButtons.forEach(button => button.disabled = this.exporting);
     this.title.textContent = `Your pinboard · ${this.state.items.length}/${MAX_PIECES}`;
     this.format.value = this.state.format ?? 'standard';
     this.note.textContent = `${this.state.format === 'roomy' ? 'Roomy gives more arranging space; pieces appear smaller in the overview. ' : ''}PNG · ${this.layout.exportWidth} × ${this.layout.exportHeight}. Board saves on this device. Undo keeps the last 20 changes in this tab.`;

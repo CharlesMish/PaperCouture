@@ -143,6 +143,8 @@ export class BoardStore {
   private last: string | null = null;
   private blocked = false;
   constructor(private storage: () => Pick<Storage, 'getItem' | 'setItem'>, private paperIds: readonly string[]) {}
+  /** Read a board from text under the same rules as the saved one. Nothing is stored. */
+  parse(text: string): BoardState { return parseBoard(text, this.paperIds); }
   load(): BoardState {
     this.last = this.storage().getItem(BOARD_KEY);
     try { return this.last === null ? emptyBoard() : parseBoard(this.last, this.paperIds); }
