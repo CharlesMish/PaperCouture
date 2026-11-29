@@ -28,6 +28,14 @@ const key = 'paper-couture.pinboard.v1';
  const drag = async (from,dx,dy) => { const l=await layout(), r=await canvas().boundingBox(); await page.mouse.move(from.x,from.y); await page.mouse.down(); await page.mouse.move(from.x+dx/l.width*r.width/2,from.y-dy/l.height*r.height/2,{steps:3}); await page.mouse.move(from.x+dx/l.width*r.width,from.y-dy/l.height*r.height,{steps:4}); await page.mouse.up(); await page.waitForFunction(()=>!paperCouture.pinboard.drag); };
  const offsets = (state,id) => { const g=state.appearance.guideTransforms?.[id]; return state.items.map(i=>[i.x-g.x,i.y-g.y]); };
  const close = (a,b,eps=1e-9) => Math.abs(a-b)<=eps;
+ const boxOf = id => page.evaluate(id=>{const b=paperCouture.pinboard,x=b.selection.box.clone().setFromObject(b.groups.get(id),true);return {minX:x.min.x,maxX:x.max.x,minY:x.min.y,maxY:x.max.y,x:(x.min.x+x.max.x)/2,y:(x.min.y+x.max.y)/2}},id);
+ const carries = id => page.evaluate(id=>paperCouture.pinboard.dollCarry(id).items.map(i=>({id:i.id,held:!!i.held})),id);
+ const hands = id => page.evaluate(id=>paperCouture.pinboard.decor.guideHands(id),id);
+ const region = id => page.evaluate(id=>{const r=paperCouture.pinboard.decor.guideRegion(id);return {minX:r.min.x,maxX:r.max.x,minY:r.min.y,maxY:r.max.y}},id);
+ const overlap = (a,b) => Math.max(0,Math.min(a.maxX,b.maxX)-Math.max(a.minX,b.minX))*Math.max(0,Math.min(a.maxY,b.maxY)-Math.max(a.minY,b.minY));
+ // Drag a piece by its middle until its middle is at a board point.
+ const pieceTo = async (id,x,y) => { const at=await boxOf(id); await drag(await screen(at.x,at.y),x-at.x,y-at.y); };
+ const item = (state,id) => state.items.find(i=>i.id===id);
  const onBoard = () => page.evaluate(()=>{const b=paperCouture.pinboard,l=b.layout,m=.08;const boxes=[...b.groups.values()].map(g=>b.selection.box.clone().setFromObject(g,true));return boxes.every(x=>x.min.x>=-l.width/2+m-1e-6&&x.max.x<=l.width/2-m+1e-6&&x.min.y>=-l.height/2+m-1e-6&&x.max.y<=l.height/2-m+1e-6)});
  try {
   // An earlier board with the outline guide: nothing about it may change.
@@ -54,6 +62,10 @@ const key = 'paper-couture.pinboard.v1';
   assert.deepEqual(state.items,beforeOutline.items,'Changing the guide style moves no paper');
   assert(await page.evaluate(()=>paperCouture.pinboard.decor.paperFigures));
   assert(await page.locator('.board-figure-tools').isVisible());
+  // Everyday words while she is a doll; the outline keeps its own.
+  for (const name of ['Move doll','Reset doll','Doll left','Doll right','Doll up','Doll down']) assert(await btn(name).isVisible(),`${name} is offered`);
+  assert.equal(await btn('Move guide').count(),0); assert.equal(await page.locator('.board-guide-adjust > summary').innerText(),'Adjust dolls');
+  assert(await page.getByText('Keep doll in photograph',{exact:true}).isVisible());
   await canvas().screenshot({path:path.join(out,'dressed.png')});
   const worn = await page.evaluate(()=>paperCouture.pinboard.dollCarry('one').items.map(i=>i.id));
   assert.deepEqual(worn.sort(),[skirt,shirt].sort(),'She is wearing the shirt and the skirt');
@@ -103,12 +115,12 @@ const key = 'paper-couture.pinboard.v1';
 
   // Keyboard: Move guide and the arrow keys carry her clothes too.
   await page.locator('.board-finish').evaluate(e=>e.open=true); await page.locator('.board-guide-adjust').evaluate(e=>e.open=true);
-  await btn('Move guide').click(); await canvas().focus(); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowUp');
+  await btn('Move doll').click(); await canvas().focus(); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowUp');
   state = await board(); assert(close(state.appearance.guideTransforms.one.x,-.08)&&close(state.appearance.guideTransforms.one.y,.08));
   for (const [i,item] of state.items.entries()) { assert(close(item.x-before.items[i].x,-.08)); assert(close(item.y-before.items[i].y,.08)); }
-  await btn('Reset guide').click(); state = await board(); assert.deepEqual(state.items,before.items,'Reset guide brings her clothes home with her'); assert.equal(state.appearance.guideTransforms,undefined);
-  await btn('Done moving guide').click();
-  note('Move guide with the arrow keys carries her clothes; Reset guide brings them home with her.');
+  await btn('Reset doll').click(); state = await board(); assert.deepEqual(state.items,before.items,'Reset doll brings her clothes home with her'); assert.equal(state.appearance.guideTransforms,undefined);
+  await btn('Done moving doll').click();
+  note('Move doll with the arrow keys carries her clothes; Reset doll brings them home with her.');
 
   // Pose and hair. One Undo step per change, and the pose never moves the doll.
   const posed = await board();
@@ -152,6 +164,58 @@ const key = 'paper-couture.pinboard.v1';
   assert.deepEqual(fs.readFileSync(file),Buffer.from(expected.split(',')[1],'base64')); await btn('Back to arranging').click();
   note('After a reload the board and both figures are the same; the photograph keeps them and matches the scene byte for byte.');
 
+  // Astra's test. Two friends meet at the Saturday market; one brought the other a little folded clutch.
+  // Both are dressed, the clutch is between their hands, and each steps away in turn.
+  await pinLook('design=fit-flare&paper=plum-scatter'); state = await board(); const dress = state.items.at(-1).id;
+  let right = await figure('right'); await pieceTo(dress,right.pose.x,right.pose.y);
+  assert.deepEqual((await carries('right')).map(c=>c.id),[dress],'Her friend is dressed now');
+  await page.locator('.board-finish').evaluate(e=>e.open=true); await page.locator('.board-guide-adjust').evaluate(e=>e.open=true);
+  await choose('Guide to adjust','left'); await page.getByLabel('Figure arm on your right',{exact:true}).fill('40');
+  await choose('Guide to adjust','right'); await page.getByLabel('Figure arm on your left',{exact:true}).fill('45');
+  // Stand them so their near hands almost meet, with room on the board for each to step away.
+  await drag(await head('left'),-1.0-(await figure('left')).pose.x,0); let near = [(await hands('left'))[1],(await hands('right'))[0]];
+  await drag(await head('right'),.12-(near[1].x-near[0].x),near[0].y+.1-near[1].y);
+  near = [(await hands('left'))[1],(await hands('right'))[0]];
+  assert(Math.abs(near[1].x-near[0].x)<.25&&Math.abs(near[1].y-near[0].y)<.25,`Their hands almost meet (${JSON.stringify(near)})`);
+  await page.keyboard.press('Escape'); await pinLook('design=clutch&paper=indigo-lattice'); state = await board(); const clutch = state.items.at(-1).id;
+  await pieceTo(clutch,(near[0].x+near[1].x)/2,(near[0].y+near[1].y)/2);
+  const held = id => carries(id).then(list=>list.find(c=>c.id===clutch));
+  assert.deepEqual(await held('left'),{id:clutch,held:true}); assert.deepEqual(await held('right'),{id:clutch,held:true},'The clutch is in both their hands');
+  await canvas().screenshot({path:path.join(out,'market.png')});
+  // She steps away with it. Her friend, and everything her friend wears, stays put.
+  let meeting = await board(); await drag(await head('left'),-.2,0); state = await board();
+  const went = state.appearance.guideTransforms.left.x-meeting.appearance.guideTransforms.left.x; assert(went<-.15,`She stepped away (${went})`);
+  assert(close(item(state,clutch).x-item(meeting,clutch).x,went),'The clutch went with her');
+  for (const id of [skirt,shirt]) assert(close(item(state,id).x-item(meeting,id).x,went));
+  assert.deepEqual(item(state,dress),item(meeting,dress),'Her friend\'s dress stayed put'); assert.deepEqual(state.appearance.guideTransforms.right,meeting.appearance.guideTransforms.right);
+  assert.match(await page.locator('.board-tools [role=status]').last().innerText(),/2 pieces she is wearing and the Envelope clutch in her hand/);
+  // She comes back, and this time her friend goes home with it.
+  await drag(await head('left'),.2,0); assert.deepEqual(await held('right'),{id:clutch,held:true},'Back in both their hands');
+  meeting = await board(); await drag(await head('right'),.2,0); state = await board();
+  const left = state.appearance.guideTransforms.right.x-meeting.appearance.guideTransforms.right.x; assert(left>.15,`Her friend stepped away (${left})`);
+  assert(close(item(state,clutch).x-item(meeting,clutch).x,left),'The clutch changed hands'); assert(close(item(state,dress).x-item(meeting,dress).x,left));
+  for (const id of [skirt,shirt]) assert.deepEqual(item(state,id),item(meeting,id),'The first friend\'s shirt and skirt stayed put');
+  assert.match(await page.locator('.board-tools [role=status]').last().innerText(),/the piece she is wearing and the Envelope clutch in her hand/);
+  await canvas().screenshot({path:path.join(out,'handed-over.png')});
+  note('Both dressed with a clutch between their hands: whoever steps away takes it, she can bring it back, and then her friend can take it instead. Nothing the other is wearing moves either time.');
+
+  // A hand outranks a rectangle. The clutch sits on one doll's hand while most of it is inside the other doll's bounds.
+  right = await figure('right'); const leftNow = await figure('left');
+  await drag(await head('right'),leftNow.pose.x+1.7-right.pose.x,leftNow.pose.y-right.pose.y);   // she brings the clutch along
+  const reach = (await hands('left'))[1]; await pieceTo(clutch,reach.x,reach.y);
+  const clutchBox = await boxOf(clutch), mine = overlap(clutchBox,await region('left')), hers = overlap(clutchBox,await region('right'));
+  assert(hers>mine,`The other doll's bounds hold more of the clutch (${hers.toFixed(3)} against ${mine.toFixed(3)})`);
+  assert.deepEqual(await held('left'),{id:clutch,held:true},'It is in her hand, so it is hers'); assert.equal(await held('right'),undefined);
+  meeting = await board(); await drag(await head('right'),.25,0); state = await board();
+  assert.deepEqual(item(state,clutch),item(meeting,clutch),'The friend stepping away leaves it in her hand');
+  // And a hand laid on a friend's clothes takes nothing: what is worn stays worn.
+  await btn('Undo').click(); const hem = await boxOf(dress), touch = (await hands('left'))[1];
+  await drag(await head('right'),touch.x-(hem.minX+.45),touch.y-hem.y); // her dress slides under the first friend's hand
+  const laid = (await hands('left'))[1], under = await page.evaluate(([id,h])=>paperCouture.pinboard.decor.paperOver(h.x,h.y,paperCouture.pinboard.groups.get(id)),[dress,laid]);
+  assert(under,'Her hand is on her friend\'s dress'); assert(!(await carries('left')).some(c=>c.id===dress),'A worn piece is never taken by a hand');
+  note('With the clutch on one doll\'s hand and mostly inside the other doll\'s bounds, it stays with the hand. A hand resting on a friend\'s dress does not take the dress.');
+  for (let i=0;i<4;i++) await btn('Undo').click();
+
   // Phone widths: no sideways scroll, and a finger picks her up too.
   for (const [width,height] of [[390,844],[320,568]]) {
     await page.setViewportSize({width,height}); await page.locator('.board-tools').evaluate(e=>e.scrollTop=0);
@@ -160,7 +224,7 @@ const key = 'paper-couture.pinboard.v1';
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[from]}); await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:from.x+14,y:from.y+6}]}); await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:from.x+26,y:from.y+12}]});
     await page.waitForFunction(()=>paperCouture.pinboard.drag?.moved); await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await page.waitForFunction(()=>!paperCouture.pinboard.drag);
     state = await board(); const moved = state.appearance.guideTransforms.left.x-start.appearance.guideTransforms.left.x; assert(moved>0);
-    for (const [i,item] of state.items.entries()) assert(close(item.x-start.items[i].x,moved));
+    for (const id of [skirt,shirt]) assert(close(item(state,id).x-item(start,id).x,moved));
     await canvas().screenshot({path:path.join(out,`phone-${width}.png`)}); await btn('Undo').click(); assert.deepEqual(await board(),start);
   }
   note('At 390 and 320 px wide there is no sideways scroll and a touch drag on her head carries her clothes. Emulated touch only; no real phone.');

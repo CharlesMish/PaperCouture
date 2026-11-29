@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BoardState, GuideId, GuideTransform } from './model';
-import { makeFigureGuides, makePaperFigures, makePin, disposeDecor, figureGuideBounds, setFigureGuideStrokeScale } from './decor';
+import { makeFigureGuides, makePaperFigures, makePin, disposeDecor, figureGuideBounds, setFigureGuideStrokeScale, PAPER_FIGURE_BODY } from './decor';
 import { BOARD_MARGIN } from './layout';
 
 interface GuideSlot {
@@ -50,10 +50,24 @@ export class BoardDecor {
   }
 
   /** Where a paper figure's hands are on the board, wherever her arms are turned. */
-  guideHands(id: GuideId): THREE.Vector2[] {
+  guideHands(id: GuideId): { x: number; y: number; radius: number }[] {
     const slot = this.guides.get(id), hands = slot?.object.userData.hands as [number, number][] | undefined; if (!slot || !hands) return [];
+    const scale = slot.baseScale * slot.pose.scale, radius = (slot.object.userData.handRadius as number) * scale;
+    return hands.map(([x, y]) => ({ x: slot.pose.x + x * scale, y: slot.pose.y + y * scale, radius }));
+  }
+
+  /** Shoulders to hips, head to feet, where she stands now: a piece sitting here is worn. */
+  guideBody(id: GuideId): THREE.Box3 | undefined {
+    const slot = this.guides.get(id); if (!slot || !slot.object.userData.envelope) return;
     const scale = slot.baseScale * slot.pose.scale;
-    return hands.map(([x, y]) => new THREE.Vector2(slot.pose.x + x * scale, slot.pose.y + y * scale));
+    return new THREE.Box3(new THREE.Vector3(slot.pose.x + PAPER_FIGURE_BODY.minX * scale, slot.pose.y + PAPER_FIGURE_BODY.minY * scale, 0),
+      new THREE.Vector3(slot.pose.x + PAPER_FIGURE_BODY.maxX * scale, slot.pose.y + PAPER_FIGURE_BODY.maxY * scale, 0));
+  }
+
+  /** True when this pinned piece's own paper, not just its bounding box, lies over a point of the board. */
+  paperOver(x: number, y: number, piece: THREE.Object3D): boolean {
+    piece.updateMatrixWorld(true);
+    return !!this.hit(x, y, [piece]);
   }
 
   /** The board area a figure stands in: head, body and feet at its present place and size. */

@@ -7,6 +7,11 @@ pieces, then drag her by the head and her clothes come with her. **Astra: start 
 decisions to look at and exactly what was tested. The outline guide and boards saved
 before this are unchanged. CI has not run.
 
+Second pass, same day: Astra's clutch test. A piece on a doll's hand is now hers by the
+paper lying on the hand, not by overlapping rectangles; a piece in both dolls' hands goes
+with whichever is picked up; and the paper doll's controls say "doll". The notes have the
+new rule and two more decisions (8 and 9).
+
 # Paper Couture — figure study (Claude, 2026-11-27)
 
 Branch `claude/figure-study`, stacked on PR #54. A sketch-lane page asking whether the

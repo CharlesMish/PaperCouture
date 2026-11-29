@@ -247,6 +247,8 @@ const DOLL = { head: [0, 1.36] as Point, r: .26, shoulderY: .98, shoulder: [.37,
 /** Head (with any hair), body, upper arms and feet. The same for every pose and hair, so bounds never jump. */
 export const PAPER_FIGURE_ENVELOPE = { minX: -.74, maxX: .74, minY: -1.72, maxY: 1.88 };
 export const PAPER_FIGURE_DEFAULT_ARM = 8;
+/** Shoulders to hips, head to feet: what a piece must sit on to be worn. Narrower than the envelope, which reaches the elbows. */
+export const PAPER_FIGURE_BODY = { minX: -.46, maxX: .46, minY: PAPER_FIGURE_ENVELOPE.minY, maxY: PAPER_FIGURE_ENVELOPE.maxY };
 
 function cardMesh(shape: THREE.Shape, material: THREE.Material, z: number): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), material);
@@ -344,6 +346,7 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
     figure.userData.envelope = PAPER_FIGURE_ENVELOPE;
     // The middle of each hand, so a piece laid there can be told as held.
     figure.userData.hands = hands;
+    figure.userData.handRadius = w;
     // Where a pin goes: the crown of the head, after its tilt.
     figure.userData.pinPoint = [hx - Math.sin(tilt) * r * .98, hy + Math.cos(tilt) * r * .98] as Point;
     figures.add(figure);

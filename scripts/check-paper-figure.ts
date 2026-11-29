@@ -53,7 +53,10 @@ for (const [width, height] of [[3.6, 4.2], [4.8, 5.6]]) for (const count of [1, 
       const picked = decor.guideAt(info.pose.x, info.pose.y + 1.36 * s);
       assert.ok(picked && ids.includes(picked));
       assert.equal(decor.guideAt(region.min.x + .01, region.max.y - .01), undefined);
-      assert.equal(decor.guideHands(id).length, 2);
+      const body = decor.guideBody(id)!, hands = decor.guideHands(id);
+      assert.equal(hands.length, 2); assert.ok(hands.every(hand => hand.radius > 0));
+      // The body a piece must sit on to be worn is inside her bounds and narrower than them.
+      assert.ok(body.min.x > region.min.x && body.max.x < region.max.x && body.min.y === region.min.y && body.max.y === region.max.y);
       poses++;
     }
   }
