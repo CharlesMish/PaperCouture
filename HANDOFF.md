@@ -1,3 +1,12 @@
+# Paper Couture — a paper figure on the pinboard (Claude, 2026-11-29)
+
+Branch `claude/pinboard-figure`, stacked on `claude/figure-study` and PR #54. The
+pinboard's outfit guide has a second style, a cut card figure. Dress her with pinned
+pieces, then drag her by the head and her clothes come with her. **Astra: start with
+[docs/pinboard-figure/NOTES.md](docs/pinboard-figure/NOTES.md)**, which lists seven
+decisions to look at and exactly what was tested. The outline guide and boards saved
+before this are unchanged. CI has not run.
+
 # Paper Couture — figure study (Claude, 2026-11-27)
 
 Branch `claude/figure-study`, stacked on PR #54. A sketch-lane page asking whether the

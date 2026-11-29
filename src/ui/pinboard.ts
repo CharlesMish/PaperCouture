@@ -1,12 +1,20 @@
 import * as THREE from 'three';
 import { PAPERS } from '../papers';
 import { rotationCheckPaper } from '../papers/rotationCheck';
-import { BACKGROUNDS, Background, BoardAppearance, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, GuideId, GuideTransform, MAX_PIECES } from '../board/model';
+import { BACKGROUNDS, Background, BoardAppearance, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, MAX_PIECES } from '../board/model';
+import { PAPER_FIGURE_DEFAULT_ARM } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
 import { createCorkTexture } from '../board/surfaces';
 import { capture, restore } from '../board/snapshot';
 import { BOARD_WIDTH as WIDTH, BOARD_HEIGHT as HEIGHT, BOARD_MARGIN as MARGIN, BOARD_FORMATS, BoardFormat } from '../board/layout';
 import { describePaperSize, PaperSizeSource, REFERENCE_SQUARE_CM, squareChoices, startingPaperSize } from '../fold/paperSize';
+
+/** A paper figure picked up with what she wears: where everything began, and how far the whole doll may travel. */
+interface DollCarry {
+  start: GuideTransform;
+  items: { id: string; x: number; y: number }[];
+  limit(dx: number, dy: number): [number, number];
+}
 
 export interface BoardSource { title: string; objects: THREE.Object3D[]; angle: number; paperSize?: PaperSizeSource }
 
@@ -26,6 +34,12 @@ export class Pinboard {
   private surface = document.createElement('select');
   private pinStyle = document.createElement('select');
   private guide = document.createElement('select');
+  private guideStyle = document.createElement('select');
+  private figureTools = document.createElement('div');
+  private hair = document.createElement('select');
+  private headTilt = document.createElement('input');
+  private armLeft = document.createElement('input');
+  private armRight = document.createElement('input');
   private finish = document.createElement('details');
   private guideAdjust = document.createElement('details');
   private guideTarget = document.createElement('select');
@@ -72,7 +86,7 @@ export class Pinboard {
   private retry: HTMLButtonElement;
   private selectedTools: HTMLButtonElement[] = [];
   private drag?: { id: number; x: number; y: number; before: BoardState; moved: boolean } &
-    ({ kind: 'paper'; item: string } | { kind: 'guide'; guide: GuideId; start: GuideTransform });
+    ({ kind: 'paper'; item: string } | { kind: 'guide'; guide: GuideId; start: GuideTransform; carry?: DollCarry });
   private tiltBefore?: BoardState;
   private selection = new THREE.Box3Helper(new THREE.Box3(), '#5c4737');
 
@@ -157,6 +171,14 @@ export class Pinboard {
     };
     appearanceSelect(this.pinStyle, 'pins', [['none', 'No pins'], ['brass', 'Brass'], ['pearl', 'Pearl'], ['white', 'Slim white'], ['black', 'Slim black'], ['red', 'Red']]);
     appearanceSelect(this.guide, 'guide', [['none', 'Off'], ['one', 'One figure'], ['two', 'Two figures']]);
+    for (const [value, name] of [['outline', 'Outline'], ['paper', 'Paper figure']]) this.guideStyle.add(new Option(name, value));
+    this.guideStyle.onchange = () => this.mutate(() => {
+      const appearance = { ...(this.state.appearance ?? defaultAppearance()) };
+      // A cut figure is part of the picture, so she is kept in the photograph unless that is switched off again.
+      if (this.guideStyle.value === 'paper') { appearance.guideStyle = 'paper'; appearance.guideInPhoto = true; }
+      else delete appearance.guideStyle;
+      this.state.appearance = appearance; this.placingPin = false;
+    });
     appearanceSelect(this.lighting, 'lighting', [['soft', 'Soft daylight'], ['clear', 'Clear daylight'], ['warm', 'Warm afternoon']]);
     const originalLight = new Option('Original light', 'original'); originalLight.disabled = true; this.lighting.add(originalLight);
     this.guideInPhoto.type = 'checkbox';
@@ -188,7 +210,9 @@ export class Pinboard {
     this.guideEdit = this.button('Move guide', () => {
       this.finishDrag(false); this.finishTilt(); this.finishGuideSize(); this.placingPin = false;
       this.movingGuide = !this.movingGuide;
-      this.status.textContent = this.movingGuide ? 'Drag anywhere on the board to move this guide. Arrow keys also move it. Clothes stay in place.' : 'Guide placement finished.';
+      this.status.textContent = !this.movingGuide ? 'Guide placement finished.' : this.paperFigure
+        ? 'Drag anywhere on the board to move this figure. Arrow keys also move her. Her clothes come with her.'
+        : 'Drag anywhere on the board to move this guide. Arrow keys also move it. Clothes stay in place.';
       this.refresh(); this.render();
     });
     const guideMoves = document.createElement('div'); guideMoves.className = 'editor-actions';
@@ -196,13 +220,48 @@ export class Pinboard {
       const button = this.button(name, () => this.nudgeGuide(x, y)); this.guideTools.push(button); guideMoves.append(button);
     }
     const guideReset = this.button('Reset guide', () => this.mutate(() => {
-      const poses = this.state.appearance?.guideTransforms; if (!poses) return;
-      delete poses[this.activeGuide()];
-      if (!Object.keys(poses).length) delete this.state.appearance!.guideTransforms;
+      const appearance = this.state.appearance; if (!appearance?.guideTransforms) return;
+      const id = this.activeGuide(), carry = this.dollCarry(id), home = this.decor.guideInfo(id);
+      if (carry && home) {
+        // A dressed figure goes home with her clothes, as far as the board allows, at her first size.
+        const [dx, dy] = this.applyDoll(id, carry, home.baseX - carry.start.x, -carry.start.y);
+        const moved = { x: carry.start.x + dx, y: carry.start.y + dy, scale: 1 };
+        if (moved.x !== home.baseX || moved.y !== 0) { this.writeGuide(id, moved); return; }
+      }
+      const poses = appearance.guideTransforms!;
+      delete poses[id];
+      if (!Object.keys(poses).length) delete appearance.guideTransforms;
     }, true));
     this.guideTools.push(guideReset);
+    for (const hair of FIGURE_HAIR) this.hair.add(new Option(hair[0].toUpperCase() + hair.slice(1), hair));
+    this.hair.onchange = () => this.mutate(() => this.writeLook(this.activeGuide(), { hair: this.hair.value as FigureHair }), true);
+    const poseRange = (input: HTMLInputElement, min: number, max: number, field: 'head' | 'left' | 'right') => {
+      input.type = 'range'; input.min = String(min); input.max = String(max); input.step = '1';
+      input.oninput = () => {
+        if (!this.decor.guideInfo(this.activeGuide()) || this.exporting) return;
+        this.finishDrag(false); this.finishTilt(); this.placingPin = false;
+        this.guideBefore ??= copyBoard(this.state);
+        this.writeLook(this.activeGuide(), { [field]: Number(input.value) });
+        this.refresh(); this.render();
+      };
+      input.onchange = () => this.finishGuideSize(); input.onblur = () => this.finishGuideSize();
+    };
+    poseRange(this.headTilt, -FIGURE_HEAD_LIMIT, FIGURE_HEAD_LIMIT, 'head');
+    poseRange(this.armLeft, 0, FIGURE_ARM_LIMIT, 'left'); poseRange(this.armRight, 0, FIGURE_ARM_LIMIT, 'right');
+    const turn = this.button('Face the other way', () => this.mutate(() => {
+      const id = this.activeGuide(), look = this.look(id);
+      this.writeLook(id, { head: -look.head || 0, left: look.right, right: look.left });
+    }, true));
+    const stand = this.button('Stand straight', () => this.mutate(() => {
+      this.writeLook(this.activeGuide(), { head: 0, left: PAPER_FIGURE_DEFAULT_ARM, right: PAPER_FIGURE_DEFAULT_ARM });
+    }, true));
+    const poseActions = document.createElement('div'); poseActions.className = 'editor-actions'; poseActions.append(turn, stand);
+    this.guideTools.push(turn, stand);
+    this.figureTools.className = 'board-finish-controls board-figure-tools';
+    this.figureTools.append(this.label('Hair', this.hair, 'Figure hair'), this.label('Head', this.headTilt, 'Figure head tilt'),
+      this.label('Arm on your left', this.armLeft, 'Figure arm on your left'), this.label('Arm on your right', this.armRight, 'Figure arm on your right'), poseActions);
     guideBody.append(this.label('Adjust', this.guideTarget, 'Guide to adjust'), this.guideEdit, this.guideHint,
-      this.label('Size', this.guideSize, 'Guide size'), this.guideSizeValue, guideMoves, guideReset);
+      this.label('Size', this.guideSize, 'Guide size'), this.guideSizeValue, guideMoves, guideReset, this.figureTools);
     this.guideAdjust.append(guideSummary, guideBody);
     const updateGuideFocus = () => {
       if (this.adjustingGuide) this.placingPin = false;
@@ -223,7 +282,7 @@ export class Pinboard {
     explanation.textContent = 'A flat guide for arranging clothes. It does not resize your paper. Pins are decorative; drag the paper to move it.';
     this.photo = this.button('Photograph', () => this.setPhotoMode(true));
     finishBody.append(this.label('Surface', this.surface, 'Board surface'), this.label('Pins', this.pinStyle, 'Pin style'), pinActions,
-      this.label('Outfit guide', this.guide, 'Figure guide'), this.guideAdjust, explanation, guideLabel, this.label('Light', this.lighting, 'Board lighting'), this.photo);
+      this.label('Outfit guide', this.guide, 'Figure guide'), this.label('Guide style', this.guideStyle, 'Figure guide style'), this.guideAdjust, explanation, guideLabel, this.label('Light', this.lighting, 'Board lighting'), this.photo);
     finish.append(summary, finishBody);
     tools.append(sourceLabel, sizeLabel, this.sizeNote, this.add, workshop, finish, formatLabel, selectionLabel, this.savedSize, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
     const photoBar = document.createElement('div'); photoBar.className = 'board-photo-bar';
@@ -247,14 +306,22 @@ export class Pinboard {
       this.finishTilt(); this.finishGuideSize();
       if (this.movingGuide) {
         const id = this.activeGuide(), info = this.decor.guideInfo(id); if (!info) return;
-        this.drag = { kind: 'guide', id: e.pointerId, x: e.clientX, y: e.clientY, guide: id, start: { ...info.pose }, before: copyBoard(this.state), moved: false };
+        this.drag = { kind: 'guide', id: e.pointerId, x: e.clientX, y: e.clientY, guide: id, start: { ...info.pose }, before: copyBoard(this.state), moved: false, carry: this.dollCarry(id) };
         this.canvas.setPointerCapture(e.pointerId); this.canvas.focus({ preventScroll: true }); e.preventDefault(); return;
       }
       const r = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
       ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1, 1-(e.clientY-r.top)/r.height*2), this.camera);
       this.arrangement.updateMatrixWorld(true);
       const hit = ray.intersectObjects([...this.groups.values()], true).find(h => h.object instanceof THREE.Mesh);
-      if (!hit) return;
+      if (!hit) {
+        // No paper here. Card that shows is the figure herself: pick her up with what she is wearing.
+        if (this.placingPin || !this.paperFigure) return;
+        const doll = this.decor.guideAt(ray.ray.origin.x, ray.ray.origin.y), info = doll && this.decor.guideInfo(doll); if (!doll || !info) return;
+        if (doll !== 'one') this.guideTarget.value = doll;
+        this.drag = { kind: 'guide', id: e.pointerId, x: e.clientX, y: e.clientY, guide: doll, start: { ...info.pose }, before: copyBoard(this.state), moved: false, carry: this.dollCarry(doll) };
+        this.canvas.setPointerCapture(e.pointerId); this.canvas.focus({ preventScroll: true }); e.preventDefault();
+        this.refresh(); this.render(); return;
+      }
       let group = hit.object; while (group.parent !== this.arrangement && group.parent) group = group.parent;
       const id = group.userData.boardId as string;
       if (this.placingPin) {
@@ -274,7 +341,8 @@ export class Pinboard {
       d.moved = true;
       const r = this.canvas.getBoundingClientRect();
       if (d.kind === 'guide') {
-        this.writeGuide(d.guide, { ...d.start, x: d.start.x + (e.clientX-d.x)/r.width*this.layout.width,
+        if (d.carry) this.applyDoll(d.guide, d.carry, (e.clientX-d.x)/r.width*this.layout.width, -(e.clientY-d.y)/r.height*this.layout.height);
+        else this.writeGuide(d.guide, { ...d.start, x: d.start.x + (e.clientX-d.x)/r.width*this.layout.width,
           y: d.start.y - (e.clientY-d.y)/r.height*this.layout.height });
         this.refresh(); this.render(); return;
       }
@@ -307,9 +375,64 @@ export class Pinboard {
     const appearance = this.state.appearance; if (!appearance) return;
     appearance.guideTransforms = { ...appearance.guideTransforms, [id]: this.decor.constrainGuide(id, pose) };
   }
+  private get paperFigure() { const a = this.state.appearance; return !!a && a.guide !== 'none' && a.guideStyle === 'paper'; }
+  private look(id: GuideId): Required<FigureLook> {
+    return { hair: 'bob', head: 0, left: PAPER_FIGURE_DEFAULT_ARM, right: PAPER_FIGURE_DEFAULT_ARM, ...this.state.appearance?.figures?.[id] };
+  }
+  private writeLook(id: GuideId, change: FigureLook) {
+    const appearance = this.state.appearance; if (!appearance) return;
+    appearance.figures = { ...appearance.figures, [id]: { ...appearance.figures?.[id], ...change } };
+  }
+  /**
+   * What a paper figure is wearing or holding: each piece whose middle is on her,
+   * or that covers a good part of her, or that lies over one of her hands, and
+   * that no other figure has more of. Decided when she is picked up, so nothing
+   * needs saving and a piece is hers only while it is on her.
+   */
+  private dollCarry(id: GuideId): DollCarry | undefined {
+    if (!this.paperFigure) return;
+    this.syncDecor();
+    const info = this.decor.guideInfo(id), region = this.decor.guideRegion(id); if (!info || !region) return;
+    const { width, height } = this.layout;
+    const others = (['one', 'left', 'right'] as GuideId[]).filter(other => other !== id).map(other => this.decor.guideRegion(other)).filter(box => !!box);
+    const shared = (a: THREE.Box3, b: THREE.Box3) => Math.max(0, Math.min(a.max.x, b.max.x) - Math.max(a.min.x, b.min.x)) * Math.max(0, Math.min(a.max.y, b.max.y) - Math.max(a.min.y, b.min.y));
+    const x: [number, number] = [-width/2 + MARGIN - region.min.x, width/2 - MARGIN - region.max.x];
+    const y: [number, number] = [-height/2 + MARGIN - region.min.y, height/2 - MARGIN - region.max.y];
+    const items: DollCarry['items'] = [], hands = this.decor.guideHands(id);
+    this.position();
+    for (const item of this.state.items) {
+      const group = this.groups.get(item.id); if (!group) continue;
+      const box = new THREE.Box3().setFromObject(group, true), area = (box.max.x - box.min.x) * (box.max.y - box.min.y);
+      const cx = (box.min.x + box.max.x) / 2, cy = (box.min.y + box.max.y) / 2, mine = shared(box, region);
+      const centred = cx >= region.min.x && cx <= region.max.x && cy >= region.min.y && cy <= region.max.y;
+      const held = hands.some(hand => hand.x >= box.min.x && hand.x <= box.max.x && hand.y >= box.min.y && hand.y <= box.max.y);
+      if (!(centred || held || mine > area * .3) || others.some(other => shared(box, other!) > mine)) continue;
+      items.push({ id: item.id, x: item.x, y: item.y });
+      // Every part of the doll stays on the board, so she keeps her shape at the edges.
+      const lx = -width/2 + MARGIN - box.min.x, hx = width/2 - MARGIN - box.max.x, ly = -height/2 + MARGIN - box.min.y, hy = height/2 - MARGIN - box.max.y;
+      if (lx <= hx) { x[0] = Math.max(x[0], lx); x[1] = Math.min(x[1], hx); }
+      if (ly <= hy) { y[0] = Math.max(y[0], ly); y[1] = Math.min(y[1], hy); }
+    }
+    const within = ([low, high]: [number, number], d: number) => Math.max(Math.min(low, 0), Math.min(Math.max(high, 0), d));
+    return { start: { ...info.pose }, items, limit: (dx, dy) => [within(x, dx), within(y, dy)] };
+  }
+  /** Move the figure and what she wears by one shared amount. Returns the amount the board allowed. */
+  private applyDoll(id: GuideId, carry: DollCarry, dx: number, dy: number): [number, number] {
+    const [mx, my] = carry.limit(dx, dy);
+    this.writeGuide(id, { ...carry.start, x: carry.start.x + mx, y: carry.start.y + my });
+    for (const worn of carry.items) {
+      const item = this.state.items.find(i => i.id === worn.id); if (item) { item.x = worn.x + mx; item.y = worn.y + my; }
+    }
+    this.position();
+    return [mx, my];
+  }
   private nudgeGuide(x: number, y: number) {
     const id = this.activeGuide(), info = this.decor.guideInfo(id); if (!info) return;
-    this.mutate(() => this.writeGuide(id, { ...info.pose, x: info.pose.x + x*.08, y: info.pose.y + y*.08 }), true);
+    this.mutate(() => {
+      const carry = this.dollCarry(id);
+      if (carry) this.applyDoll(id, carry, x*.08, y*.08);
+      else this.writeGuide(id, { ...info.pose, x: info.pose.x + x*.08, y: info.pose.y + y*.08 });
+    }, true);
   }
   private finishGuideSize() {
     if (!this.guideBefore) return;
@@ -377,6 +500,10 @@ export class Pinboard {
     if (d.moved && commit) { this.checkpoint(d.before); this.persist(); }
     else if (d.moved) this.state = d.before;
     this.position(); this.refresh(); this.render();
+    if (d.kind === 'guide' && d.carry && d.moved && commit) {
+      const count = d.carry.items.length;
+      this.status.textContent = count ? `She moved with the ${count === 1 ? 'piece' : `${count} pieces`} she is wearing. Undo puts them all back.` : 'She moved. Nothing is pinned on her yet.';
+    }
   }
   private nudge(x: number, y: number) {
     if (!this.selected()) return;
@@ -436,6 +563,9 @@ export class Pinboard {
     this.guide.value = appearance?.guide ?? 'none'; this.lighting.value = appearance?.lighting ?? 'original';
     this.pinStyle.disabled = this.guide.disabled = this.lighting.disabled = !appearance;
     this.guideInPhoto.checked = appearance?.guideInPhoto ?? false; this.guideInPhoto.disabled = !appearance || appearance.guide === 'none';
+    const paperFigure = this.paperFigure;
+    this.guideStyle.value = appearance?.guideStyle === 'paper' ? 'paper' : 'outline';
+    this.guideStyle.disabled = !appearance || appearance.guide === 'none';
     this.background.disabled = !!appearance;
     this.background.closest('label')!.hidden = !!appearance;
     this.placePin.disabled = this.resetPin.disabled = !this.selected() || !appearance || appearance.pins === 'none';
@@ -445,29 +575,43 @@ export class Pinboard {
     const guideId = this.activeGuide(), info = this.decor.guideInfo(guideId);
     this.guideAdjust.hidden = !info;
     const ids: GuideId[] = appearance?.guide === 'one' ? ['one'] : ['left', 'right'];
-    this.guideTarget.replaceChildren(...ids.map(id => new Option(id === 'one' ? 'Figure guide' : id === 'left' ? 'Guide 1' : 'Guide 2', id)));
+    this.guideTarget.replaceChildren(...ids.map(id => new Option(paperFigure ? (id === 'one' ? 'Paper figure' : id === 'left' ? 'Figure 1' : 'Figure 2')
+      : id === 'one' ? 'Figure guide' : id === 'left' ? 'Guide 1' : 'Guide 2', id)));
     this.guideTarget.value = guideId; this.guideTarget.disabled = ids.length === 1;
     this.guideSize.disabled = this.guideEdit.disabled = !info;
     this.guideTools.forEach(b => b.disabled = !info);
     if (!info) this.movingGuide = false;
     this.guideEdit.textContent = this.movingGuide ? 'Done moving guide' : 'Move guide';
     this.guideEdit.setAttribute('aria-pressed', String(this.movingGuide));
-    const guideName = guideId === 'one' ? 'the figure guide' : guideId === 'left' ? 'Guide 1' : 'Guide 2';
-    this.guideHint.textContent = this.movingGuide ? `Drag anywhere on the board to move ${guideName}. Clothes stay in place.`
-      : `The outline marks ${guideName}. Use Size or the guide arrows; Move guide enables dragging.`;
+    const guideName = paperFigure ? (guideId === 'one' ? 'the paper figure' : guideId === 'left' ? 'Figure 1' : 'Figure 2')
+      : guideId === 'one' ? 'the figure guide' : guideId === 'left' ? 'Guide 1' : 'Guide 2';
+    this.guideHint.textContent = paperFigure
+      ? this.movingGuide ? `Drag anywhere on the board to move ${guideName}. Her clothes come with her.`
+        : `The outline marks ${guideName}. Drag her by her head, a hand or a foot, or use Move guide. Her clothes come with her.`
+      : this.movingGuide ? `Drag anywhere on the board to move ${guideName}. Clothes stay in place.`
+        : `The outline marks ${guideName}. Use Size or the guide arrows; Move guide enables dragging.`;
     this.caption.textContent = this.movingGuide ? this.guideHint.textContent : this.placingPin
       ? 'Tap visible paper on the selected piece to place its pin.'
       : this.adjustingGuide ? `${this.guideHint.textContent} Select paper to return to arranging it.`
-        : 'Select paper to move it. The outline marks your selection and stays out of the PNG.';
+        : paperFigure && info ? 'Select paper to move it. Drag the figure by her head, a hand or a foot to move her with her clothes. The outline stays out of the PNG.'
+          : 'Select paper to move it. The outline marks your selection and stays out of the PNG.';
     this.canvas.classList.toggle('moving-guide', this.movingGuide);
     this.canvas.setAttribute('aria-label', this.movingGuide
-      ? 'Move selected figure guide. Drag anywhere on this board, or use arrow keys. Clothes stay in place.'
+      ? paperFigure ? 'Move selected paper figure. Drag anywhere on this board, or use arrow keys. Her clothes come with her.'
+        : 'Move selected figure guide. Drag anywhere on this board, or use arrow keys. Clothes stay in place.'
       : this.adjustingGuide ? `Pinboard front view. The outline marks ${guideName}. Use the guide controls to adjust it. Select paper to return to arranging; arrow keys move the selected paper.`
-        : 'Pinboard front view. Select and drag paper. Empty space does not pan. Arrow keys move the selected piece.');
+        : paperFigure && info ? 'Pinboard front view. Select and drag paper. Drag the paper figure by her head, a hand or a foot to move her with her clothes. Arrow keys move the selected piece.'
+          : 'Pinboard front view. Select and drag paper. Empty space does not pan. Arrow keys move the selected piece.');
+    this.figureTools.hidden = !paperFigure || !info;
+    const look = this.look(guideId);
+    this.hair.value = look.hair; this.headTilt.value = String(look.head); this.armLeft.value = String(look.left); this.armRight.value = String(look.right);
+    this.hair.disabled = this.headTilt.disabled = this.armLeft.disabled = this.armRight.disabled = !paperFigure || !info;
+    this.headTilt.setAttribute('aria-valuetext', `${look.head} degrees`);
+    this.armLeft.setAttribute('aria-valuetext', `${look.left} degrees`); this.armRight.setAttribute('aria-valuetext', `${look.right} degrees`);
     this.guideSize.max = String(Math.round((info?.maxScale ?? 1.5)*100));
     this.guideSize.value = String(Math.round((info?.pose.scale ?? 1)*100));
     this.guideSize.setAttribute('aria-valuetext', `${this.guideSize.value} percent`);
-    this.guideSizeValue.textContent = `${this.guideSize.value}% · guide only`;
+    this.guideSizeValue.textContent = `${this.guideSize.value}% · ${paperFigure ? 'figure only' : 'guide only'}`;
     this.add.disabled = this.state.items.length >= MAX_PIECES || !this.source.length || this.source.value === '';
     this.size.disabled = !this.source.length || this.source.value === '';
     this.add.textContent = this.state.items.length >= MAX_PIECES ? `Board full · ${MAX_PIECES} pieces` : 'Pin current piece';
@@ -543,9 +687,16 @@ export class Pinboard {
   private render() {
     if (!this.renderer || !this.dialog.open || this.exporting) return;
     this.syncDecor();
-    const group = this.adjustingGuide ? this.decor.guideInfo(this.activeGuide())?.object : this.state.selected && this.groups.get(this.state.selected);
+    const doll = this.drag?.kind === 'guide' && this.drag.carry ? this.drag : undefined;
+    const group = doll ? this.decor.guideInfo(doll.guide)?.object
+      : this.adjustingGuide ? this.decor.guideInfo(this.activeGuide())?.object : this.state.selected && this.groups.get(this.state.selected);
     this.selection.visible = !!group && !this.photoMode && !this.placingPin;
-    if (group) { this.selection.box.setFromObject(group, true); this.selection.updateMatrixWorld(true); }
+    if (group) {
+      this.selection.box.setFromObject(group, true);
+      // While she is carried, the outline takes in everything that travels with her.
+      if (doll) for (const worn of doll.carry!.items) { const paper = this.groups.get(worn.id); if (paper) this.selection.box.expandByObject(paper, true); }
+      this.selection.updateMatrixWorld(true);
+    }
     const w = Math.max(1, Math.round(this.canvas.clientWidth * Math.min(devicePixelRatio, 2)));
     this.renderer.setSize(w, Math.round(w*this.layout.height/this.layout.width), false); this.renderer.render(this.scene, this.camera);
   }

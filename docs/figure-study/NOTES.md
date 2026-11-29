@@ -86,6 +86,10 @@ This board is a canvas sketch, not `src/ui/pinboard.ts`. What I found there:
 - I did not change the pinboard. It has the most browser checks in the project
   (`check-board-*.cjs`) and none of them can be run from here.
 
+Update, 2026-11-29: the smaller step is done on `claude/pinboard-figure`. See
+[docs/pinboard-figure/NOTES.md](../pinboard-figure/NOTES.md). The board checks could be
+run after all; that note says how.
+
 ## Three crafts, kept apart
 
 Paper Couture folds garments from one uncut square. Paper dolls (washi ningyō; the flat

@@ -520,6 +520,8 @@ button:focus-visible {
 .board-guide-adjust { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .board-guide-adjust[hidden] { display: none; }
 .board-guide-adjust .board-finish-controls { padding: 0 0 10px; }
+.board-guide-adjust .board-figure-tools { padding: 8px 0 0; border-top: 1px solid var(--rule); }
+.board-figure-tools[hidden] { display: none; }
 .pinboard-canvas.moving-guide { cursor: move; }
 
 /* A visual collection, outside the folding workspace until requested. */
