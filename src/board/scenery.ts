@@ -10,13 +10,19 @@ import type { SceneryKind } from './model';
 type Point = [number, number];
 export interface SceneryShape { minX: number; maxX: number; minY: number; maxY: number; pin: Point }
 
-export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Ticket' };
+export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket' };
 
 /**
  * A small ticket, torn down its right edge and pinned a little askew. Its outline
  * is drawn level here and turned when built, so its words stay square to the card.
  */
 export const TICKET_WORDS = ['Evening recital', 'Admit one'] as const;
+/**
+ * What a piece says, for anyone who cannot read it off the board: the picker's
+ * description and the board's own. Made from the words that are drawn, so the two
+ * cannot drift apart.
+ */
+export const SCENERY_WORDS: Partial<Record<SceneryKind, string>> = { ticket: TICKET_WORDS.map(words => `${words}.`).join(' ') };
 const TICKET_TILT = -5 * Math.PI / 180, TICKET_WIDTH = .86, TICKET_HEIGHT = .4;
 const TICKET: readonly Point[] = [[-.43, -.2], [.415, -.2], [.39, -.17], [.42, -.13], [.38, -.08], [.43, -.03], [.39, .02], [.425, .06], [.385, .11], [.43, .15], [.4, .2], [-.43, .2]];
 const turned = ([x, y]: Point, angle: number): Point => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];

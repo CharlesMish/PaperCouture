@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { PAPERS } from '../papers';
 import { rotationCheckPaper } from '../papers/rotationCheck';
 import { BACKGROUNDS, Background, BoardAppearance, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind } from '../board/model';
-import { SCENERY_NAMES } from '../board/scenery';
+import { SCENERY_NAMES, SCENERY_WORDS } from '../board/scenery';
 import { PAPER_FIGURE_DEFAULT_ARM } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
 import { takenBy } from '../board/carry';
@@ -92,6 +92,8 @@ export class Pinboard {
   private sceneryPick = document.createElement('select');
   private sceneryTools: HTMLButtonElement[] = [];
   private sceneryChosen?: string;
+  private sceneryWords = document.createElement('p');
+  private boardDescribed = document.createElement('div');
   private storageStatus = document.createElement('p');
   private saveWarning = '';
   private unsaved = false;
@@ -132,7 +134,9 @@ export class Pinboard {
     }
     const otherwise = document.createElement('span'); otherwise.className = 'board-welcome-kicker'; otherwise.textContent = 'Or finish a piece and pin it here.';
     this.welcome.append(otherwise);
-    stage.append(this.canvas, this.welcome);
+    // Words drawn on the board are also said in words: the canvas is described by this text.
+    this.boardDescribed.className = 'board-described'; this.boardDescribed.id = 'pinboard-board-described';
+    stage.append(this.canvas, this.welcome, this.boardDescribed);
     left.append(stage, caption);
     const tools = document.createElement('div'); tools.className = 'board-tools';
     const sourceLabel = this.label('Capture', this.source, 'Piece to pin');
@@ -343,7 +347,7 @@ export class Pinboard {
     const sceneryBody = document.createElement('div'); sceneryBody.className = 'board-finish-controls';
     this.sceneryPanel.className = 'board-scenery';
     this.sceneryAdd.add(new Option('Choose a piece…', ''));
-    for (const kind of SCENERY_KINDS) this.sceneryAdd.add(new Option(SCENERY_NAMES[kind], kind));
+    for (const kind of SCENERY_KINDS) this.sceneryAdd.add(this.sceneryOption(SCENERY_NAMES[kind], kind, kind));
     this.sceneryAdd.onchange = () => { const kind = this.sceneryAdd.value as SceneryKind | ''; if (kind) this.addScenery(kind); };
     this.sceneryPick.onchange = () => { this.sceneryChosen = this.sceneryPick.value || undefined; this.refresh(); this.render(); };
     const sceneryMoves = document.createElement('div'); sceneryMoves.className = 'editor-actions';
@@ -358,7 +362,8 @@ export class Pinboard {
     this.sceneryTools.push(sceneryRemove);
     const sceneryHint = document.createElement('p'); sceneryHint.className = 'editor-readout';
     sceneryHint.textContent = 'Scenery is pinned behind the dolls and stays where you pin it. Drag it where no paper or doll covers it, or use the arrows.';
-    sceneryBody.append(this.label('Add', this.sceneryAdd, 'Add scenery'), this.label('Piece', this.sceneryPick, 'Scenery piece'), sceneryMoves, sceneryRemove, sceneryHint);
+    this.sceneryWords.className = 'editor-readout'; this.sceneryWords.id = 'pinboard-scenery-words'; this.sceneryPick.setAttribute('aria-describedby', this.sceneryWords.id);
+    sceneryBody.append(this.label('Add', this.sceneryAdd, 'Add scenery'), this.label('Piece', this.sceneryPick, 'Scenery piece'), this.sceneryWords, sceneryMoves, sceneryRemove, sceneryHint);
     this.sceneryPanel.append(scenerySummary, sceneryBody);
     this.sceneryPanel.addEventListener('toggle', () => { this.refresh(); this.render(); });
     finishBody.append(this.sceneryPanel);
@@ -465,6 +470,12 @@ export class Pinboard {
     const appearance = this.state.appearance; if (!appearance) return;
     appearance.guideTransforms = { ...appearance.guideTransforms, [id]: this.decor.constrainGuide(id, pose) };
   }
+  /** A picker entry for a scenery piece. What the piece says is its description, so it is announced with its name. */
+  private sceneryOption(name: string, value: string, kind: SceneryKind): HTMLOptionElement {
+    const option = new Option(name, value), words = SCENERY_WORDS[kind];
+    if (words) option.title = words;
+    return option;
+  }
   private chosenScenery() { return this.state.appearance?.scenery?.find(piece => piece.id === this.sceneryChosen); }
   private get adjustingScenery() { return this.finish.open && this.sceneryPanel.open && !!this.chosenScenery(); }
   /** Pin a scenery piece where the board allows. The stored place is always one it can stand at. */
@@ -483,7 +494,7 @@ export class Pinboard {
       this.writeScenery(id, count * .12, y);
     }, true);
     this.sceneryChosen = id; this.refresh(); this.render();
-    this.status.textContent = `${SCENERY_NAMES[kind]} pinned behind the dolls. Drag it, or use the scenery arrows.`;
+    this.status.textContent = `${SCENERY_NAMES[kind]} pinned behind the dolls.${SCENERY_WORDS[kind] ? ` It reads: ${SCENERY_WORDS[kind]}` : ''} Drag it, or use the scenery arrows.`;
   }
   private get paperFigure() { const a = this.state.appearance; return !!a && a.guide !== 'none' && a.guideStyle === 'paper'; }
   private look(id: GuideId): Required<FigureLook> {
@@ -675,11 +686,16 @@ export class Pinboard {
     const counts = new Map<SceneryKind, number>();
     this.sceneryPick.replaceChildren(...(scenery.length ? scenery.map(piece => {
       const n = (counts.get(piece.kind) ?? 0) + 1; counts.set(piece.kind, n);
-      return new Option(scenery.filter(other => other.kind === piece.kind).length > 1 ? `${SCENERY_NAMES[piece.kind]} ${n}` : SCENERY_NAMES[piece.kind], piece.id);
+      return this.sceneryOption(scenery.filter(other => other.kind === piece.kind).length > 1 ? `${SCENERY_NAMES[piece.kind]} ${n}` : SCENERY_NAMES[piece.kind], piece.id, piece.kind);
     }) : [new Option('No scenery yet', '')]));
     this.sceneryPick.value = this.sceneryChosen ?? ''; this.sceneryPick.disabled = !scenery.length;
     this.sceneryAdd.value = ''; this.sceneryAdd.disabled = !this.state.appearance || scenery.length >= MAX_SCENERY;
     this.sceneryTools.forEach(button => button.disabled = !scenery.length);
+    const chosen = this.chosenScenery(), reads = chosen && SCENERY_WORDS[chosen.kind];
+    this.sceneryWords.textContent = reads ? `${SCENERY_NAMES[chosen.kind]} reads: ${reads}` : ''; this.sceneryWords.hidden = !reads;
+    this.boardDescribed.textContent = scenery.length ? `Pinned behind the dolls: ${scenery.map(piece => SCENERY_WORDS[piece.kind]
+      ? `${SCENERY_NAMES[piece.kind]}, which reads “${SCENERY_WORDS[piece.kind]}”` : `${SCENERY_NAMES[piece.kind]}.`).join(' ')}` : '';
+    if (scenery.length) this.canvas.setAttribute('aria-describedby', this.boardDescribed.id); else this.canvas.removeAttribute('aria-describedby');
     this.title.textContent = `Your pinboard · ${this.state.items.length}/${MAX_PIECES}`;
     this.format.value = this.state.format ?? 'standard';
     this.note.textContent = `${this.state.format === 'roomy' ? 'Roomy gives more arranging space; pieces appear smaller in the overview. ' : ''}PNG · ${this.layout.exportWidth} × ${this.layout.exportHeight}. Board saves on this device. Undo keeps the last 20 changes in this tab.`;

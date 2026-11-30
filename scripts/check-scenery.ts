@@ -4,12 +4,18 @@ import { disposeDecor } from '../src/board/decor';
 import { BOARD_MARGIN } from '../src/board/layout';
 import { BoardState, copyBoard, defaultAppearance, emptyBoard, isArrangement, MAX_SCENERY, parseBoard, SCENERY_KINDS, SceneryPiece } from '../src/board/model';
 import { BoardDecor } from '../src/board/presentation';
-import { makeScenery, SCENERY_SHAPES } from '../src/board/scenery';
+import { makeScenery, SCENERY_NAMES, SCENERY_SHAPES, SCENERY_WORDS, TICKET_WORDS } from '../src/board/scenery';
 
 // Scenery is cut card pinned behind the dolls. It must fit both boards, lie
 // under the guide and every paper piece, stay in the photograph, and stay where
 // it is pinned. It is not one of the board's pinned pieces, so the rule that
 // decides what a doll carries never sees it.
+
+// The ticket is named for what it is, and what it says is available as words made from the words that are drawn.
+assert.equal(SCENERY_NAMES.ticket, 'Recital ticket');
+assert.equal(SCENERY_WORDS.ticket, 'Evening recital. Admit one.');
+assert.deepEqual(SCENERY_WORDS.ticket!.split('. ').map(part => part.replace(/\.$/, '')), [...TICKET_WORDS]);
+for (const kind of SCENERY_KINDS) assert.ok(SCENERY_NAMES[kind].length > 0);
 
 // What counts as someone's arrangement, and so is never replaced without asking.
 const fresh = emptyBoard();

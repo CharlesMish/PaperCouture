@@ -162,6 +162,55 @@ stayed with the look's sizes; this is a taste call for Charlie.
     gentle pull to her centre line would make hand-dressed dolls fit as neatly as the
     scene does. I have not built it.
 
+## The First Plum Blossom: a first comparison (2026-11-30)
+
+Astra called Before the Recital settled and asked for one comparison before the next
+scene: the same doll on plain cork wearing the wrap skirt with the blossom visible,
+then wearing the capelet with the blossom up at her shoulder. **Nothing is built: no
+scene, no recipe, no twig.** No app code changed for this.
+
+![Three looks on one doll](plum-comparison.jpg)
+
+Pinned through the app at each design's usual size, each taking the paper's own
+suggested placement from `startingPoints.ts` through the Position print dialog:
+
+- Cross-wrap top, Oat linen, 18 cm.
+- Wrap skirt, Plum scatter, 20 cm, "Blossom on the wrap".
+- Open-front capelet, Plum scatter, 18 cm, "Blossom on one front".
+- For the third look only, a second wrap skirt folded as the paper is drawn.
+
+Roomy cork, one doll at the centre, bob, head -6, both forearms at 12. Each piece's
+middle above her origin: skirt -0.60, top 0.37, capelet 0.53. Pinned in that order.
+
+What I found:
+
+1. **The skirt's blossom sits at her hip**, on the pale wrap, above the dark triangle of
+   the paper's reverse at the hem.
+2. **The capelet's blossom sits on one front at chest height**, a little below the
+   shoulder rather than on it.
+3. **Worn together they make two flowers**, hip and chest, on a diagonal. The capelet
+   covers the top, not the skirt, so the skirt's blossom stays in the picture. That
+   blurs the scene's question.
+4. **A skirt folded as the paper is drawn shows no blossom at all.** Under the capelet
+   that leaves one flower. So where the flower is, or whether the skirt has one, is
+   decided at the folding table, which is the reason Astra wanted the player to have
+   for going back there.
+5. **The cross-wrap top is the right quiet top.** The boat-neck top is wider than the
+   capelet and shows at both sides beneath it. Oat linen's dusky reverse shows in the
+   top's V.
+6. **No change to the doll was needed.** The capelet covers her arms to the elbow and
+   her forearms and hands show below it. She carried every piece she wore in each look.
+7. **Room.** With her in the middle, a spare capelet fits to one side and leaves the
+   other side for a twig.
+
+The choice this leaves for the scene:
+
+- **One skirt, with its blossom.** Trying the capelet then gives two flowers.
+- **Two skirts**, one with the blossom and one without, so each look has one flower.
+  That is four garments and less room.
+- **A skirt with no blossom to start**, and the capelet to try: she begins with no
+  flower and the first one arrives at her chest.
+
 ## Before the Recital: the scene (2026-11-30)
 
 Charlie's brief after the first look: build the one-doll scene with the gown on, the
@@ -222,14 +271,22 @@ show in every look, so she can always be picked up.
 
 21. **The ticket's words are part of the kit**, not the board: "Evening recital" and
     "Admit one" (`TICKET_WORDS`). A second ticket with other words needs a field on
-    the scenery piece.
+    the scenery piece. *Astra: keep. The piece is now named "Recital ticket" in both
+    pickers.*
 22. **The words are drawn text.** They use Georgia where the device has it and its
-    serif otherwise, so the lettering will differ a little between devices. Nothing
-    reads them aloud; the board's canvas has no description of its scenery.
+    serif otherwise, so the lettering will differ a little between devices. *Astra:
+    keep the device's serif, and say the words too. Done: "Evening recital. Admit one."
+    is the picker entry's accessible description, a visible line under the chosen
+    piece, part of the status when a ticket is pinned, and part of the board canvas's
+    description ("Pinned behind the dolls: Recital ticket, which reads …"). It is made
+    from the words that are drawn (`SCENERY_WORDS`), so the two cannot drift apart.
+    The recital check reads the name and description the browser itself computes.
+    Checked in Chromium only; I have not listened to it in a screen reader.*
 23. **The coat always lies over the gown**, from pinning order. Bring forward can
-    change that.
+    change that. *Astra: keep.*
 24. **One spare place.** The second garment only has room at her right. Laying both
     garments down leaves them overlapping, which still works: each has edges showing.
+    *Astra: keep.*
 
 ## Before the Recital: a first look (2026-11-30)
 

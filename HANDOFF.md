@@ -36,6 +36,10 @@ gown, the coat-dress laid out to her right and a printed ticket pinned above it,
 "What will she wear tonight?". Recipes can now have one doll and laid-out pieces, and the
 scenery kit has a ticket. Decisions 21 to 24 are new.
 
+After Astra settled it: the scenery piece is named "Recital ticket" and its words are
+its accessible description, in the picker and on the board. And a first comparison for
+*The First Plum Blossom* is in the notes: three looks on one doll, nothing built.
+
 # Paper Couture — figure study (Claude, 2026-11-27)
 
 Branch `claude/figure-study`, stacked on PR #54. A sketch-lane page asking whether the

@@ -19,6 +19,9 @@ const key = 'paper-couture.pinboard.v1';
  const board = () => page.evaluate(()=>structuredClone(paperCouture.pinboard.state));
  const canvas = () => page.locator('.pinboard-canvas');
  const status = () => page.locator('.board-tools [role=status]').last().innerText();
+ // The name and description the browser itself computes for an element, as assistive technology receives them.
+ const heard = async selector => { const cdp = await context.newCDPSession(page); const {result} = await cdp.send('Runtime.evaluate',{expression:`document.querySelector(${JSON.stringify(selector)})`});
+   const {nodes} = await cdp.send('Accessibility.getPartialAXTree',{objectId:result.objectId,fetchRelatives:false}); await cdp.detach(); return {name:nodes[0].name?.value??'',description:nodes[0].description?.value??''}; };
  const px = async (x,y) => { const r=await canvas().boundingBox(), l=await page.evaluate(()=>({w:paperCouture.pinboard.layout.width,h:paperCouture.pinboard.layout.height})); return {x:r.x+(x/l.w+.5)*r.width,y:r.y+(.5-y/l.h)*r.height}; };
  const drag = async (from,to) => { const a=await px(from.x,from.y), z=await px(to.x,to.y); await page.mouse.move(a.x,a.y); await page.mouse.down(); await page.mouse.move((a.x+z.x)/2,(a.y+z.y)/2,{steps:3}); await page.mouse.move(z.x,z.y,{steps:4}); await page.mouse.up(); await page.waitForFunction(()=>!paperCouture.pinboard.drag); };
  // Each garment by name: where it is, its extent, and whether she would carry it.
@@ -46,7 +49,16 @@ const key = 'paper-couture.pinboard.v1';
   const ticket = await page.evaluate(()=>{const b=paperCouture.pinboard,p=b.state.appearance.scenery[0],at=b.decor.sceneryInfo(p.id),box=b.selection.box.clone().setFromObject(at.object,true),mesh=at.object.children[0];return {minY:box.min.y,minX:box.min.x,maxX:box.max.x,face:!!mesh.material.map&&mesh.material.map.image.width>0,pin:!!at.pin}});
   assert(ticket.face,'The ticket has its printed face'); assert(ticket.pin,'The ticket is pinned'); assert(ticket.minY>s.coat.maxY,'The ticket is above the spare outfit');
   await canvas().screenshot({path:path.join(out,'opened.png')});
-  note('A fresh board offers both scenes. Before the Recital opens asking "What will she wear tonight?": one doll in the gown, the coat-dress laid out to her right, and a printed ticket pinned in the cork above it.');
+  // What the ticket says is not only drawn. The board is described by it, and the picker names the piece and says its words.
+  const described = await heard('.pinboard-canvas'); assert.equal(described.description,'Pinned behind the dolls: Recital ticket, which reads “Evening recital. Admit one.”');
+  await page.locator('.board-finish').evaluate(e=>e.open=true); await page.locator('.board-scenery').evaluate(e=>e.open=true);
+  assert.deepEqual(await heard('select[aria-label="Add scenery"] option[value="ticket"]'),{name:'Recital ticket',description:'Evening recital. Admit one.'});
+  assert.deepEqual(await page.getByLabel('Scenery piece',{exact:true}).locator('option').evaluateAll(o=>o.map(e=>[e.textContent,e.title])),[['Recital ticket','Evening recital. Admit one.']]);
+  assert.equal(await page.locator('#pinboard-scenery-words').innerText(),'Recital ticket reads: Evening recital. Admit one.');
+  assert.equal((await heard('select[aria-label="Scenery piece"]')).description,'Recital ticket reads: Evening recital. Admit one.');
+  assert.equal((await heard('select[aria-label="Add scenery"] option[value="crate"]')).description,'','A piece with no words has no description');
+  await page.locator('.board-finish').evaluate(e=>e.open=false);
+  note('A fresh board offers both scenes. Before the Recital opens asking "What will she wear tonight?": one doll in the gown, the coat-dress laid out to her right, and a printed ticket pinned in the cork above it. The picker calls it Recital ticket, and the browser reports "Evening recital. Admit one." as its description and as part of the board\'s.');
   const opened = await board(), laid = recipe.pieces[1].laid.x, doll = recipe.dolls.one;
 
   // Look one: the gown. Pick her up and she carries the gown, and only the gown.
@@ -89,7 +101,8 @@ const key = 'paper-couture.pinboard.v1';
   await page.locator('.board-scenes').evaluate(e=>e.open=true); await btn(`Open ${recipe.title}`).click(); assert(await page.locator('.board-scene-ask').isVisible()); await btn('Keep my board').click();
   // A ticket can be pinned on any board from the scenery list.
   await page.locator('.board-finish').evaluate(e=>e.open=true); await page.locator('.board-scenery').evaluate(e=>e.open=true);
-  await page.getByLabel('Add scenery',{exact:true}).selectOption('ticket'); assert.deepEqual((await board()).appearance.scenery.map(p=>p.kind),['ticket','ticket']); await btn('Undo').click();
+  await page.getByLabel('Add scenery',{exact:true}).selectOption('ticket'); assert.deepEqual((await board()).appearance.scenery.map(p=>p.kind),['ticket','ticket']);
+  assert.match(await status(),/^Recital ticket pinned behind the dolls\. It reads: Evening recital\. Admit one\. /); assert.deepEqual(await page.getByLabel('Scenery piece',{exact:true}).locator('option').allInnerTexts(),['Recital ticket 1','Recital ticket 2']); await btn('Undo').click();
   for (const width of [390,320]) { await page.setViewportSize({width,height:width===390?844:568}); assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width); }
   note('The saved photograph matched the screen byte for byte with the ticket in it; a reload kept her in the coat; the gown went back on under the coat and the coat lifted off; the board is then treated as an arrangement. No sideways scroll at 390 or 320 px.');
 
