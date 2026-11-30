@@ -162,6 +162,62 @@ stayed with the look's sizes; this is a taste call for Charlie.
     gentle pull to her centre line would make hand-dressed dolls fit as neatly as the
     scene does. I have not built it.
 
+## Before the Recital: a first look (2026-11-30)
+
+Astra called Fish Market Saturday settled and asked for one step toward the next scene
+before any of it is built: the recital doll on plain cork in each Kintsugi Celadon
+outfit, same scale and pose, looking at where the bare arm meets the gown, where the
+hands come out of the coat, and whether either garment is easy to pick up by an edge
+that shows. **Nothing is built yet: no scene, no recipe, no ticket.** No app code
+changed for this.
+
+| In the gown | In the coat-dress |
+| --- | --- |
+| ![Gown](recital-gown.jpg) | ![Coat-dress](recital-coat-dress.jpg) |
+
+Both are the look's own pieces from `guestPapers.ts`, pinned through the app at 24 cm:
+gown `turn 0, gown=print`; coat-dress `turn 2, coat=print`. Roomy cork, one paper doll.
+
+![Close looks](recital-close.jpg)
+
+What I used, in board units, for a recipe later:
+
+- Doll at `(-0.75, -0.1)`, bun, head 6, both forearms at 22.
+- Gown worn: its middle 0.03 below her origin. Coat-dress worn: its middle 0.10 above.
+- The other garment laid with its middle at `x = 1.35`, at the height it is worn.
+
+What I found:
+
+1. **The bare arm and the gown work with no change to the doll.** The gown's bodice is
+   0.33 to each side and her shoulders are 0.38, so the bare shoulder shows on one side
+   and the strap's folded top covers the joint on the other. Placed 0.03 low, the strap
+   meets her shoulder. Her legs show for about 0.35 below the hem; the gown is not
+   floor length at the look's size, and 24 cm is the largest the app offers for it.
+2. **The coat's hands depend on the pose.** Its sleeves are short wings that end 0.86
+   out and 0.5 up from its middle. With her arms hanging as a new doll's do (8), the
+   hands came out at the coat's hip, not from the sleeves. With the forearms at 22 they
+   leave the elbow under the wing and come out at its lower edge. So the scene needs
+   that pose, and it is the same pose in both photographs.
+3. **Either garment can be picked up in every state**, by real pointer drags on the
+   board:
+   - Coat-dress dragged on over the gown: the gown still shows a hem 0.32 deep (23% of
+     its paper). Pulling that hem takes the gown out and leaves the coat on her.
+   - Gown dragged back onto her: it slides under the coat. Lifting the coat by its
+     collar leaves the gown on her.
+   - The doll herself can be picked up by her head or either hand in both outfits, and
+     by her bare shoulder in the gown.
+   - Walking her carries only what she wears. The garment beside her stays.
+4. **The coat always lies over the gown**, because the board stacks by pinning order
+   and nothing reorders on a drag. That suits a coat. The scene should pin the gown
+   first. Bring forward and Send backward can still change it.
+5. **Room decides where she stands.** The coat-dress is 1.76 wide. With the doll in
+   the middle of Roomy, the spare coat would not fit beside her without lying over her
+   hand, and then she would carry it. At `x = -0.75` both garments fit with 0.26 to
+   spare. A torn ticket has the corners to itself.
+
+To build the scene, two things are missing: `build-scene.cjs` only knows two dolls, and
+there is no ticket in the scenery kit.
+
 ## Fifth pass: the market is composition A, with the stall placed by Charlie
 
 Charlie picked A and set the stall: keep the dolls and clutch where they are; the posts

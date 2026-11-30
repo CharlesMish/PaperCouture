@@ -27,6 +27,10 @@ opens with a stall and a crate behind the friends. The notes' fifth pass has the
 measurements and one call of mine: the stall is not centred, so that walking away
 reveals a post (decision 20).
 
+Before the Recital (2026-11-30): a first look only. Two photographs of one doll in the
+Kintsugi Celadon gown and coat-dress, with what was measured, are in the notes. No scene,
+recipe or ticket yet, and no app code changed.
+
 # Paper Couture — figure study (Claude, 2026-11-27)
 
 Branch `claude/figure-study`, stacked on PR #54. A sketch-lane page asking whether the
