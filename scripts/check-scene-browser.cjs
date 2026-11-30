@@ -22,7 +22,8 @@ const key = 'paper-couture.pinboard.v1';
  const head = async id => { const f=await page.evaluate(id=>{const s=paperCouture.pinboard.decor.guideInfo(id);return {x:s.pose.x,y:s.pose.y,scale:s.baseScale*s.pose.scale}},id); return screen(f.x,f.y+1.36*f.scale); };
  const step = async (id,dx) => { const from=await head(id), px=dx/from.l.width*from.r.width; await page.mouse.move(from.x,from.y); await page.mouse.down(); await page.mouse.move(from.x+px/2,from.y,{steps:3}); await page.mouse.move(from.x+px,from.y,{steps:4}); await page.mouse.up(); await page.waitForFunction(()=>!paperCouture.pinboard.drag); };
  const carries = id => page.evaluate(id=>{const b=paperCouture.pinboard;return b.dollCarry(id).items.map(i=>b.state.items.find(x=>x.id===i.id).title.split(' · ')[0]+(i.held?' (held)':'')).sort()},id);
- const plain = state => ({...state,items:state.items.map(({id,...item})=>item)});
+ // Pieces and scenery get new ids each time a scene is opened; everything else must match.
+ const plain = state => ({...state,items:state.items.map(({id,...item})=>item),...(state.appearance?.scenery?{appearance:{...state.appearance,scenery:state.appearance.scenery.map(({id,...piece})=>piece)}}:{})});
  const piece = (state,title) => state.items.find(i=>i.title.startsWith(title));
  const openScenes = () => page.locator('.board-scenes').evaluate(e=>e.open=true);
  try {
@@ -92,8 +93,11 @@ const key = 'paper-couture.pinboard.v1';
   // Scenery behind the dolls. Pick up either friend, carry off the clutch, and photograph with the crate exactly where it was pinned.
   await btn(`Open ${recipe.title}`).click(); await btn('Replace current board').click(); await page.waitForFunction(()=>paperCouture.pinboard.state.items.length===4);
   await page.locator('.board-finish').evaluate(e=>e.open=true); await page.locator('.board-scenery > summary').click();
-  await page.getByLabel('Add scenery',{exact:true}).selectOption('stall'); await page.getByLabel('Add scenery',{exact:true}).selectOption('crate');
-  state = await board(); assert.deepEqual(state.appearance.scenery.map(p=>p.kind),['stall','crate']); const crate = state.appearance.scenery[1];
+  // The scene comes with its market: a stall and a crate, pinned where the recipe says.
+  state = await board(); assert.deepEqual(state.appearance.scenery.map(({kind,x,y})=>({kind,x,y})),recipe.scenery); const crate = state.appearance.scenery[1];
+  // More can be pinned, and Undo takes it off again.
+  await page.getByLabel('Add scenery',{exact:true}).selectOption('bunting'); assert.deepEqual((await board()).appearance.scenery.map(p=>p.kind),['stall','crate','bunting']);
+  assert.match(await status(),/Bunting pinned behind the dolls/); await btn('Undo').click(); assert.equal((await board()).appearance.scenery.length,2);
   // Drag the crate by its top board, where neither paper nor a doll covers it.
   const grip = await screen(crate.x,crate.y+.19), to = {x:-.25,y:-1.55}, r = grip.r, l = grip.l;
   await page.mouse.move(grip.x,grip.y); await page.mouse.down(); await page.mouse.move(grip.x+(to.x-crate.x)/l.width*r.width/2,grip.y-(to.y-crate.y)/l.height*r.height/2,{steps:3});
@@ -130,7 +134,7 @@ const key = 'paper-couture.pinboard.v1';
   let moved = (await sceneryNow())[1]; assert(Math.abs(moved.x-pinned[1].x-.08)<1e-9&&Math.abs(moved.y-pinned[1].y-.08)<1e-9);
   await btn('Remove scenery').click(); assert.deepEqual((await sceneryNow()).map(p=>p.kind),['stall']); await btn('Undo').click(); await btn('Undo').click(); await btn('Undo').click();
   assert.deepEqual(await sceneryNow(),pinned);
-  note('With a stall and a crate pinned behind them, each friend in turn was picked up and carried off the clutch; the scenery did not move, the saved photograph matched the screen byte for byte, and a reload kept it all. Scenery can also be chosen, nudged and removed from the controls.');
+  note('With the scene\'s stall and crate pinned behind them, each friend in turn was picked up and carried off the clutch; the scenery did not move, the saved photograph matched the screen byte for byte, and a reload kept it all. Scenery can also be chosen, nudged and removed from the controls.');
 
   // Everything can be changed once it is open: it is an ordinary board.
   await openScenes(); await btn(`Open ${recipe.title}`).click(); await btn('Replace current board').click(); await page.waitForFunction(x=>Math.abs(paperCouture.pinboard.state.appearance.guideTransforms.right.x-x)<1e-9,recipe.dolls.right.x);

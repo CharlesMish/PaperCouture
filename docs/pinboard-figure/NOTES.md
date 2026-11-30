@@ -1,4 +1,4 @@
-# A paper doll on the pinboard (Claude, 2026-11-29 and 30; four passes)
+# A paper doll on the pinboard (Claude, 2026-11-29 and 30; five passes)
 
 Branch `claude/pinboard-figure`, stacked on `claude/figure-study`, which is stacked on
 PR #54. Asked for by Charlie after Astra's go-ahead on "the shirt-and-skirt study for the
@@ -162,6 +162,55 @@ stayed with the look's sizes; this is a taste call for Charlie.
     gentle pull to her centre line would make hand-dressed dolls fit as neatly as the
     scene does. I have not built it.
 
+## Fifth pass: the market is composition A, with the stall placed by Charlie
+
+Charlie picked A and set the stall: keep the dolls and clutch where they are; the posts
+meet the ground a little higher on the page than the sandals, as a stall standing
+behind two customers would; the bun has cork beneath the awning; both posts are clear
+of the shoes; and when one friend walks away with the clutch, the post her outfit hid
+is revealed.
+
+| As it opens | After she walks away with the clutch |
+| --- | --- |
+| ![Before](market-before.jpg) | ![After](market-after.jpg) |
+
+The recipe now has `stall (-0.85, 0.76)` and `crate (-0.1, -1.46)`. The rebuilt board
+differs from the last one only by that scenery: every piece and both dolls are
+identical, which I compared field by field.
+
+Measured from the card that is drawn (`marketStall` in `scripts/check-scenes.ts`, so it
+stays true):
+
+- The posts meet the ground 0.14 above the sandals' tops.
+- There is 0.13 of cork between the bun and the awning at the tightest point across her
+  head. The bun sits under the notch between two scallops.
+- Neither post comes within 0.05 of any shoe.
+- Her outfit hides the right post from its foot to her skirt's waist. She can walk 0.38
+  before the board's edge. After that the post stands in the open, foot included,
+  except where the clutch in her hand passes in front of it.
+
+**The stall is not centred behind both friends, and that was my call.** In A as first
+drawn it was. But she can only walk 0.38 before the edge and her skirt reaches 0.86 to
+each side, so a post behind the middle of her would still be hidden after she left.
+For "moving her reveals the post" to be true, the right post has to stand behind the
+near edge of her skirt, which puts the stall 0.76 further left: its awning covers the
+friend in the dress and the space between them, and ends at the other's shoulder.
+
+Two more things follow from the stall being one rigid piece:
+
+- The stall is 3.9 tall, so raising its feet raises its awning by the same amount. The
+  bun's breathing room and the posts' height were set together; there was 0.17 of play.
+- The counter now crosses behind their hands at the height of the clutch. It reads as
+  a counter at waist height. In A it was below the clutch.
+
+And one from the clutch: it is 0.52 wide and she walks 0.38, so the clutch she carries
+always ends up in front of the revealed post. The stall is placed so the clutch covers
+the post's full width there, with no sliver of post beside the bag.
+
+20. **Centred or revealing.** If the awning over both heads matters more than the
+    reveal, `stall (-0.13, 0.76)` centres it; both posts are then hidden before and
+    after. A wider board or a narrower skirt would allow both.
+
 ## Fourth pass: a visible entry, arrangements, and scenery
 
 Charlie's brief: give *Fish Market Saturday* a visible entry on a fresh pinboard; treat a
@@ -205,8 +254,7 @@ arrows. Each piece gets a pin in the board's pin style.
 
 ### The compositions to pick from
 
-The shipped scene has **no scenery yet**. "Once we pick" is a choice I have not made
-for you. Three candidates, each the shipped scene with scenery pinned behind it:
+These were the three candidates. Charlie chose A; see the fifth pass above.
 
 ![Three market compositions](compositions.jpg)
 

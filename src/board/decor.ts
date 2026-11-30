@@ -277,7 +277,7 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
     figure.position.x = centerX; figure.scale.setScalar(fittedScale); figure.name = 'Paper figure';
 
     // Hair behind everything, so long hair falls behind the shoulders.
-    const head = new THREE.Group(); head.position.set(hx, hy, 0); head.rotation.z = tilt;
+    const head = new THREE.Group(); head.name = 'head'; head.position.set(hx, hy, 0); head.rotation.z = tilt;
     const back = new THREE.Shape();
     if (look.hair === 'long') {
       back.moveTo(-r * 1.12, r * .3); back.quadraticCurveTo(-r * 1.2, r * 1.3, 0, r * 1.28); back.quadraticCurveTo(r * 1.2, r * 1.3, r * 1.12, r * .3);
@@ -335,7 +335,7 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
       const reach = DOLL.forearm - w, turn = side * raise * Math.PI / 180;
       hands.push([ex * side + Math.sin(turn) * reach, ey - Math.cos(turn) * reach]);
 
-      const foot = new THREE.Group(); foot.position.set(.18 * side, -1.44, 0); foot.rotation.z = side * 5 * Math.PI / 180;
+      const foot = new THREE.Group(); foot.name = 'foot'; foot.position.set(.18 * side, -1.44, 0); foot.rotation.z = side * 5 * Math.PI / 180;
       const sole = new THREE.Shape(); sole.moveTo(-.097, 0); sole.lineTo(-.097, -.138); sole.quadraticCurveTo(-.097, -.234, 0, -.234); sole.quadraticCurveTo(.097, -.234, .097, -.138); sole.lineTo(.097, 0); sole.closePath();
       foot.add(cardMesh(sole, card, .0018));
       // The thong of a sandal, as two narrow strips.

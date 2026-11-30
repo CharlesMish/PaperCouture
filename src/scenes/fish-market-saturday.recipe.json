@@ -12,5 +12,9 @@
     { "name": "shirt", "fold": "design=camp-shirt", "paper": "sardine-run", "turn": 0, "square": 21.6, "on": "right", "y": 0.4 },
     { "name": "dress", "fold": "design=fit-flare", "paper": "plum-scatter", "turn": 0, "square": 20, "on": "left", "y": 0 },
     { "name": "clutch", "fold": "design=clutch", "paper": "indigo-lattice", "turn": 0, "square": 8, "between": ["left", "right"] }
+  ],
+  "scenery": [
+    { "kind": "stall", "x": -0.85, "y": 0.76 },
+    { "kind": "crate", "x": -0.1, "y": -1.46 }
   ]
 }

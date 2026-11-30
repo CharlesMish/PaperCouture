@@ -22,6 +22,11 @@ posed dolls with no garments counts as an arrangement; and cut card scenery (cra
 stall, bunting, fish) can be pinned behind the dolls, where it stays when they move.
 The shipped scene has no scenery yet: three compositions are in the notes to pick from.
 
+Fifth pass (2026-11-30): Charlie chose composition A and placed the stall. The scene now
+opens with a stall and a crate behind the friends. The notes' fifth pass has the
+measurements and one call of mine: the stall is not centred, so that walking away
+reveals a post (decision 20).
+
 # Paper Couture — figure study (Claude, 2026-11-27)
 
 Branch `claude/figure-study`, stacked on PR #54. A sketch-lane page asking whether the

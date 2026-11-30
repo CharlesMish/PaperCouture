@@ -83,6 +83,81 @@ for (const scene of SCENES) {
     for (const id of moving) groups.get(id)!.position.x -= step;
     for (const group of groups.values()) group.updateMatrixWorld(true);
   }
+  if (scene.id === 'fish-market-saturday') marketStall(board, decor, groups, width, height, named);
   checked++;
+}
+
+/**
+ * The stall's place in Fish Market Saturday, as Charlie set it: its posts meet the
+ * ground a little higher on the page than the sandals, the bun has cork between it
+ * and the awning, both posts are clear of the shoes, and when the friend in the
+ * fish shirt walks away with the clutch the post her outfit hid is left standing,
+ * with the clutch she carries passing cleanly in front of it.
+ * Measured from the card that is drawn, not from stated sizes.
+ */
+function marketStall(board: BoardState, decor: BoardDecor, groups: Map<string, THREE.Group>, width: number, height: number, named: Map<string, string>) {
+  decor.sync(board, groups, width, height, false);
+  const stall = board.appearance!.scenery!.find(piece => piece.kind === 'stall')!, object = decor.sceneryInfo(stall.id)!.object;
+  decor.root.updateMatrixWorld(true);
+  const boxes = (parent: THREE.Object3D, name: string) => parent.children.filter(child => child.name === name).map(child => new THREE.Box3().setFromObject(child, true));
+  const posts = boxes(object, 'post').sort((a, b) => a.min.x - b.min.x), awning = object.children.filter(child => child.name === 'awning');
+  const dolls = (['left', 'right'] as const).map(side => decor.guideInfo(side)!.object);
+  const sandals = dolls.flatMap(doll => boxes(doll, 'foot')), head = dolls[0].children.find(child => child.name === 'head')!;
+  assert.equal(posts.length, 2); assert.equal(sandals.length, 4); assert.equal(awning.length, 8);
+
+  // 1. A little higher than the sandals: above their tops, by less than a third of a unit.
+  const sandalTop = Math.max(...sandals.map(box => box.max.y));
+  for (const post of posts) assert.ok(post.min.y > sandalTop + .05 && post.min.y < sandalTop + .3, `A post meets the ground at ${post.min.y.toFixed(3)}, the sandals reach ${sandalTop.toFixed(3)}`);
+
+  // 2. Cork between the bun and the awning, all the way across her head.
+  const ray = new THREE.Raycaster(), covered = (x: number, y: number, things: THREE.Object3D[]) => { ray.set(new THREE.Vector3(x, y, 8), new THREE.Vector3(0, 0, -1)); return ray.intersectObjects(things, true).length > 0; };
+  const headBox = new THREE.Box3().setFromObject(head, true), awningBox = new THREE.Box3(); for (const stripe of awning) awningBox.expandByObject(stripe, true);
+  assert.ok(awningBox.min.x < headBox.min.x && awningBox.max.x > headBox.max.x, 'Her whole head is beneath the awning');
+  let room = Infinity;
+  for (let x = headBox.min.x + .005; x < headBox.max.x; x += .01) {
+    let top = -Infinity, under = Infinity;
+    for (let y = headBox.max.y + .001; y > headBox.min.y; y -= .005) if (covered(x, y, [head])) { top = y; break; }
+    for (let y = awningBox.min.y - .001; y < awningBox.max.y; y += .005) if (covered(x, y, awning)) { under = y; break; }
+    if (top > -Infinity) room = Math.min(room, under - top);
+  }
+  assert.ok(room > .08 && room < .3, `The bun has ${room.toFixed(3)} of cork beneath the awning`);
+
+  // 3. Both posts clear of every shoe.
+  for (const post of posts) for (const sandal of sandals) assert.ok(!post.intersectsBox(sandal.clone().expandByScalar(.05)), 'A post is clear of the shoes');
+
+  // 4. Her outfit hides the right post from the ground to her skirt's waist. She walks as far as the board lets her, and it is left standing in the open.
+  const post = posts[1], x = (post.min.x + post.max.x) / 2;
+  const hers = takenBy(decor, 'right', groups), wearing = hers.filter(taken => !taken.held).map(taken => groups.get(taken.id)!);
+  const skirtTop = Math.max(...hers.filter(taken => named.get(taken.id) === 'skirt').map(taken => taken.box.max.y));
+  const along: number[] = []; for (let y = post.min.y + .02; y < skirtTop - .02; y += .05) along.push(y);
+  assert.ok(along.length > 20, 'A good length of post is behind her skirt');
+  for (const y of along) for (const edge of [post.min.x + .005, x, post.max.x - .005]) assert.ok(wearing.some(piece => decor.paperOver(edge, y, piece)), `Her outfit hides the post at ${y.toFixed(2)}`);
+  const step = Math.min(width / 2 - BOARD_MARGIN - decor.guideRegion('right')!.max.x, ...hers.map(taken => width / 2 - BOARD_MARGIN - taken.box.max.x));
+  assert.ok(step > .3, 'She has room to walk away');
+  const away: BoardState = JSON.parse(JSON.stringify(board)); away.appearance!.guideTransforms!.right!.x += step;
+  for (const taken of hers) groups.get(taken.id)!.position.x += step;
+  for (const group of groups.values()) group.updateMatrixWorld(true);
+  decor.sync(away, groups, width, height, false);
+  const at = decor.sceneryInfo(stall.id)!; assert.deepEqual({ x: at.x, y: at.y }, { x: stall.x, y: stall.y }, 'The stall did not move');
+  // The clutch goes with her, so it passes in front of the post at the height of her hand. Everywhere else the post is in the open, foot included.
+  const carried = hers.filter(taken => taken.held).map(taken => new THREE.Box3().setFromObject(groups.get(taken.id)!, true));
+  assert.equal(carried.length, 1);
+  let open = 0, sampled = 0;
+  for (let y = post.min.y + .02; y < post.max.y - .6; y += .05) {
+    const behindClutch = carried.some(box => y > box.min.y - .03 && y < box.max.y + .03);
+    for (const edge of [post.min.x + .005, x, post.max.x - .005]) {
+      assert.ok(!wearing.some(piece => decor.paperOver(edge, y, piece)), `Nothing she wears is over the post at ${y.toFixed(2)} once she has gone`);
+      if (behindClutch) continue;
+      assert.ok(![...groups.values()].some(piece => decor.paperOver(edge, y, piece)) && decor.guideAt(edge, y) === undefined, `The post stands in the open at ${y.toFixed(2)} once she has gone`);
+      assert.ok(decor.sceneryAt(edge, y) !== undefined);
+    }
+    sampled++; if (!behindClutch) open++;
+  }
+  assert.ok(open > 40, 'Most of the post is in the open');
+  // Where the clutch crosses it, the clutch covers the post's whole width: no sliver of post beside the bag.
+  for (const box of carried) assert.ok(box.min.x < post.min.x - .015 && box.max.x > post.max.x + .015, 'The clutch she carries covers the post cleanly where it crosses');
+  for (const taken of hers) groups.get(taken.id)!.position.x -= step;
+  for (const group of groups.values()) group.updateMatrixWorld(true);
+  console.log(`Fish Market Saturday's stall: posts meet the ground ${(posts[0].min.y - sandalTop).toFixed(2)} above the sandals' tops; ${room.toFixed(2)} of cork between the bun and the awning; both posts clear of the shoes; she can walk ${step.toFixed(2)} away, after which the post her skirt hid stands in the open at ${open} of ${sampled} sampled heights, the rest being behind the clutch she carries.`);
 }
 console.log(`Scenes: ${checked} shipped board${checked === 1 ? '' : 's'} read under the saved board's rules, match their recipes, open with each doll in her own clothes and both holding what is between them, and let either step away with it.`);

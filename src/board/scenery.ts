@@ -27,8 +27,9 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
   const group = new THREE.Group(), materials = new Map<string, THREE.Material>();
   const card = (color: string) => materials.get(color) ?? materials.set(color, new THREE.MeshStandardMaterial({ color, roughness: .96, metalness: 0, side: THREE.DoubleSide })).get(color)!;
   let layer = 0;
-  const add = (shape: THREE.Shape, color: string, raise = true) => {
-    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 18), card(color));
+  /** `part` names a mesh so a check can find, say, a stall's posts. */
+  const add = (shape: THREE.Shape, color: string, raise = true, part = '') => {
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 18), card(color)); mesh.name = part;
     if (raise) layer++;
     mesh.position.z = layer * LAYER; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
   };
@@ -44,14 +45,14 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
     for (const x of [-.39, .39]) add(rect(x - .05, -.31, x + .05, .28), DARK_WOOD, false);
   } else if (kind === 'stall') {
     // Two poles, a counter at waist height and a striped awning. Open underneath, so the board still shows between the friends.
-    for (const x of [-1.32, 1.32]) add(rect(x - .035, -2.15, x + .035, 1.3), DARK_WOOD, x < 0);
-    add(rect(-1.4, -.85, 1.4, -.71), WOOD);
+    for (const x of [-1.32, 1.32]) add(rect(x - .035, -2.15, x + .035, 1.3), DARK_WOOD, x < 0, 'post');
+    add(rect(-1.4, -.85, 1.4, -.71), WOOD, true, 'counter');
     layer++;
     const stripes = 8, width = 2.9 / stripes;
     for (let i = 0; i < stripes; i++) {
       const x0 = -1.45 + i * width, stripe = new THREE.Shape();
       stripe.moveTo(x0, 1.75); stripe.lineTo(x0, 1.25); stripe.absarc(x0 + width / 2, 1.25, width / 2, Math.PI, Math.PI * 2); stripe.lineTo(x0 + width, 1.75); stripe.closePath();
-      add(stripe, i % 2 ? CREAM : RED, false);
+      add(stripe, i % 2 ? CREAM : RED, false, 'awning');
     }
   } else if (kind === 'bunting') {
     // A cord that sags a little, and eight flags hanging from it.
