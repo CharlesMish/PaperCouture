@@ -371,7 +371,7 @@ export function disposeDecor(group: THREE.Group): void {
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material);
   });
   for (const geometry of geometries) geometry.dispose();
-  for (const material of materials) material.dispose();
+  for (const material of materials) { (material as THREE.MeshStandardMaterial).map?.dispose(); material.dispose(); }
   group.removeFromParent();
   group.clear();
 }

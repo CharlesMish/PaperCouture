@@ -1,0 +1,17 @@
+{
+  "id": "before-the-recital",
+  "title": "Before the Recital",
+  "story": "What will she wear tonight?",
+  "hint": "Take a look off, lay it down and try another. Pick her up by her head and she carries what she is wearing.",
+  "board": { "format": "roomy", "surface": "natural", "pins": "brass", "lighting": "soft" },
+  "dolls": {
+    "one": { "x": -0.75, "y": -0.1, "hair": "bun", "head": 6, "left": 22, "right": 22 }
+  },
+  "pieces": [
+    { "name": "gown", "fold": "design=gown&gown=print", "paper": "kintsugi-celadon", "turn": 0, "square": 24, "on": "one", "y": -0.03 },
+    { "name": "coat", "fold": "design=coat-dress&coat=print", "paper": "kintsugi-celadon", "turn": 2, "square": 24, "on": "one", "y": 0.1, "laid": { "x": 1.35 } }
+  ],
+  "scenery": [
+    { "kind": "ticket", "x": 1.4, "y": 1.45 }
+  ]
+}

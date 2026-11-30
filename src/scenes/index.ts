@@ -1,4 +1,5 @@
-import recipe from './fish-market-saturday.recipe.json';
+import market from './fish-market-saturday.recipe.json';
+import recital from './before-the-recital.recipe.json';
 
 /**
  * A scene is an ordinary saved board with a title: dolls, clothes and a small
@@ -7,8 +8,16 @@ import recipe from './fish-market-saturday.recipe.json';
  * checks that the board is what the recipe describes. The board is fetched only
  * when someone opens the scene.
  */
-export interface Scene { id: string; title: string; story: string; board(): Promise<string> }
+export interface Scene {
+  id: string; title: string;
+  /** One line shown with the title, and said again when the scene opens. */
+  story: string;
+  /** What to try first, said once when the scene opens. */
+  hint: string;
+  board(): Promise<string>;
+}
 
 export const SCENES: readonly Scene[] = [
-  { id: recipe.id, title: recipe.title, story: recipe.story, board: () => import('./fish-market-saturday.board.json?raw').then(file => file.default) },
+  { id: market.id, title: market.title, story: market.story, hint: market.hint, board: () => import('./fish-market-saturday.board.json?raw').then(file => file.default) },
+  { id: recital.id, title: recital.title, story: recital.story, hint: recital.hint, board: () => import('./before-the-recital.board.json?raw').then(file => file.default) },
 ];

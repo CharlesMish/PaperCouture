@@ -478,7 +478,7 @@ export class Pinboard {
     this.mutate(() => {
       const a = this.state.appearance!, count = a.scenery?.length ?? 0, { height } = this.layout;
       // The ground is where a doll's feet are when she has not been moved. A stall and a crate stand on it; flags hang near the top.
-      const y = kind === 'bunting' ? height/2 - .5 : kind === 'stall' ? .4 : kind === 'fish' ? -.6 : -1.4;
+      const y = kind === 'bunting' ? height/2 - .5 : kind === 'ticket' ? height/2 - .9 : kind === 'stall' ? .4 : kind === 'fish' ? -.6 : -1.4;
       a.scenery = [...(a.scenery ?? []), { id, kind, x: count * .12, y }];
       this.writeScenery(id, count * .12, y);
     }, true);
@@ -597,7 +597,7 @@ export class Pinboard {
       if (next.appearance?.scenery) next.appearance.scenery = next.appearance.scenery.map(piece => ({ ...piece, id: crypto.randomUUID() }));
       const replaced = isArrangement(this.state);
       this.focusPaper(); this.mutate(() => { this.state = next; });
-      this.status.textContent = `${scene.title} is open. ${scene.story} Pick one of them up by her head and see who keeps it.`
+      this.status.textContent = `${scene.title} is open. ${scene.story} ${scene.hint}`
         + (replaced ? ' Undo brings your board back.' : '');
     } catch { this.status.textContent = 'This scene could not be opened. Your board is unchanged.'; }
     this.sceneWaiting = undefined; this.refresh();

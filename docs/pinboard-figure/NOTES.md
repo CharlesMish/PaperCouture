@@ -1,4 +1,4 @@
-# A paper doll on the pinboard (Claude, 2026-11-29 and 30; five passes)
+# Paper dolls and scenes on the pinboard (Claude, 2026-11-29 and 30)
 
 Branch `claude/pinboard-figure`, stacked on `claude/figure-study`, which is stacked on
 PR #54. Asked for by Charlie after Astra's go-ahead on "the shirt-and-skirt study for the
@@ -162,6 +162,75 @@ stayed with the look's sizes; this is a taste call for Charlie.
     gentle pull to her centre line would make hand-dressed dolls fit as neatly as the
     scene does. I have not built it.
 
+## Before the Recital: the scene (2026-11-30)
+
+Charlie's brief after the first look: build the one-doll scene with the gown on, the
+coat laid out to her right, and the pose from the photographs; pin one small torn
+ticket in the cork above the spare outfit ("Evening recital · Admit one"); let the
+opening ask *What will she wear tonight?*; try all three looks, then pick her up and
+check that she carries exactly what she was dressed in.
+
+![The three looks](recital-three-looks.jpg)
+
+Left to right: as it opens in the gown; the coat on over the gown; the coat alone with
+the gown laid where the coat was. Each was reached by dragging on the board and saved
+with the Photograph button.
+
+![The ticket](recital-ticket.jpg)
+
+### What was built
+
+- `src/scenes/before-the-recital.recipe.json` and its board (130 kB, 11 kB gzipped,
+  fetched only when opened). The placements are the ones from the first look.
+- **One-doll scenes.** A recipe's `dolls` is `one`, or `left` and `right`.
+- **Laid-out pieces.** A piece with `"on"` and `"laid": { "x": … }` opens beside her at
+  the height she would wear it. The build fails if she would carry it.
+- **A ticket in the scenery kit**, small, torn down its right edge, a little askew,
+  pinned through its blank stub. Its words are drawn on its face. It can be pinned on
+  any board from Scenery → Add.
+- **Each scene has an opening line.** The status says the title, the story, then a
+  hint from the recipe. For this one: "Before the Recital is open. What will she wear
+  tonight? Take a look off, lay it down and try another. Pick her up by her head and
+  she carries what she is wearing."
+- **The fresh board lists both scenes.** The card never grows past the board; on a
+  320 px phone it is more compact.
+
+### The three looks, checked
+
+By real drags in `scripts/check-recital-browser.cjs`, on the dev server and a
+production preview:
+
+1. **The gown** (as it opens). Picked up by her head, she carried the gown and left
+   the coat.
+2. **The coat over the gown.** The coat dragged onto her. She carried both.
+3. **The coat alone.** The gown pulled out by the hem that shows below the coat and
+   laid where the coat had been. Picked up by the hand that shows below the sleeve, she
+   carried the coat and left the gown.
+
+The ticket did not move in any of them. Then: the saved photograph matched the screen
+byte for byte with the ticket in it; a reload kept her in the coat and printed the
+ticket again; the gown went back on under the coat and the coat lifted off by its
+collar.
+
+Without a browser, `recital` in `scripts/check-scenes.ts` reads the shipped board and
+holds: the spare coat lies 0.33 clear of her hand; the ticket is 0.31 above it, over
+it, small, and clear of her; the gown is pinned first; in each look she takes exactly
+what she wears; the gown's hem shows 0.32 below the coat; and her head and both hands
+show in every look, so she can always be picked up.
+
+### For Astra
+
+21. **The ticket's words are part of the kit**, not the board: "Evening recital" and
+    "Admit one" (`TICKET_WORDS`). A second ticket with other words needs a field on
+    the scenery piece.
+22. **The words are drawn text.** They use Georgia where the device has it and its
+    serif otherwise, so the lettering will differ a little between devices. Nothing
+    reads them aloud; the board's canvas has no description of its scenery.
+23. **The coat always lies over the gown**, from pinning order. Bring forward can
+    change that.
+24. **One spare place.** The second garment only has room at her right. Laying both
+    garments down leaves them overlapping, which still works: each has edges showing.
+
 ## Before the Recital: a first look (2026-11-30)
 
 Astra called Fish Market Saturday settled and asked for one step toward the next scene
@@ -215,8 +284,8 @@ What I found:
    hand, and then she would carry it. At `x = -0.75` both garments fit with 0.26 to
    spare. A torn ticket has the corners to itself.
 
-To build the scene, two things are missing: `build-scene.cjs` only knows two dolls, and
-there is no ticket in the scenery kit.
+Both things this needed, a one-doll scene and a ticket, were built next; see the section
+above.
 
 ## Fifth pass: the market is composition A, with the stall placed by Charlie
 
@@ -438,6 +507,10 @@ Node 22.23 in a Linux container, headless Chrome with SwiftShader. Not Node 24.
   removed from the controls with Undo. It passes on the dev server and a production
   preview, and so do the five existing pinboard checks and the paper doll check. The
   shipped board is still exactly what its recipe builds.
+- Before the Recital: `scripts/check-recital-browser.cjs` passes on the dev server and
+  a production preview, and `check-scenes.ts` covers the shipped board. All five
+  existing pinboard browser checks, the paper doll check and the Fish Market scene
+  check pass again. Both shipped boards are exactly what their recipes build.
 - `check-companion-browser.cjs` still could not be run: it needs a frozen baseline build.
 - **Not tested:** a real phone, real touch, Safari or Firefox, CI, Node 24. Nothing here
   has been cut from card or folded.

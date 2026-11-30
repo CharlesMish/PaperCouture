@@ -5,8 +5,11 @@
 //   BASE_URL=http://127.0.0.1:5199 node scripts/build-scene.cjs fish-market-saturday          writes the board
 //   BASE_URL=http://127.0.0.1:5199 node scripts/build-scene.cjs fish-market-saturday --check  fails if the shipped board differs
 //
-// A piece with "on" sits with its middle on that doll's centre line, "y" above her
-// origin. A piece "between" two dolls sits midway between their near hands.
+// "dolls" has one doll, "one", or two, "left" and "right". A piece with "on" sits
+// with its middle on that doll's centre line, "y" above her origin. Adding "laid"
+// lays it out instead, with its middle at laid.x and at the height she would wear
+// it, so it opens beside her. A piece "between" two dolls sits midway between their
+// near hands.
 // "scenery" lists cut card pinned behind them: { kind, x, y }, in pinning order.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
@@ -29,20 +32,20 @@ const target = path.join(folder, `${name}.board.json`), key = 'paper-couture.pin
     }
     await page.getByRole('button', { name: /^View board/ }).click();
     const report = await page.evaluate(recipe => {
-      const b = paperCouture.pinboard, sides = ['left', 'right'], margin = .08;
+      const b = paperCouture.pinboard, sides = Object.keys(recipe.dolls), margin = .08;
       const box = item => b.selection.box.clone().setFromObject(b.groups.get(item.id), true);
       const middle = item => { const x = box(item); return { x: (x.min.x + x.max.x) / 2, y: (x.min.y + x.max.y) / 2 }; };
       b.state.format = recipe.board.format;
-      b.state.appearance = { surface: recipe.board.surface, pins: recipe.board.pins, guide: 'two', lighting: recipe.board.lighting, guideInPhoto: true, guideStyle: 'paper',
+      b.state.appearance = { surface: recipe.board.surface, pins: recipe.board.pins, guide: sides.length === 1 ? 'one' : 'two', lighting: recipe.board.lighting, guideInPhoto: true, guideStyle: 'paper',
         guideTransforms: Object.fromEntries(sides.map(s => [s, { x: recipe.dolls[s].x, y: recipe.dolls[s].y, scale: 1 }])),
         figures: Object.fromEntries(sides.map(s => [s, { hair: recipe.dolls[s].hair, head: recipe.dolls[s].head, left: recipe.dolls[s].left, right: recipe.dolls[s].right }])),
         ...(recipe.scenery?.length ? { scenery: recipe.scenery.map((piece, index) => ({ id: `${recipe.id}:scenery-${index + 1}`, kind: piece.kind, x: piece.x, y: piece.y })) } : {}) };
       b.state.selected = null; b.reconcile(); b.syncDecor();
       const stood = Object.fromEntries(sides.map(s => [s, { ...b.decor.guideInfo(s).pose }]));
-      const hands = { left: b.decor.guideHands('left')[1], right: b.decor.guideHands('right')[0] };
+      const hands = sides.length === 2 ? { left: b.decor.guideHands('left')[1], right: b.decor.guideHands('right')[0] } : {};
       recipe.pieces.forEach((piece, index) => {
         const item = b.state.items[index], at = middle(item);
-        const to = piece.on ? { x: recipe.dolls[piece.on].x, y: recipe.dolls[piece.on].y + piece.y }
+        const to = piece.on ? { x: piece.laid ? piece.laid.x : recipe.dolls[piece.on].x, y: recipe.dolls[piece.on].y + piece.y }
           : { x: (hands[piece.between[0]].x + hands[piece.between[1]].x) / 2, y: (hands[piece.between[0]].y + hands[piece.between[1]].y) / 2 };
         item.x += to.x - at.x; item.y += to.y - at.y; b.position();
       });
@@ -53,16 +56,18 @@ const target = path.join(folder, `${name}.board.json`), key = 'paper-couture.pin
         scenery: (b.state.appearance.scenery ?? []).map(piece => { const at = b.decor.sceneryInfo(piece.id); return { kind: piece.kind, x: at.x, y: at.y }; }),
         carries: Object.fromEntries(sides.map(s => [s, b.dollCarry(s).items.map(i => names[i.id] + (i.held ? ' (held)' : ''))])),
         onBoard: b.state.items.every(item => { const x = box(item); return x.min.x >= -width / 2 + margin - 1e-6 && x.max.x <= width / 2 - margin + 1e-6 && x.min.y >= -height / 2 + margin - 1e-6 && x.max.y <= height / 2 - margin + 1e-6; }),
-        offCentre: Object.fromEntries(recipe.pieces.filter(p => p.on).map((p, i) => [p.name, middle(b.state.items[recipe.pieces.indexOf(p)]).x - recipe.dolls[p.on].x])) };
+        offCentre: Object.fromEntries(recipe.pieces.filter(p => p.on).map(p => [p.name, middle(b.state.items[recipe.pieces.indexOf(p)]).x - (p.laid ? p.laid.x : recipe.dolls[p.on].x)])) };
     }, recipe);
     // The scene must open as its recipe describes it.
     assert.equal(report.saveWarning, '', 'The board saved like any other');
-    for (const side of ['left', 'right']) assert.deepEqual(report.stood[side], { x: recipe.dolls[side].x, y: recipe.dolls[side].y, scale: 1 }, `The ${side} doll stands where the recipe puts her`);
+    const sides = Object.keys(recipe.dolls);
+    for (const side of sides) assert.deepEqual(report.stood[side], { x: recipe.dolls[side].x, y: recipe.dolls[side].y, scale: 1 }, `The ${side} doll stands where the recipe puts her`);
     assert(report.onBoard, 'Every piece is on the board');
     assert.deepEqual(report.scenery, (recipe.scenery ?? []).map(({ kind, x, y }) => ({ kind, x, y })), 'Scenery stands where the recipe pins it, without being pushed in from an edge');
-    for (const [piece, off] of Object.entries(report.offCentre)) assert(Math.abs(off) < 1e-6, `${piece} is centred on its doll (${off})`);
-    for (const side of ['left', 'right']) {
-      const wears = recipe.pieces.filter(p => p.on === side).map(p => p.name), holds = recipe.pieces.filter(p => p.between?.includes(side)).map(p => `${p.name} (held)`);
+    for (const [piece, off] of Object.entries(report.offCentre)) assert(Math.abs(off) < 1e-6, `${piece} is centred where the recipe puts it (${off})`);
+    for (const side of sides) {
+      // A piece laid out beside her is not on her, so she must not take it when she is picked up.
+      const wears = recipe.pieces.filter(p => p.on === side && !p.laid).map(p => p.name), holds = recipe.pieces.filter(p => p.between?.includes(side)).map(p => `${p.name} (held)`);
       assert.deepEqual([...report.carries[side]].sort(), [...wears, ...holds].sort(), `The ${side} doll wears and holds what the recipe gives her`);
     }
     assert.deepEqual(errors, []);

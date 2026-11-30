@@ -2,6 +2,7 @@
   "id": "fish-market-saturday",
   "title": "Fish Market Saturday",
   "story": "Two friends meet at the Saturday market. One brought the other a little folded clutch.",
+  "hint": "Pick one of them up by her head and see who keeps it.",
   "board": { "format": "roomy", "surface": "natural", "pins": "brass", "lighting": "soft" },
   "dolls": {
     "left": { "x": -1.26, "y": -0.1, "hair": "bun", "head": 10, "left": 8, "right": 55 },

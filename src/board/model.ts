@@ -31,7 +31,7 @@ export interface FigureLook {
   right?: number;
 }
 /** Cut card scenery pinned behind the dolls. It stays where it is pinned: no doll wears, holds or carries it. */
-export const SCENERY_KINDS = ['crate', 'stall', 'bunting', 'fish'] as const;
+export const SCENERY_KINDS = ['crate', 'stall', 'bunting', 'fish', 'ticket'] as const;
 export type SceneryKind = typeof SCENERY_KINDS[number];
 export interface SceneryPiece { id: string; kind: SceneryKind; x: number; y: number }
 export const MAX_SCENERY = 8;

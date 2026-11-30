@@ -527,6 +527,14 @@ button:focus-visible {
 .board-stage { position: relative; }
 .board-welcome { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(86%, 21rem); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 16px; text-align: center; background: var(--panel, #f5f1ea); border-radius: 14px; box-shadow: 0 6px 22px rgba(40, 30, 20, .22); }
 .board-welcome[hidden] { display: none; }
+/* The entry never outgrows the board: a long list of scenes scrolls inside the card. */
+.board-welcome { max-height: calc(100% - 12px); overflow-y: auto; }
+@media (max-width: 360px) {
+  .board-welcome { width: 92%; padding: 10px 10px; gap: 3px; font-size: .85rem; }
+  .board-welcome strong { font-size: 1.02rem; }
+  .board-welcome .btn { margin: 3px 0 5px; }
+  .board-welcome .board-welcome-kicker:last-child { display: none; }
+}
 .board-welcome > * { max-width: 24rem; }
 .board-welcome strong { font-size: 1.25rem; }
 .board-welcome .btn { margin: 6px 0; }

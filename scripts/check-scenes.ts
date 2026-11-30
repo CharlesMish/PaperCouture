@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { takenBy } from '../src/board/carry';
 import { BOARD_FORMATS, BOARD_MARGIN } from '../src/board/layout';
-import { BoardState, FrozenPiece, MAX_PIECES, MAX_SAVE_LENGTH, parseBoard } from '../src/board/model';
+import { BoardState, FrozenPiece, GuideId, MAX_PIECES, MAX_SAVE_LENGTH, parseBoard } from '../src/board/model';
 import { BoardDecor } from '../src/board/presentation';
 import { PAPERS } from '../src/papers';
 import { SCENES } from '../src/scenes';
@@ -33,14 +33,17 @@ let checked = 0;
 for (const scene of SCENES) {
   const recipe = JSON.parse(fs.readFileSync(new URL(`../src/scenes/${scene.id}.recipe.json`, import.meta.url), 'utf8'));
   const text = fs.readFileSync(new URL(`../src/scenes/${scene.id}.board.json`, import.meta.url), 'utf8');
-  assert.equal(scene.title, recipe.title); assert.equal(scene.story, recipe.story);
+  assert.equal(scene.title, recipe.title); assert.equal(scene.story, recipe.story); assert.equal(scene.hint, recipe.hint); assert.ok(scene.hint.length > 20);
+  const sides = Object.keys(recipe.dolls) as GuideId[];
+  assert.ok(sides.join() === 'one' || sides.join() === 'left,right', 'One doll, or two friends');
   assert.ok(text.length < MAX_SAVE_LENGTH / 2, 'A scene leaves room to add to it');
   const board: BoardState = parseBoard(text, paperIds), a = board.appearance!;
   assert.equal(JSON.stringify(board), text, 'Nothing in the file is ignored when it is read');
   assert.equal(board.format, recipe.board.format); assert.equal(board.selected, null);
   assert.ok(board.items.length === recipe.pieces.length && board.items.length < MAX_PIECES, 'Room is left to pin more');
-  assert.deepEqual([a.surface, a.pins, a.lighting, a.guide, a.guideStyle, a.guideInPhoto], [recipe.board.surface, recipe.board.pins, recipe.board.lighting, 'two', 'paper', true]);
-  for (const side of ['left', 'right'] as const) {
+  assert.deepEqual([a.surface, a.pins, a.lighting, a.guide, a.guideStyle, a.guideInPhoto], [recipe.board.surface, recipe.board.pins, recipe.board.lighting, sides.length === 1 ? 'one' : 'two', 'paper', true]);
+  assert.deepEqual(Object.keys(a.guideTransforms!).sort(), [...sides].sort()); assert.deepEqual(Object.keys(a.figures!).sort(), [...sides].sort());
+  for (const side of sides) {
     const doll = recipe.dolls[side];
     assert.deepEqual(a.guideTransforms![side], { x: doll.x, y: doll.y, scale: 1 });
     assert.deepEqual(a.figures![side], { hair: doll.hair, head: doll.head, left: doll.left, right: doll.right });
@@ -58,17 +61,21 @@ for (const scene of SCENES) {
     assert.equal(item.id, `${recipe.id}:${recipe.pieces[index].name}`); assert.equal(item.paperSize?.sideCm, recipe.pieces[index].square);
     const box = new THREE.Box3().setFromObject(group, true);
     assert.ok(box.min.x >= -width / 2 + BOARD_MARGIN - 1e-6 && box.max.x <= width / 2 - BOARD_MARGIN + 1e-6 && box.min.y >= -height / 2 + BOARD_MARGIN - 1e-6 && box.max.y <= height / 2 - BOARD_MARGIN + 1e-6, `${named.get(item.id)} is on the board`);
-    const on = recipe.pieces[index].on as 'left' | 'right' | undefined;
-    if (on) assert.ok(Math.abs((box.min.x + box.max.x) / 2 - recipe.dolls[on].x) < 1e-6, `${named.get(item.id)} is centred on its doll`);
+    // On her, its middle is on her centre line. Laid out, its middle is where the recipe lays it, at the height she would wear it.
+    const { on, laid, y } = recipe.pieces[index] as { on?: GuideId; laid?: { x: number }; y?: number };
+    if (on) {
+      assert.ok(Math.abs((box.min.x + box.max.x) / 2 - (laid ? laid.x : recipe.dolls[on].x)) < 1e-6, `${named.get(item.id)} is centred where the recipe puts it`);
+      assert.ok(Math.abs((box.min.y + box.max.y) / 2 - (recipe.dolls[on].y + y!)) < 1e-6, `${named.get(item.id)} is at the height the recipe gives`);
+    }
   });
   const decor = new BoardDecor();
-  const taken = (state: BoardState, side: 'left' | 'right') => { decor.sync(state, groups, width, height, false); return takenBy(decor, side, groups).map(t => named.get(t.id) + (t.held ? ' (held)' : '')).sort(); };
-  const expected = (side: string, holding: boolean) => [...recipe.pieces.filter((p: { on?: string }) => p.on === side).map((p: { name: string }) => p.name),
+  const taken = (state: BoardState, side: GuideId) => { decor.sync(state, groups, width, height, false); return takenBy(decor, side, groups).map(t => named.get(t.id) + (t.held ? ' (held)' : '')).sort(); };
+  const expected = (side: string, holding: boolean) => [...recipe.pieces.filter((p: { on?: string; laid?: unknown }) => p.on === side && !p.laid).map((p: { name: string }) => p.name),
     ...(holding ? recipe.pieces.filter((p: { between?: string[] }) => p.between?.includes(side)).map((p: { name: string }) => `${p.name} (held)`) : [])].sort();
-  // As it opens: each wears her own, and what is between them is in both their hands.
-  for (const side of ['left', 'right'] as const) assert.deepEqual(taken(board, side), expected(side, true), `${side} doll as the scene opens`);
+  // As it opens: each wears her own, what is between two friends is in both their hands, and what is laid out is nobody's.
+  for (const side of sides) assert.deepEqual(taken(board, side), expected(side, true), `${side} doll as the scene opens`);
   // Either can go home with it. She steps away; her friend lets go and keeps her own clothes.
-  for (const [side, other, step] of [['left', 'right', -.36], ['right', 'left', .36]] as const) {
+  for (const [side, other, step] of (sides.length === 2 ? [['left', 'right', -.36], ['right', 'left', .36]] : []) as ['left' | 'right', 'left' | 'right', number][]) {
     const away: BoardState = JSON.parse(text);
     decor.sync(board, groups, width, height, false);
     const moving = takenBy(decor, side, groups).map(t => t.id);
@@ -84,6 +91,7 @@ for (const scene of SCENES) {
     for (const group of groups.values()) group.updateMatrixWorld(true);
   }
   if (scene.id === 'fish-market-saturday') marketStall(board, decor, groups, width, height, named);
+  if (scene.id === 'before-the-recital') recital(board, recipe, decor, groups, width, height, named);
   checked++;
 }
 
@@ -160,4 +168,52 @@ function marketStall(board: BoardState, decor: BoardDecor, groups: Map<string, T
   for (const group of groups.values()) group.updateMatrixWorld(true);
   console.log(`Fish Market Saturday's stall: posts meet the ground ${(posts[0].min.y - sandalTop).toFixed(2)} above the sandals' tops; ${room.toFixed(2)} of cork between the bun and the awning; both posts clear of the shoes; she can walk ${step.toFixed(2)} away, after which the post her skirt hid stands in the open at ${open} of ${sampled} sampled heights, the rest being behind the clutch she carries.`);
 }
-console.log(`Scenes: ${checked} shipped board${checked === 1 ? '' : 's'} read under the saved board's rules, match their recipes, open with each doll in her own clothes and both holding what is between them, and let either step away with it.`);
+console.log(`Scenes: ${checked} shipped board${checked === 1 ? '' : 's'} read under the saved board's rules, match their recipes, open with each doll wearing and holding exactly what her recipe gives her, and two friends can each step away with what is between them.`);
+
+/**
+ * Before the Recital, as Charlie asked for it: the gown on, the coat laid out to her
+ * right, one small ticket in the cork above the spare outfit, and three looks to try:
+ * the gown, the coat over the gown, and the coat alone. In each she carries exactly
+ * what she is dressed in.
+ */
+function recital(board: BoardState, recipe: any, decor: BoardDecor, groups: Map<string, THREE.Group>, width: number, height: number, named: Map<string, string>) {
+  const id = (name: string) => [...named].find(([, n]) => n === name)![0], gown = groups.get(id('gown'))!, coat = groups.get(id('coat'))!;
+  const box = (object: THREE.Object3D) => new THREE.Box3().setFromObject(object, true);
+  const wears = () => { decor.sync(board, groups, width, height, false); return takenBy(decor, 'one', groups).map(t => named.get(t.id) + (t.held ? ' (held)' : '')).sort(); };
+  const move = (group: THREE.Group, x: number) => { group.position.x += x - (box(group).min.x + box(group).max.x) / 2; group.updateMatrixWorld(true); };
+  const doll = recipe.dolls.one, laid = recipe.pieces.find((p: { name: string }) => p.name === 'coat').laid.x as number;
+  decor.sync(board, groups, width, height, false); decor.root.updateMatrixWorld(true);
+
+  // The coat is laid out to her right, clear of her, and the ticket is in the cork above it.
+  const figure = decor.guideInfo('one')!.object, hands = decor.guideHands('one');
+  const reach = Math.max(...hands.map(hand => hand.x + hand.radius)), coatBox = box(coat);
+  assert.ok(coatBox.min.x > reach + .1, 'The spare outfit lies to her right, clear of her hand');
+  const tickets = board.appearance!.scenery!.filter(piece => piece.kind === 'ticket'); assert.equal(tickets.length, 1, 'One ticket');
+  const ticket = box(decor.sceneryInfo(tickets[0].id)!.object);
+  assert.ok(ticket.min.y > coatBox.max.y + .1 && ticket.min.y < coatBox.max.y + .6, 'The ticket is in the cork above the spare outfit');
+  assert.ok(ticket.min.x > coatBox.min.x && ticket.max.x < coatBox.max.x, 'The ticket is over the spare outfit, not beside it');
+  assert.ok(ticket.max.x - ticket.min.x < 1 && ticket.max.y - ticket.min.y < .5, 'It is a small ticket');
+  assert.ok(!ticket.intersectsBox(box(figure).expandByScalar(.1)), 'The ticket is clear of the doll');
+  assert.deepEqual([board.appearance!.figures!.one!.left, board.appearance!.figures!.one!.right], [22, 22], 'The pose from the photographs');
+
+  // Whatever she wears, some of her card shows, so she can always be picked up: her head, and both hands.
+  const showing = () => { decor.sync(board, groups, width, height, false);
+    const free = (x: number, y: number) => ![...groups.values()].some(piece => decor.paperOver(x, y, piece)) && decor.guideAt(x, y) === 'one';
+    const info = decor.guideInfo('one')!, scale = info.baseScale * info.pose.scale;
+    assert.ok(free(info.pose.x, info.pose.y + 1.36 * scale), 'Her head shows'); for (const hand of decor.guideHands('one')) assert.ok(free(hand.x, hand.y), 'A hand shows'); };
+
+  // Look one, as it opens: the gown.
+  assert.deepEqual(wears(), ['gown']); showing();
+  // Look two: the coat on over the gown. The coat was pinned second, so it lies on top, and the gown's hem still shows below it to be picked up by.
+  move(coat, doll.x); assert.deepEqual(wears(), ['coat', 'gown']); showing();
+  const gownBox = box(gown), worn = box(coat); let hem = 0;
+  for (let y = gownBox.min.y + .02; y < worn.min.y - .02; y += .03) for (let x = gownBox.min.x; x < gownBox.max.x; x += .03) if (decor.paperOver(x, y, gown) && !decor.paperOver(x, y, coat)) hem++;
+  assert.ok(worn.min.y - gownBox.min.y > .25 && hem > 150, `The gown's hem shows ${(worn.min.y - gownBox.min.y).toFixed(2)} below the coat`);
+  assert.ok(board.items.findIndex(item => item.id === id('gown')) < board.items.findIndex(item => item.id === id('coat')), 'The gown is pinned first, so the coat goes on over it');
+  // Look three: the gown taken off and laid where the coat was. The coat alone.
+  move(gown, laid); assert.deepEqual(wears(), ['coat']); showing();
+  assert.ok(box(gown).min.x > Math.max(...decor.guideHands('one').map(hand => hand.x + hand.radius)) + .1 && box(gown).max.x <= width / 2 - BOARD_MARGIN, 'The gown has room beside her too');
+  // And back as it opened.
+  move(gown, doll.x); move(coat, laid); assert.deepEqual(wears(), ['gown']);
+  console.log(`Before the Recital: the coat lies ${(coatBox.min.x - reach).toFixed(2)} clear of her hand with the ticket ${(ticket.min.y - coatBox.max.y).toFixed(2)} above it; in the gown, the coat over the gown, and the coat alone she carries exactly what she wears, and her head and both hands always show.`);
+}
