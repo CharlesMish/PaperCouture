@@ -17,6 +17,11 @@ click on an empty board; Replace or Keep otherwise; one Undo). It is written as 
 in `src/scenes/` and prepared into an ordinary saved board by `scripts/build-scene.cjs`.
 The doll's arms now sit inside the camp shirt's sleeves. Decisions 10 to 14 are new.
 
+Fourth pass (2026-11-30): a fresh board shows the scene on the board itself; a board of
+posed dolls with no garments counts as an arrangement; and cut card scenery (crate,
+stall, bunting, fish) can be pinned behind the dolls, where it stays when they move.
+The shipped scene has no scenery yet: three compositions are in the notes to pick from.
+
 # Paper Couture — figure study (Claude, 2026-11-27)
 
 Branch `claude/figure-study`, stacked on PR #54. A sketch-lane page asking whether the

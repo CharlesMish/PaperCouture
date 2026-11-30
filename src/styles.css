@@ -522,6 +522,15 @@ button:focus-visible {
   .board-photo-bar .btn { padding: 8px; font-size: .85rem; }
 }
 .board-guide-adjust { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.board-scenery { border-bottom: 1px solid var(--rule); }
+.board-scenery .board-finish-controls { padding: 0 0 10px; }
+.board-stage { position: relative; }
+.board-welcome { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(86%, 21rem); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 16px; text-align: center; background: var(--panel, #f5f1ea); border-radius: 14px; box-shadow: 0 6px 22px rgba(40, 30, 20, .22); }
+.board-welcome[hidden] { display: none; }
+.board-welcome > * { max-width: 24rem; }
+.board-welcome strong { font-size: 1.25rem; }
+.board-welcome .btn { margin: 6px 0; }
+.board-welcome-kicker { font-size: .8rem; letter-spacing: .04em; opacity: .75; }
 .board-guide-adjust[hidden] { display: none; }
 .board-guide-adjust .board-finish-controls { padding: 0 0 10px; }
 .board-guide-adjust .board-figure-tools { padding: 8px 0 0; border-top: 1px solid var(--rule); }

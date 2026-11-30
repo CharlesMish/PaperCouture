@@ -1,4 +1,4 @@
-# A paper doll on the pinboard (Claude, 2026-11-29; three passes the same day)
+# A paper doll on the pinboard (Claude, 2026-11-29 and 30; four passes)
 
 Branch `claude/pinboard-figure`, stacked on `claude/figure-study`, which is stacked on
 PR #54. Asked for by Charlie after Astra's go-ahead on "the shirt-and-skirt study for the
@@ -152,8 +152,7 @@ stayed with the look's sizes; this is a taste call for Charlie.
 
 ### For Astra
 
-10. **Where the opener lives.** A closed "Open a scene" section in the board's tools. It
-    is easy to miss on a first visit; the scene has no entry point outside the pinboard.
+10. **Where the opener lives.** *Settled in the fourth pass: on the fresh board itself.*
 11. **Undo after Replace lasts until reload.** That is how every Undo on the board
     works. The saved board itself is replaced at once.
 12. **Opening gives each piece a new id**, so opening twice never collides.
@@ -162,6 +161,72 @@ stayed with the look's sizes; this is a taste call for Charlie.
 14. **No snapping.** Clothes dropped by hand still land wherever they are dropped. A
     gentle pull to her centre line would make hand-dressed dolls fit as neatly as the
     scene does. I have not built it.
+
+## Fourth pass: a visible entry, arrangements, and scenery
+
+Charlie's brief: give *Fish Market Saturday* a visible entry on a fresh pinboard; treat a
+board with posed dolls as someone's arrangement even with no garments; and, once a
+market composition is picked, try its scenery behind the dolls. "I want to be able to
+pick up either friend, carry off the clutch, and photograph the scene with the crate
+still sitting exactly where I pinned it."
+
+### The entry
+
+![A fresh pinboard](fresh.jpg)
+
+A fresh board shows the scene on the board itself: title, story and an Open button, in
+view without opening anything. Once anything is arranged the card leaves the board and
+the same entry is under "Open a scene" in the tools, so there is always exactly one.
+This settles decision 10.
+
+### What counts as an arrangement
+
+`isArrangement` in `src/board/model.ts`: a pinned piece, pinned scenery, a paper doll
+(posed or not, dressed or not), or an outline guide someone has moved or sized. A chosen
+surface alone, or an outline guide nobody touched, is not. An arrangement is never
+replaced without the Replace / Keep question.
+
+### Scenery
+
+Cut card pinned behind the dolls: **crate, stall, bunting, fish**
+(`src/board/scenery.ts`). Finish & photograph → Scenery adds a piece, and it can be
+dragged from wherever no paper or doll covers it, or chosen and moved with the scenery
+arrows. Each piece gets a pin in the board's pin style.
+
+- It is stored as `appearance.scenery: { id, kind, x, y }[]`, at most eight, in pinning
+  order. It is validated like the rest of the board and absent unless used.
+- It lies under the guide and under every paper piece, eight deep included.
+- It is always in the photograph, whatever "Keep doll in photograph" says.
+- It is not one of the board's pinned pieces, so the rule that decides what a doll
+  carries never sees it. Nothing has to be remembered for the crate to stay put.
+- Where a doll stands in front of scenery, the pointer picks up the doll.
+- A scene's recipe can list scenery; the build pins it and fails if the board would
+  have to push a piece in from an edge.
+
+### The compositions to pick from
+
+The shipped scene has **no scenery yet**. "Once we pick" is a choice I have not made
+for you. Three candidates, each the shipped scene with scenery pinned behind it:
+
+![Three market compositions](compositions.jpg)
+
+- **A, at the stall:** `stall (-0.09, 0.35)`, `crate (-0.1, -1.46)`.
+- **B, flags overhead:** `bunting (-0.09, 2.5)`, `crate (-0.1, -1.46)`.
+- **C, just the crate:** `crate (-0.1, -1.46)`.
+
+Any of them is three lines in the recipe and a rebuild. They can also be pinned by hand
+in the app now, which may be the better way to choose.
+
+### For Astra
+
+15. **The kit's look.** Flat cut card in five colours, no paper prints. The crate is dark
+    wood so it reads against cork; on Slate it will be weaker. I only looked at cork.
+16. **Scenery needs a chosen surface**, like the guide does, because it lives in the
+    board's finish. On the original board the Scenery controls are disabled.
+17. **Scenery cannot be resized or turned.** Position only.
+18. **The stall is 3.9 tall.** It fits the standard board with 0.14 to spare.
+19. **Photograph still needs a pinned piece.** A board of dolls and scenery alone cannot
+    be photographed, because that button was already tied to pinned pieces. I left it.
 
 ## Decisions for Astra to look at
 
@@ -205,6 +270,7 @@ stayed with the look's sizes; this is a taste call for Charlie.
 
 Third pass: `src/scenes/` (recipe, board, list), `src/board/carry.ts`,
 `scripts/build-scene.cjs`, `scripts/check-scenes.ts`, `scripts/check-scene-browser.cjs`.
+Fourth pass: `src/board/scenery.ts`, `scripts/check-scenery.ts`.
 
 - `src/board/model.ts`: `FigureLook`, `guideStyle`, `figures`, validation, deep copy.
 - `src/board/decor.ts`: `makePaperFigures`, `PAPER_FIGURE_ENVELOPE`; the outline's layout
@@ -255,6 +321,17 @@ Node 22.23 in a Linux container, headless Chrome with SwiftShader. Not Node 24.
   steps away with the clutch and a reload keeps it; Keep my board changes nothing;
   Replace is one Undo; no sideways scroll at 390 and 320 px. All five existing pinboard
   browser checks and the paper doll check pass again after the arm change.
+- Fourth pass: `scripts/check-scenery.ts` (in `npm test`) covers the arrangement rule,
+  each scenery kind's extent, 72 constrained placements on both boards, layering under
+  the guide eight deep, the photograph, and nine malformed records.
+  `check-scene-browser.cjs` now also checks: the entry is on a fresh board, in view, and
+  is the only one; a board of posed dolls with every garment removed is asked about;
+  and Charlie's test. With a stall and a crate pinned, each friend in turn is picked up
+  by the head and carries off the clutch, the scenery does not move, the saved photograph
+  matches the screen byte for byte, a reload keeps it, and scenery can be nudged and
+  removed from the controls with Undo. It passes on the dev server and a production
+  preview, and so do the five existing pinboard checks and the paper doll check. The
+  shipped board is still exactly what its recipe builds.
 - `check-companion-browser.cjs` still could not be run: it needs a frozen baseline build.
 - **Not tested:** a real phone, real touch, Safari or Firefox, CI, Node 24. Nothing here
   has been cut from card or folded.

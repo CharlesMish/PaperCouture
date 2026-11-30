@@ -28,9 +28,17 @@ const key = 'paper-couture.pinboard.v1';
  try {
   // An empty board opens the scene in one click.
   await page.goto(base+'/'); await settle(); await page.getByRole('button',{name:/^View board \(0\//}).click();
-  assert.equal((await board()).items.length,0); await page.locator('.board-scenes > summary').click();
-  assert(await page.getByText(recipe.story,{exact:true}).isVisible()); assert(await page.locator('.board-scene-ask').isHidden());
+  assert.equal((await board()).items.length,0);
+  // A fresh board offers the scene on the board itself, in view without opening anything.
+  const welcome = page.locator('.board-welcome'); assert(await welcome.isVisible()); assert(await page.locator('.board-scenes').isHidden());
+  assert(await welcome.getByText(recipe.title,{exact:true}).isVisible()); assert(await welcome.getByText(recipe.story,{exact:true}).isVisible());
+  assert.equal(await btn(`Open ${recipe.title}`).count(),1,'One entry, not two');
+  const stage = await canvas().boundingBox(), card = await welcome.boundingBox(), entry = await btn(`Open ${recipe.title}`).boundingBox();
+  assert(card.x>=stage.x&&card.x+card.width<=stage.x+stage.width&&card.y>=stage.y&&card.y+card.height<=stage.y+stage.height,'The entry sits on the board');
+  assert(entry.y+entry.height<=900&&entry.height>=40,'The button is in view and large enough to press');
+  await page.screenshot({path:path.join(out,'fresh.png')});
   await btn(`Open ${recipe.title}`).click(); await page.waitForFunction(()=>paperCouture.pinboard.state.items.length===4);
+  assert(await welcome.isHidden(),'The entry leaves the board once something is on it'); assert(await page.locator('.board-scenes').isVisible());
   assert(await page.locator('.board-scene-ask').isHidden(),'An empty board is not asked about');
   let state = await board(); const opened = plain(state);
   assert.equal(state.format,'roomy'); assert.equal(state.appearance.guideStyle,'paper'); assert.equal(state.appearance.surface,'natural'); assert.equal(state.selected,null);
@@ -41,7 +49,7 @@ const key = 'paper-couture.pinboard.v1';
   assert.deepEqual(await carries('left'),['Envelope clutch (held)','Fit-and-flare dress']);
   assert.deepEqual(await carries('right'),['Camp-collar shirt','Deep pleated skirt','Envelope clutch (held)']);
   await canvas().screenshot({path:path.join(out,'opened.png')});
-  note('On an empty board, one click opens Fish Market Saturday: Roomy cork, two dressed dolls where the recipe stands them, and the clutch in both their hands. It is saved like any board.');
+  note('A fresh board shows Fish Market Saturday on the board itself. One click opens it: Roomy cork, two dressed dolls where the recipe stands them, and the clutch in both their hands. It is saved like any board.');
 
   // Pick one up and see whether her friend lets go. Reloading keeps whoever went home with the bag.
   await step('right',.36); state = await board();
@@ -72,8 +80,60 @@ const key = 'paper-couture.pinboard.v1';
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),JSON.stringify(kept));
   note('With pieces on the board the scene asks first: Keep my board changes nothing, Replace current board is one change, and one Undo brings the arrangement back.');
 
+  // Posed dolls with no garments are still someone's arrangement: the scene asks before replacing them.
+  for (let i=0;i<4;i++) await btn('Remove selected').click().catch(async()=>{ const s=await board(); await page.getByLabel('Selected board piece',{exact:true}).selectOption(s.items[0].id); await btn('Remove selected').click(); });
+  const dollsOnly = await board(); assert.equal(dollsOnly.items.length,0); assert.deepEqual(dollsOnly.appearance.figures,kept.appearance.figures);
+  assert(await page.locator('.board-welcome').isHidden(),'A board of posed dolls is not offered as fresh'); assert(await page.locator('.board-scenes').isVisible());
+  await openScenes(); await btn(`Open ${recipe.title}`).click();
+  assert(await page.locator('.board-scene-ask').isVisible(),'Posed dolls with no clothes are asked about'); assert.deepEqual(await board(),JSON.parse(JSON.stringify(dollsOnly)));
+  await btn('Keep my board').click(); assert.deepEqual(await board(),JSON.parse(JSON.stringify(dollsOnly)));
+  note('With every garment removed and only the posed dolls left, the board is still treated as an arrangement: the scene asks, and Keep my board changes nothing.');
+
+  // Scenery behind the dolls. Pick up either friend, carry off the clutch, and photograph with the crate exactly where it was pinned.
+  await btn(`Open ${recipe.title}`).click(); await btn('Replace current board').click(); await page.waitForFunction(()=>paperCouture.pinboard.state.items.length===4);
+  await page.locator('.board-finish').evaluate(e=>e.open=true); await page.locator('.board-scenery > summary').click();
+  await page.getByLabel('Add scenery',{exact:true}).selectOption('stall'); await page.getByLabel('Add scenery',{exact:true}).selectOption('crate');
+  state = await board(); assert.deepEqual(state.appearance.scenery.map(p=>p.kind),['stall','crate']); const crate = state.appearance.scenery[1];
+  // Drag the crate by its top board, where neither paper nor a doll covers it.
+  const grip = await screen(crate.x,crate.y+.19), to = {x:-.25,y:-1.55}, r = grip.r, l = grip.l;
+  await page.mouse.move(grip.x,grip.y); await page.mouse.down(); await page.mouse.move(grip.x+(to.x-crate.x)/l.width*r.width/2,grip.y-(to.y-crate.y)/l.height*r.height/2,{steps:3});
+  await page.mouse.move(grip.x+(to.x-crate.x)/l.width*r.width,grip.y-(to.y-crate.y)/l.height*r.height,{steps:4}); await page.mouse.up(); await page.waitForFunction(()=>!paperCouture.pinboard.drag);
+  state = await board(); const pinned = state.appearance.scenery.map(p=>({...p}));
+  assert(Math.abs(pinned[1].x-to.x)<.02&&Math.abs(pinned[1].y-to.y)<.02,`The crate went where it was dragged (${pinned[1].x}, ${pinned[1].y})`); assert.deepEqual(pinned[0],state.appearance.scenery[0]);
+  assert.match(await status(),/Scenery pinned/); assert.deepEqual(state.items.map(i=>[i.x,i.y]),(await board()).items.map(i=>[i.x,i.y]));
+  await page.getByLabel('Pin style',{exact:true}).selectOption('brass');
+  const sceneryNow = async () => (await board()).appearance.scenery;
+  // The first friend takes the clutch. The stall is behind her head, where she is picked up, and does not come.
+  let before = await board(); await step('left',-.36); state = await board();
+  assert(state.appearance.guideTransforms.left.x-before.appearance.guideTransforms.left.x<-.3); assert(Math.abs(piece(state,'Envelope clutch').x-piece(before,'Envelope clutch').x-(state.appearance.guideTransforms.left.x-before.appearance.guideTransforms.left.x))<1e-9,'She carried off the clutch');
+  assert.deepEqual(await sceneryNow(),pinned,'The crate and stall stayed exactly where they were pinned');
+  await btn('Undo').click();
+  // Then the other friend takes it instead.
+  before = await board(); await step('right',.36); state = await board();
+  assert(Math.abs(piece(state,'Envelope clutch').x-piece(before,'Envelope clutch').x-(state.appearance.guideTransforms.right.x-before.appearance.guideTransforms.right.x))<1e-9&&state.appearance.guideTransforms.right.x-before.appearance.guideTransforms.right.x>.3,'Her friend carried off the clutch');
+  assert.deepEqual(await sceneryNow(),pinned,'Scenery stayed pinned the second time too');
+  assert.deepEqual(await page.evaluate(()=>{const b=paperCouture.pinboard;return b.state.appearance.scenery.map(p=>{const at=b.decor.sceneryInfo(p.id);return {x:at.x,y:at.y}})}),pinned.map(p=>({x:p.x,y:p.y})),'It is drawn where it is saved');
+  // The photograph: scenery is in it, exactly as on screen.
+  await btn('Photograph').click();
+  assert(await page.evaluate(()=>{const b=paperCouture.pinboard;return b.state.appearance.scenery.every(p=>{const at=b.decor.sceneryInfo(p.id);return at.object.visible&&at.object.parent})}),'Scenery is in the photograph');
+  const expected = await page.evaluate(()=>{const b=paperCouture.pinboard;b.selection.visible=false;b.renderer.setSize(b.layout.exportWidth,b.layout.exportHeight,false);b.renderer.render(b.scene,b.camera);return b.canvas.toDataURL('image/png')});
+  const [download] = await Promise.all([page.waitForEvent('download',{timeout:120000}),btn('Save photograph').click()]); const file = path.join(out,'photograph.png'); await download.saveAs(file);
+  assert.deepEqual(fs.readFileSync(file),Buffer.from(expected.split(',')[1],'base64'),'The saved photograph is the scene on screen'); await btn('Back to arranging').click();
+  assert.deepEqual(await sceneryNow(),pinned);
+  // A reload keeps the scenery, the friend who left, and the clutch she took.
+  const told = await board(); await page.keyboard.press('Escape'); await page.reload(); await settle(); await page.getByRole('button',{name:/^View board/}).click();
+  assert.deepEqual(await board(),JSON.parse(JSON.stringify(told))); assert.deepEqual(await sceneryNow(),pinned);
+  await canvas().screenshot({path:path.join(out,'scenery.png')});
+  // Without a pointer: choose a piece, nudge it, remove it, and Undo brings it back.
+  await page.locator('.board-finish').evaluate(e=>e.open=true); await page.locator('.board-scenery').evaluate(e=>e.open=true);
+  await page.getByLabel('Scenery piece',{exact:true}).selectOption(pinned[1].id); await btn('Scenery right').click(); await btn('Scenery up').click();
+  let moved = (await sceneryNow())[1]; assert(Math.abs(moved.x-pinned[1].x-.08)<1e-9&&Math.abs(moved.y-pinned[1].y-.08)<1e-9);
+  await btn('Remove scenery').click(); assert.deepEqual((await sceneryNow()).map(p=>p.kind),['stall']); await btn('Undo').click(); await btn('Undo').click(); await btn('Undo').click();
+  assert.deepEqual(await sceneryNow(),pinned);
+  note('With a stall and a crate pinned behind them, each friend in turn was picked up and carried off the clutch; the scenery did not move, the saved photograph matched the screen byte for byte, and a reload kept it all. Scenery can also be chosen, nudged and removed from the controls.');
+
   // Everything can be changed once it is open: it is an ordinary board.
-  await btn(`Open ${recipe.title}`).click(); await btn('Replace current board').click(); await page.waitForFunction(x=>Math.abs(paperCouture.pinboard.state.appearance.guideTransforms.right.x-x)<1e-9,recipe.dolls.right.x);
+  await openScenes(); await btn(`Open ${recipe.title}`).click(); await btn('Replace current board').click(); await page.waitForFunction(x=>Math.abs(paperCouture.pinboard.state.appearance.guideTransforms.right.x-x)<1e-9,recipe.dolls.right.x);
   state = await board(); await page.getByLabel('Selected board piece',{exact:true}).selectOption(piece(state,'Envelope clutch').id); await btn('Remove selected').click();
   assert.equal((await board()).items.length,3); await btn('Undo').click(); assert.equal((await board()).items.length,4);
   for (const width of [390,320]) {

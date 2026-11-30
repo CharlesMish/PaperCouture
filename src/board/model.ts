@@ -30,6 +30,11 @@ export interface FigureLook {
   left?: number;
   right?: number;
 }
+/** Cut card scenery pinned behind the dolls. It stays where it is pinned: no doll wears, holds or carries it. */
+export const SCENERY_KINDS = ['crate', 'stall', 'bunting', 'fish'] as const;
+export type SceneryKind = typeof SCENERY_KINDS[number];
+export interface SceneryPiece { id: string; kind: SceneryKind; x: number; y: number }
+export const MAX_SCENERY = 8;
 export const FIGURE_HEAD_LIMIT = 20;
 export const FIGURE_ARM_LIMIT = 170;
 export interface BoardAppearance {
@@ -42,6 +47,8 @@ export interface BoardAppearance {
   /** Absent means the original outline. A paper figure is cut card that clothes are pinned on. */
   guideStyle?: 'outline' | 'paper';
   figures?: Partial<Record<GuideId, FigureLook>>;
+  /** In pinning order: later pieces lie over earlier ones, and all lie behind the guide and every paper piece. */
+  scenery?: SceneryPiece[];
 }
 export const defaultAppearance = (): BoardAppearance => ({ surface: 'natural', pins: 'brass', guide: 'none', lighting: 'soft', guideInPhoto: false });
 export interface BoardItem { id: string; title: string; snapshot: FrozenPiece; x: number; y: number; tilt: number; paperSize?: StartingPaperSize; pin?: { x: number; y: number } }
@@ -51,7 +58,8 @@ export function copyBoard(s: BoardState): BoardState {
   // Geometry and paper descriptions are immutable and may be shared by Undo states.
   return { ...s, ...(s.appearance ? { appearance: { ...s.appearance,
     ...(s.appearance.guideTransforms ? { guideTransforms: Object.fromEntries(Object.entries(s.appearance.guideTransforms).map(([id, pose]) => [id, { ...pose }])) } : {}),
-    ...(s.appearance.figures ? { figures: Object.fromEntries(Object.entries(s.appearance.figures).map(([id, look]) => [id, { ...look }])) } : {}) } } : {}),
+    ...(s.appearance.figures ? { figures: Object.fromEntries(Object.entries(s.appearance.figures).map(([id, look]) => [id, { ...look }])) } : {}),
+    ...(s.appearance.scenery ? { scenery: s.appearance.scenery.map(piece => ({ ...piece })) } : {}) } } : {}),
     items: s.items.map(item => ({ ...item, ...(item.pin ? { pin: { ...item.pin } } : {}) })) };
 }
 
@@ -89,6 +97,15 @@ export function parseBoard(raw: string, paperIds: readonly string[]): BoardState
         || (look.hair !== undefined && !(FIGURE_HAIR as readonly unknown[]).includes(look.hair))
         || (look.head !== undefined && !numeric(look.head, FIGURE_HEAD_LIMIT))
         || [look.left, look.right].some(arm => arm !== undefined && (!numeric(arm, FIGURE_ARM_LIMIT) || Number(arm) < 0))) throw new Error('Invalid paper figure');
+    }
+    if (a.scenery !== undefined) {
+      const scenery = a.scenery, seen = new Set<string>();
+      if (!Array.isArray(scenery) || scenery.length > MAX_SCENERY) throw new Error('Invalid scenery');
+      for (const piece of scenery) {
+        if (!record(piece) || Object.keys(piece).some(k => !['id', 'kind', 'x', 'y'].includes(k)) || !text(piece.id, 80) || seen.has(piece.id as string)
+          || !(SCENERY_KINDS as readonly unknown[]).includes(piece.kind) || !numeric(piece.x, 4) || !numeric(piece.y, 4)) throw new Error('Invalid scenery piece');
+        seen.add(piece.id as string);
+      }
     }
   }
   for (const item of s.items) {
@@ -137,6 +154,17 @@ export function parseBoard(raw: string, paperIds: readonly string[]): BoardState
   }
   if (s.selected !== null && (typeof s.selected !== 'string' || !ids.has(s.selected))) throw new Error('Invalid selection');
   return s as unknown as BoardState;
+}
+
+/**
+ * True when the board holds something a person arranged, so it is never replaced
+ * without asking: a pinned piece, pinned scenery, a paper doll, or a guide that
+ * has been moved or sized. Dolls count with no clothes on them.
+ */
+export function isArrangement(s: BoardState): boolean {
+  const a = s.appearance;
+  return s.items.length > 0 || !!a?.scenery?.length
+    || (!!a && a.guide !== 'none' && (a.guideStyle === 'paper' || !!a.guideTransforms || !!a.figures));
 }
 
 export class BoardStore {

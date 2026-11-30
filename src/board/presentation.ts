@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { BoardState, GuideId, GuideTransform } from './model';
+import { BoardState, GuideId, GuideTransform, SceneryKind } from './model';
+import { makeScenery, SCENERY_SHAPES, SceneryShape } from './scenery';
 import { makeFigureGuides, makePaperFigures, makePin, disposeDecor, figureGuideBounds, setFigureGuideStrokeScale, PAPER_FIGURE_BODY } from './decor';
 import { BOARD_MARGIN } from './layout';
 
@@ -18,6 +19,7 @@ export class BoardDecor {
   private pinStyle = 'none';
   private figurePins = new Map<GuideId, THREE.Group>();
   private figurePinStyle = 'none';
+  private scenery = new Map<string, { kind: SceneryKind; object: THREE.Group; shape: SceneryShape; x: number; y: number; pin?: THREE.Group; pinStyle?: string }>();
   private guideKey = '';
   private guide?: THREE.Group;
   private guides = new Map<GuideId, GuideSlot>();
@@ -31,6 +33,27 @@ export class BoardDecor {
   }
 
   guideInfo(id: GuideId) { return this.guides.get(id); }
+
+  /** A pinned scenery piece as it stands on the board now. */
+  sceneryInfo(id: string) { return this.scenery.get(id); }
+
+  /** Keep a scenery piece wholly on the board; one too wide or tall for it is centred. */
+  constrainScenery(kind: SceneryKind, x: number, y: number): { x: number; y: number } {
+    const shape = SCENERY_SHAPES[kind];
+    const fit = (value: number, low: number, high: number) => low > high ? (low + high) / 2 : Math.max(low, Math.min(high, value));
+    return { x: fit(x, -this.width / 2 + BOARD_MARGIN - shape.minX, this.width / 2 - BOARD_MARGIN - shape.maxX),
+      y: fit(y, -this.height / 2 + BOARD_MARGIN - shape.minY, this.height / 2 - BOARD_MARGIN - shape.maxY) };
+  }
+
+  /** The scenery piece whose card is at this board point, the last pinned first. Paper and dolls are the caller's to test before it. */
+  sceneryAt(x: number, y: number): string | undefined {
+    const reach = .05;
+    for (const [id, slot] of [...this.scenery].reverse()) {
+      slot.object.updateMatrixWorld(true);
+      // Cords and poles are thin, so a touch just beside one still finds it.
+      if ([[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]].some(([ox, oy]) => this.hit(x + ox, y + oy, [slot.object]))) return id;
+    }
+  }
 
   /** True while the guide is cut card figures rather than the outline. */
   get paperFigures() { return !!this.guide?.userData.paper; }
@@ -149,6 +172,27 @@ export class BoardDecor {
       pin.position.set(slot.pose.x + px * scale, slot.pose.y + py * scale, -.135 + .0035 * scale);
       pin.visible = !this.hit(pin.position.x, pin.position.y, [...groups.values()]);
     }
+    // Scenery: cut card behind the guide and every paper piece, in pinning order.
+    // It is part of the picture, so it stays in the photograph.
+    const scenery = a?.scenery ?? [];
+    for (const [id, slot] of this.scenery) if (!scenery.some(piece => piece.id === id && piece.kind === slot.kind)) {
+      disposeDecor(slot.object); if (slot.pin) disposeDecor(slot.pin); this.scenery.delete(id);
+    }
+    scenery.forEach((piece, index) => {
+      let slot = this.scenery.get(piece.id);
+      if (!slot) {
+        const object = makeScenery(piece.kind); this.root.add(object);
+        slot = { kind: piece.kind, object, shape: SCENERY_SHAPES[piece.kind], x: 0, y: 0 }; this.scenery.set(piece.id, slot);
+      }
+      const at = this.constrainScenery(piece.kind, piece.x, piece.y);
+      slot.x = at.x; slot.y = at.y; slot.object.position.set(at.x, at.y, -.1468 + index * .0006);
+      if (slot.pin && slot.pinStyle !== style) { disposeDecor(slot.pin); slot.pin = undefined; }
+      if (style !== 'none') {
+        // Flattened so it stays under any doll standing in front of it.
+        if (!slot.pin) { slot.pin = makePin(style, .03); slot.pin.scale.z = .1; slot.pinStyle = style; this.root.add(slot.pin); }
+        slot.pin.position.set(at.x + slot.shape.pin[0], at.y + slot.shape.pin[1], slot.object.position.z + .0008);
+      }
+    });
     if (style !== this.pinStyle) {
       for (const pin of this.pins.values()) { disposeDecor(pin); pin.removeFromParent(); }
       this.pins.clear(); this.pinStyle = style;

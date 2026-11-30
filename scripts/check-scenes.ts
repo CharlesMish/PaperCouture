@@ -45,6 +45,8 @@ for (const scene of SCENES) {
     assert.deepEqual(a.guideTransforms![side], { x: doll.x, y: doll.y, scale: 1 });
     assert.deepEqual(a.figures![side], { hair: doll.hair, head: doll.head, left: doll.left, right: doll.right });
   }
+  // Scenery, if the recipe has any, is pinned where the recipe says. It is not a pinned piece, so no doll can take it.
+  assert.deepEqual((a.scenery ?? []).map(({ kind, x, y }) => ({ kind, x, y })), (recipe.scenery ?? []).map(({ kind, x, y }: { kind: string; x: number; y: number }) => ({ kind, x, y })));
   const used = new Set(board.items.flatMap(item => item.snapshot.materials.flatMap(m => m.paper ? [m.paper.id] : [])));
   assert.deepEqual([...used].sort(), [...new Set<string>(recipe.pieces.map((p: { paper: string }) => p.paper))].sort(), 'Each piece is in its recipe paper');
 
