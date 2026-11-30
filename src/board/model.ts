@@ -1,7 +1,8 @@
+import type { WrapDirection, WaistbandFinish, SkirtLength } from '../fold/wrapSkirt';
 import type { BoardFormat } from './layout';
 import type { StartingPaperSize } from '../fold/paperSize';
 
-/** Version one stores posed vertices, never a recipe that can refold a kept piece. */
+/** Posed vertices are the authoritative drawing. Eligible captures also remember their fold pattern. */
 export const BOARD_KEY = 'paper-couture.pinboard.v1';
 export const MAX_PIECES = 12;
 export const MAX_SAVE_LENGTH = 2_000_000;
@@ -31,7 +32,7 @@ export interface FigureLook {
   right?: number;
 }
 /** Cut card scenery pinned behind the dolls. It stays where it is pinned: no doll wears, holds or carries it. */
-export const SCENERY_KINDS = ['crate', 'stall', 'bunting', 'fish', 'ticket', 'twig'] as const;
+export const SCENERY_KINDS = ['crate', 'stall', 'bunting', 'fish', 'ticket', 'twig', 'proof-line', 'upper-proof', 'lower-proof'] as const;
 export type SceneryKind = typeof SCENERY_KINDS[number];
 export interface SceneryPiece { id: string; kind: SceneryKind; x: number; y: number }
 export const MAX_SCENERY = 8;
@@ -51,7 +52,10 @@ export interface BoardAppearance {
   scenery?: SceneryPiece[];
 }
 export const defaultAppearance = (): BoardAppearance => ({ surface: 'natural', pins: 'brass', guide: 'none', lighting: 'soft', guideInPhoto: false });
-export interface BoardItem { id: string; title: string; snapshot: FrozenPiece; x: number; y: number; tilt: number; paperSize?: StartingPaperSize; pin?: { x: number; y: number } }
+export type RefoldPattern = { design: 'apron' } | {
+  design: 'skirt'; wrap: WrapDirection; band: WaistbandFinish; skirtLength: SkirtLength;
+};
+export interface BoardItem { refold?: RefoldPattern; id: string; title: string; snapshot: FrozenPiece; x: number; y: number; tilt: number; paperSize?: StartingPaperSize; pin?: { x: number; y: number } }
 export interface BoardState { version: 1; format?: BoardFormat; background: Background; selected: string | null; items: BoardItem[]; appearance?: BoardAppearance }
 export const emptyBoard = (): BoardState => ({ version: 1, background: 'Linen', selected: null, items: [] });
 export function copyBoard(s: BoardState): BoardState {
@@ -120,6 +124,15 @@ export function parseBoard(raw: string, paperIds: readonly string[]): BoardState
       const side = (v: unknown) => numeric(v, 30) && Number(v) > 0;
       if (!record(size) || !side(size.sideCm) || (size.companionCm !== undefined
         && (!Array.isArray(size.companionCm) || size.companionCm.length > 3 || !size.companionCm.every(side)))) throw new Error('Invalid paper size');
+    }
+    if (item.refold !== undefined) {
+      const pattern = item.refold;
+      if (!item.paperSize || !record(pattern)) throw new Error('Invalid refold pattern');
+      const validApron = pattern.design === 'apron' && Object.keys(pattern).length === 1;
+      const validSkirt = pattern.design === 'skirt' && Object.keys(pattern).length === 4
+        && (pattern.wrap === 'original' || pattern.wrap === 'opposite') && (pattern.band === 'single' || pattern.band === 'double')
+        && (pattern.skirtLength === 'short' || pattern.skirtLength === 'classic' || pattern.skirtLength === 'long');
+      if (!validApron && !validSkirt) throw new Error('Invalid refold pattern');
     }
     const p = item.snapshot;
     if (!Array.isArray(p.geometries) || !p.geometries.length || p.geometries.length > 16

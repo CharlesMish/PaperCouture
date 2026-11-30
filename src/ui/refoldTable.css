@@ -1,0 +1,15 @@
+.refold-table {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--panel, #f6f2eb);
+  color: var(--ink);
+}
+.refold-table[open] { display: flex; flex-direction: column; }
+.refold-table header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .4rem 1rem; }
+.refold-table iframe { width: 100%; flex: 1; min-height: 0; border: 0; }

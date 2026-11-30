@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { borderPrint } from '../papers/borderPrint';
 import type { SceneryKind } from './model';
 
 /**
@@ -10,7 +11,7 @@ import type { SceneryKind } from './model';
 type Point = [number, number];
 export interface SceneryShape { minX: number; maxX: number; minY: number; maxY: number; pin: Point }
 
-export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig' };
+export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', 'proof-line': 'Drying line', 'upper-proof': 'Proof · waves high', 'lower-proof': 'Proof · waves low' };
 
 /**
  * A small ticket, torn down its right edge and pinned a little askew. Its outline
@@ -67,6 +68,9 @@ export const SCENERY_SHAPES: Record<SceneryKind, SceneryShape> = {
   fish: { minX: -.27, maxX: .27, minY: -.11, maxY: .11, pin: [-.02, 0] },
   ticket: ticketExtent(),
   twig: twigExtent(),
+  'proof-line': { minX: -1.69, maxX: 1.69, minY: -.092, maxY: .034, pin: [-1.66, 0] },
+  'upper-proof': { minX: -.32, maxX: .32, minY: -.32, maxY: .41, pin: [0, .368] },
+  'lower-proof': { minX: -.32, maxX: .32, minY: -.32, maxY: .41, pin: [0, .368] },
 };
 
 const WOOD = '#7c5634', DARK_WOOD = '#5a3c24', RED = '#9c3a2e', CREAM = '#efe4cf', INDIGO = '#2c4a63', TEAL = '#3d6b68', CORD = '#3b2a1c';
@@ -139,6 +143,44 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
       const x = -1.47 + i * .42, y = Math.min(sag(x - .14), sag(x + .14)) + .01;
       add(polygon([[x - .14, y], [x + .14, y], [x, y - .32]]), [RED, CREAM, INDIGO][i % 3], false);
     }
+  } else if (kind === 'proof-line') {
+    const upper: Point[] = [], lower: Point[] = [];
+    for (let i = 0; i <= 32; i++) {
+      const x = (i / 16 - 1) * 1.66;
+      const y = -.08 * (1 - (x / 1.66) ** 2);
+      upper.push([x, y + .009]); lower.push([x, y - .009]);
+    }
+    add(polygon([...upper, ...lower.reverse()]), CORD);
+    for (const x of [-1.66, 1.66]) add(new THREE.Shape().absarc(x, 0, .03, 0, Math.PI * 2), '#a47b47');
+  } else if (kind === 'upper-proof' || kind === 'lower-proof') {
+    // Both pulls use the apron paper's original artwork and the same half-turn as the fold.
+    add(rect(-.32, -.32, .32, .32), '#f3ecdf', true, 'proof');
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 384;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        if (kind === 'upper-proof') {
+          ctx.translate(canvas.width, canvas.height); ctx.rotate(Math.PI);
+        }
+        borderPrint.drawFront(ctx, canvas.width);
+        const ink = new THREE.CanvasTexture(canvas); ink.colorSpace = THREE.SRGBColorSpace;
+        const sheet = group.children[0] as THREE.Mesh<THREE.ShapeGeometry, THREE.MeshStandardMaterial>;
+        const { position, uv } = sheet.geometry.attributes;
+        for (let i = 0; i < position.count; i++) {
+          uv.setXY(i, position.getX(i) / .64 + .5, position.getY(i) / .64 + .5);
+        }
+        sheet.material.map = ink; sheet.material.color.set('#ffffff');
+      }
+    }
+    // A little spring clip straddles the top edge; its wire handles meet the cord.
+    add(polygon([[-.064,.287],[.064,.287],[.05,.343],[-.05,.343]]), '#393e3a');
+    add(rect(-.064,.284,.064,.296), '#798177');
+    const wire = new THREE.Shape();
+    wire.moveTo(-.038, .331); wire.lineTo(-.026, .387);
+    wire.quadraticCurveTo(-.025, .41, 0, .41); wire.quadraticCurveTo(.025, .41, .026, .387);
+    wire.lineTo(.038, .331); wire.lineTo(.029, .331); wire.lineTo(.018, .385);
+    wire.quadraticCurveTo(.016, .401, 0, .401); wire.quadraticCurveTo(-.016, .401, -.018, .385);
+    wire.lineTo(-.029, .331); wire.closePath(); add(wire, '#777768');
   } else if (kind === 'twig') {
     layer++;
     for (const part of TWIG) add(polygon(limb(part)), DARK_WOOD, false, 'twig');

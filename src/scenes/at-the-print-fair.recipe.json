@@ -1,0 +1,20 @@
+{
+  "id": "at-the-print-fair",
+  "title": "At the Print Fair",
+  "story": "Where will the waves land on the printer’s apron?",
+  "hint": "Try the apron over her shirt. Refold it to turn the waves, then slide the matching proof along the drying line above her.",
+  "board": { "format": "roomy", "surface": "linen", "pins": "brass", "lighting": "soft" },
+  "dolls": {
+    "one": { "x": -0.62, "y": -0.27, "hair": "long", "head": 5, "left": 14, "right": 22 }
+  },
+  "pieces": [
+    { "name": "skirt", "fold": "design=skirt", "paper": "asanoha", "turn": 0, "square": 20, "on": "one", "y": -0.6 },
+    { "name": "shirt", "fold": "design=camp-shirt", "paper": "slate-grain", "turn": 0, "square": 21.6, "on": "one", "y": 0.4 },
+    { "name": "apron", "fold": "design=apron", "paper": "border-print", "placement": "Waves on the bib", "square": 14, "on": "one", "y": 0.08, "laid": { "x": 1.37 } }
+  ],
+  "scenery": [
+    { "kind": "proof-line", "x": 0, "y": 2.37 },
+    { "kind": "upper-proof", "x": 0.45, "y": 1.93 },
+    { "kind": "lower-proof", "x": 1.25, "y": 1.97 }
+  ]
+}

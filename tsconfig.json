@@ -19,6 +19,7 @@
   },
   "include": [
     "src",
+    "experiments/bookmark",
     "vite.config.ts"
   ]
 }

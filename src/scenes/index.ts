@@ -1,5 +1,6 @@
 import market from './fish-market-saturday.recipe.json';
 import recital from './before-the-recital.recipe.json';
+import fair from './at-the-print-fair.recipe.json';
 import plum from './the-first-plum-blossom.recipe.json';
 
 /**
@@ -22,4 +23,5 @@ export const SCENES: readonly Scene[] = [
   { id: market.id, title: market.title, story: market.story, hint: market.hint, board: () => import('./fish-market-saturday.board.json?raw').then(file => file.default) },
   { id: recital.id, title: recital.title, story: recital.story, hint: recital.hint, board: () => import('./before-the-recital.board.json?raw').then(file => file.default) },
   { id: plum.id, title: plum.title, story: plum.story, hint: plum.hint, board: () => import('./the-first-plum-blossom.board.json?raw').then(file => file.default) },
+  { id: fair.id, title: fair.title, story: fair.story, hint: fair.hint, board: () => import('./at-the-print-fair.board.json?raw').then(file => file.default) },
 ];

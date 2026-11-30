@@ -1,7 +1,8 @@
+import { openRefoldTable } from './refoldTable';
 import * as THREE from 'three';
 import { PAPERS } from '../papers';
 import { rotationCheckPaper } from '../papers/rotationCheck';
-import { BACKGROUNDS, Background, BoardAppearance, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind } from '../board/model';
+import { BACKGROUNDS, Background, BoardAppearance, RefoldPattern, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind } from '../board/model';
 import { SCENERY_NAMES, SCENERY_WORDS } from '../board/scenery';
 import { PAPER_FIGURE_DEFAULT_ARM } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
@@ -20,7 +21,7 @@ interface DollCarry {
   limit(dx: number, dy: number): [number, number];
 }
 
-export interface BoardSource { title: string; objects: THREE.Object3D[]; angle: number; paperSize?: PaperSizeSource }
+export interface BoardSource { refold?: RefoldPattern; title: string; objects: THREE.Object3D[]; angle: number; paperSize?: PaperSizeSource }
 
 export class Pinboard {
   readonly dialog = document.createElement('dialog');
@@ -80,6 +81,7 @@ export class Pinboard {
   private sizeNote = document.createElement('p');
   private chosenSizes = new Map<string, number>();
   private savedSize = document.createElement('p');
+  private refold: HTMLButtonElement;
   private pieces = document.createElement('select');
   private status = document.createElement('p');
   private sceneAsk = document.createElement('div');
@@ -130,6 +132,8 @@ export class Pinboard {
       // The button carries the title, so the card stays short enough for a phone as scenes are added.
       const story = document.createElement('span'); story.className = 'board-welcome-story'; story.textContent = scene.story;
       const open = this.button(`Open ${scene.title}`, () => { void this.openScene(scene); }); open.className = 'btn';
+      story.id = `welcome-${scene.id}-story`;
+      open.setAttribute('aria-describedby', story.id);
       this.sceneButtons.push(open); this.welcome.append(open, story);
     }
     const otherwise = document.createElement('span'); otherwise.className = 'board-welcome-kicker'; otherwise.textContent = 'Or finish a piece and pin it here.';
@@ -172,6 +176,14 @@ export class Pinboard {
     scenes.append(scenesSummary, scenesBody);
     const selectionLabel = this.label('Selected', this.pieces, 'Selected board piece');
     this.pieces.onchange = () => { this.focusPaper(); this.placingPin = false; this.finishDrag(false); this.state.selected = this.pieces.value; this.refresh(); this.render(); };
+    this.refold = this.button('Refold', () => {
+      const item = this.selected();
+      if (!item?.refold) return;
+      openRefoldTable(item, item.refold, (title, snapshot) => {
+        this.mutate(() => { item.title = title; item.snapshot = snapshot; });
+        this.status.textContent = 'Refolded piece returned to its place. Undo restores the previous fold.';
+      });
+    });
     const formatLabel = this.label('Board size', this.format, 'Board size');
     this.format.add(new Option('Standard', 'standard'));
     this.format.add(new Option('Roomy · more space', 'roomy'));
@@ -368,7 +380,7 @@ export class Pinboard {
     this.sceneryPanel.addEventListener('toggle', () => { this.refresh(); this.render(); });
     finishBody.append(this.sceneryPanel);
     finish.append(summary, finishBody);
-    tools.append(sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
+    tools.append(sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.refold, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
     const photoBar = document.createElement('div'); photoBar.className = 'board-photo-bar';
     this.photoSave = this.button('Save photograph', () => { void this.exportPNG(); }); this.photoSave.classList.add('btn-primary');
     photoBar.append(this.button('Back to arranging', () => this.setPhotoMode(false)), this.photoSave);
@@ -489,9 +501,19 @@ export class Pinboard {
     this.mutate(() => {
       const a = this.state.appearance!, count = a.scenery?.length ?? 0, { height } = this.layout;
       // The ground is where a doll's feet are when she has not been moved. A stall and a crate stand on it; flags hang near the top.
-      const y = kind === 'bunting' ? height/2 - .5 : kind === 'ticket' ? height/2 - .9 : kind === 'stall' ? .4 : kind === 'twig' ? -.42 : kind === 'fish' ? -.6 : -1.4;
-      a.scenery = [...(a.scenery ?? []), { id, kind, x: count * .12, y }];
-      this.writeScenery(id, count * .12, y);
+      let x = count * .12;
+      let y = kind === 'bunting' ? height/2 - .5 : kind === 'ticket' ? height/2 - .9 : kind === 'stall' ? .4 : kind === 'twig' ? -.42 : kind === 'fish' ? -.6 : -1.4;
+      if (kind === 'proof-line') {
+        x = 0;
+        y = height / 2 - .43;
+      } else if (kind === 'upper-proof' || kind === 'lower-proof') {
+        const line = a.scenery?.find(p => p.kind === 'proof-line');
+        x = (line?.x ?? 0) + (kind === 'upper-proof' ? -.5 : .5);
+        // At either clip the cord sags .073; its pin is .368 above the sheet's centre.
+        y = (line?.y ?? height / 2 - .43) - .441;
+      }
+      a.scenery = [...(a.scenery ?? []), { id, kind, x, y }];
+      this.writeScenery(id, x, y);
     }, true);
     this.sceneryChosen = id; this.refresh(); this.render();
     this.status.textContent = `${SCENERY_NAMES[kind]} pinned behind the dolls.${SCENERY_WORDS[kind] ? ` It reads: ${SCENERY_WORDS[kind]}` : ''} Drag it, or use the scenery arrows.`;
@@ -660,15 +682,33 @@ export class Pinboard {
       const paperSize = startingPaperSize(sizing, side);
       this.mutate(() => {
         const id = crypto.randomUUID(), offset = this.state.items.length * .16;
-        this.state.items.push({ id, title: source.title, snapshot, paperSize, x: offset, y: -offset, tilt: 0 }); this.state.selected = id;
+        this.state.items.push({ id, title: source.title, snapshot, paperSize, ...(source.refold ? { refold: source.refold } : {}), x: offset, y: -offset, tilt: 0 }); this.state.selected = id;
       });
       this.constrain(this.state.selected!); this.persist(); this.refresh(); this.render();
       this.status.textContent = 'Piece pinned. Return to folding to make another; this capture will stay as it is.';
     } catch { this.status.textContent = 'This piece could not be pinned. Your existing board is unchanged.'; }
   }
+  /** Older copies of Plum Blossom got random item IDs. Recover the pattern only
+   * when the complete frozen capture and size match the authored skirt. */
+  private async recoverPlumPattern() {
+    const candidates = this.state.items.filter(item => !item.refold && item.title === 'Wrap skirt · Plum scatter'
+      && item.paperSize?.sideCm === 20 && !item.paperSize.companionCm?.length);
+    if (!candidates.length) return;
+    try {
+      const file = await import('../scenes/the-first-plum-blossom.board.json?raw');
+      const original = this.store.parse(file.default).items.find(i => i.id === 'the-first-plum-blossom:skirt');
+      if (!original?.refold) return;
+      const frozen = JSON.stringify(original.snapshot);
+      for (const item of candidates) {
+        if (JSON.stringify(item.snapshot) === frozen) item.refold = original.refold;
+      }
+      if (this.dialog.open) this.refresh();
+    } catch { /* Offline or an earlier build: frozen pieces remain usable. */ }
+  }
   open(): void {
     if (this.dialog.open) return;
     this.init(); this.reconcile(); this.setBackground();
+    void this.recoverPlumPattern();
     this.source.replaceChildren();
     this.handlers.sources().forEach((s, i) => this.source.add(new Option(s.title, String(i))));
     if (!this.source.length) this.source.add(new Option('Finish a piece to pin it', ''));
@@ -705,6 +745,8 @@ export class Pinboard {
     if (!this.state.items.length) this.pieces.add(new Option('No pinned pieces yet', ''));
     this.pieces.value = this.state.selected ?? '';
     const saved = this.selected();
+    this.refold.hidden = !saved?.refold;
+    if (saved?.refold) this.refold.textContent = `Refold this ${saved.refold.design}`;
     this.savedSize.textContent = saved ? saved.paperSize ? `Pinned with ${describePaperSize(saved.paperSize)}.` : 'Earlier capture: kept at its saved size; starting square was not recorded.' : '';
     this.pieces.disabled = !this.state.items.length; this.tilt.disabled = !this.selected();
     this.tilt.value = String(this.selected()?.tilt ?? 0); this.background.value = this.state.background;
@@ -808,11 +850,11 @@ export class Pinboard {
 
   private reconcile() {
     this.applyLayout();
-    for (const [id, group] of this.groups) if (!this.state.items.some(i => i.id === id)) {
+    for (const [id, group] of this.groups) if (!this.state.items.some(i => i.id === id && i.snapshot === group.userData.snapshot)) {
       group.userData.dispose(); group.removeFromParent(); this.groups.delete(id);
     }
     for (const item of this.state.items) if (!this.groups.has(item.id)) {
-      const group = restore(item.snapshot); group.userData.boardId = item.id; this.groups.set(item.id, group); this.arrangement.add(group);
+      const group = restore(item.snapshot); group.userData.boardId = item.id; group.userData.snapshot = item.snapshot; this.groups.set(item.id, group); this.arrangement.add(group);
     }
     this.position(); this.setBackground(); this.renderer?.renderLists.dispose();
   }
