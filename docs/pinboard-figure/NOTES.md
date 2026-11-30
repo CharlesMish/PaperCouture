@@ -199,7 +199,8 @@ friend in the dress and the space between them, and ends at the other's shoulder
 Two more things follow from the stall being one rigid piece:
 
 - The stall is 3.9 tall, so raising its feet raises its awning by the same amount. The
-  bun's breathing room and the posts' height were set together; there was 0.17 of play.
+  bun's breathing room and the posts' height were set together; the checks' limits leave
+  about 0.2 of play in its height.
 - The counter now crosses behind their hands at the height of the clutch. It reads as
   a counter at waist height. In A it was below the clutch.
 
@@ -208,8 +209,9 @@ always ends up in front of the revealed post. The stall is placed so the clutch 
 the post's full width there, with no sliver of post beside the bag.
 
 20. **Centred or revealing.** If the awning over both heads matters more than the
-    reveal, `stall (-0.13, 0.76)` centres it; both posts are then hidden before and
-    after. A wider board or a narrower skirt would allow both.
+    reveal, `stall (-0.13, 0.76)` centres it. When I tried that, each post showed only
+    as a short length between a head and the awning, before and after she walked away.
+    A wider board or a narrower skirt would allow both.
 
 ## Fourth pass: a visible entry, arrangements, and scenery
 
