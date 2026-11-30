@@ -6,6 +6,7 @@ import { BOARD_FORMATS, BOARD_MARGIN } from '../src/board/layout';
 import { BoardState, FrozenPiece, GuideId, MAX_PIECES, MAX_SAVE_LENGTH, parseBoard } from '../src/board/model';
 import { BoardDecor } from '../src/board/presentation';
 import { PAPERS } from '../src/papers';
+import { sameStart, suggestedStarts } from '../src/papers/startingPoints';
 import { SCENES } from '../src/scenes';
 
 // A shipped scene is an ordinary saved board. These checks read the file a
@@ -59,6 +60,14 @@ for (const scene of SCENES) {
     const group = shape(item.snapshot); group.position.set(item.x, item.y, 0); group.rotation.z = -item.tilt * Math.PI / 180; group.updateMatrixWorld(true);
     groups.set(item.id, group); named.set(item.id, recipe.pieces[index].name);
     assert.equal(item.id, `${recipe.id}:${recipe.pieces[index].name}`); assert.equal(item.paperSize?.sideCm, recipe.pieces[index].square);
+    // A named print placement is the paper's own suggestion for that design, on every face of the piece.
+    const placement = recipe.pieces[index].placement as string | undefined;
+    if (placement) {
+      const design = new URLSearchParams(recipe.pieces[index].fold).get('design')!, start = suggestedStarts(recipe.pieces[index].paper, design).find(s => s.name === placement);
+      assert.ok(start, `${recipe.pieces[index].paper} suggests “${placement}” for the ${design}`);
+      const printed = item.snapshot.materials.flatMap(m => m.paper ? [m.paper] : []); assert.ok(printed.length > 0);
+      for (const paper of printed) assert.ok(sameStart({ turns: paper.turns, x: paper.position.x, y: paper.position.y }, start!), `${named.get(item.id)} carries “${placement}”`);
+    }
     const box = new THREE.Box3().setFromObject(group, true);
     assert.ok(box.min.x >= -width / 2 + BOARD_MARGIN - 1e-6 && box.max.x <= width / 2 - BOARD_MARGIN + 1e-6 && box.min.y >= -height / 2 + BOARD_MARGIN - 1e-6 && box.max.y <= height / 2 - BOARD_MARGIN + 1e-6, `${named.get(item.id)} is on the board`);
     // On her, its middle is on her centre line. Laid out, its middle is where the recipe lays it, at the height she would wear it.
@@ -92,6 +101,7 @@ for (const scene of SCENES) {
   }
   if (scene.id === 'fish-market-saturday') marketStall(board, decor, groups, width, height, named);
   if (scene.id === 'before-the-recital') recital(board, recipe, decor, groups, width, height, named);
+  if (scene.id === 'the-first-plum-blossom') plumBlossom(board, recipe, decor, groups, width, height, named);
   checked++;
 }
 
@@ -216,4 +226,51 @@ function recital(board: BoardState, recipe: any, decor: BoardDecor, groups: Map<
   // And back as it opened.
   move(gown, doll.x); move(coat, laid); assert.deepEqual(wears(), ['gown']);
   console.log(`Before the Recital: the coat lies ${(coatBox.min.x - reach).toFixed(2)} clear of her hand with the ticket ${(ticket.min.y - coatBox.max.y).toFixed(2)} above it; in the gown, the coat over the gown, and the coat alone she carries exactly what she wears, and her head and both hands always show.`);
+}
+
+/**
+ * The First Plum Blossom, as Charlie and Astra settled it: one flower at her hip, the
+ * top tucked into the skirt, the matching capelet laid beside her to try, and one bare
+ * twig. Whatever she puts on, the twig stays bare and stays put.
+ */
+function plumBlossom(board: BoardState, recipe: any, decor: BoardDecor, groups: Map<string, THREE.Group>, width: number, height: number, named: Map<string, string>) {
+  const id = (name: string) => [...named].find(([, n]) => n === name)![0], top = groups.get(id('top'))!, skirt = groups.get(id('skirt'))!, capelet = groups.get(id('capelet'))!;
+  const box = (object: THREE.Object3D) => new THREE.Box3().setFromObject(object, true);
+  const wears = () => { decor.sync(board, groups, width, height, false); return takenBy(decor, 'one', groups).map(t => named.get(t.id) + (t.held ? ' (held)' : '')).sort(); };
+  const move = (group: THREE.Group, x: number) => { group.position.x += x - (box(group).min.x + box(group).max.x) / 2; group.updateMatrixWorld(true); };
+  const doll = recipe.dolls.one, laid = recipe.pieces.find((p: { name: string }) => p.name === 'capelet').laid.x as number;
+  decor.sync(board, groups, width, height, false); decor.root.updateMatrixWorld(true);
+
+  // Tucked: the top is pinned first, so the skirt's waistband lies over its hem; the capelet is pinned last, so it goes on over both.
+  const order = ['top', 'skirt', 'capelet'].map(name => board.items.findIndex(item => item.id === id(name)));
+  assert.deepEqual(order, [0, 1, 2], 'Top, then skirt, then capelet');
+  const topBox = box(top), skirtBox = box(skirt);
+  assert.ok(topBox.min.y < skirtBox.max.y - .2, 'The top reaches below the waistband, so there is something to tuck');
+  // The scene has one skirt, and it is the one with the blossom at her hip. (The placements themselves are checked for every scene above.)
+  assert.equal(recipe.pieces.filter((p: { fold: string }) => p.fold.includes('design=skirt')).length, 1);
+  assert.equal(recipe.pieces.find((p: { name: string }) => p.name === 'skirt').placement, 'Blossom on the wrap');
+
+  // One bare twig beside her, on the other side from the capelet, standing where her sandals stand.
+  const scenery = board.appearance!.scenery!; assert.deepEqual(scenery.map(piece => piece.kind), ['twig'], 'One twig and nothing else: no blossom is pinned to the board');
+  const twig = decor.sceneryInfo(scenery[0].id)!.object, twigBox = box(twig), figure = decor.guideInfo('one')!.object;
+  assert.ok(twig.children.every(child => child.name === 'twig') && twig.children.length === 6, 'The twig is a stem and five shoots, and nothing else');
+  const soles = Math.min(...figure.children.filter(child => child.name === 'foot').map(foot => box(foot).min.y));
+  assert.ok(Math.abs(twigBox.min.y - soles) < .05, `The twig stands on her ground (${twigBox.min.y.toFixed(2)} against ${soles.toFixed(2)})`);
+  assert.ok(twigBox.max.x < skirtBox.min.x - .1 && box(capelet).min.x > skirtBox.max.x + .1, 'The twig is on one side of her and the capelet on the other, each clear of her skirt');
+  assert.ok(twigBox.max.y - twigBox.min.y > 2 && twigBox.max.y < box(figure).max.y, 'It is a twig about her height, not a tree');
+
+  const showing = () => { decor.sync(board, groups, width, height, false);
+    const free = (x: number, y: number) => ![...groups.values()].some(piece => decor.paperOver(x, y, piece)) && decor.guideAt(x, y) === 'one';
+    const info = decor.guideInfo('one')!, scale = info.baseScale * info.pose.scale;
+    assert.ok(free(info.pose.x, info.pose.y + 1.36 * scale), 'Her head shows'); for (const hand of decor.guideHands('one')) assert.ok(free(hand.x, hand.y), 'A hand shows'); };
+  const reach = Math.max(...decor.guideHands('one').map(hand => hand.x + hand.radius));
+  // As it opens: the top and the skirt. The capelet beside her is not hers yet.
+  assert.deepEqual(wears(), ['skirt', 'top']); showing(); assert.ok(box(capelet).min.x > reach + .1, 'The capelet lies clear of her hand');
+  // The capelet on: she wears all three. It sits above the skirt's wrap, so it cannot cover the flower at her hip.
+  move(capelet, doll.x); assert.deepEqual(wears(), ['capelet', 'skirt', 'top']); showing();
+  const on = box(capelet); assert.ok(on.min.y > skirtBox.max.y - .12, 'The capelet ends at her waist, above the skirt');
+  // Its place among the scenery never changes: the twig is where it was pinned, and bare.
+  const at = decor.sceneryInfo(scenery[0].id)!; assert.deepEqual({ x: at.x, y: at.y }, { x: scenery[0].x, y: scenery[0].y });
+  move(capelet, laid); assert.deepEqual(wears(), ['skirt', 'top']);
+  console.log(`The First Plum Blossom: top tucked under the skirt, capelet ${(box(capelet).min.x - reach).toFixed(2)} clear of her hand, one bare twig ${(skirtBox.min.x - twigBox.max.x).toFixed(2)} from her skirt on her own ground; with and without the capelet she carries exactly what she wears.`);
 }

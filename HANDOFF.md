@@ -40,6 +40,10 @@ After Astra settled it: the scenery piece is named "Recital ticket" and its word
 its accessible description, in the picker and on the board. And a first comparison for
 *The First Plum Blossom* is in the notes: three looks on one doll, nothing built.
 
+Then *The First Plum Blossom* itself: a third scene, tucked top, one skirt with its
+blossom at her hip, the capelet laid beside her and a bare twig. Recipes can name a
+print placement, and the scenery kit has a twig. Decisions 25 to 28 are new.
+
 # Paper Couture — figure study (Claude, 2026-11-27)
 
 Branch `claude/figure-study`, stacked on PR #54. A sketch-lane page asking whether the

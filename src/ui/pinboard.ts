@@ -127,10 +127,10 @@ export class Pinboard {
     const kicker = document.createElement('span'); kicker.className = 'board-welcome-kicker'; kicker.textContent = 'Start with a scene';
     this.welcome.append(kicker);
     for (const scene of SCENES) {
-      const title = document.createElement('strong'); title.textContent = scene.title;
-      const story = document.createElement('span'); story.textContent = scene.story;
+      // The button carries the title, so the card stays short enough for a phone as scenes are added.
+      const story = document.createElement('span'); story.className = 'board-welcome-story'; story.textContent = scene.story;
       const open = this.button(`Open ${scene.title}`, () => { void this.openScene(scene); }); open.className = 'btn';
-      this.sceneButtons.push(open); this.welcome.append(title, story, open);
+      this.sceneButtons.push(open); this.welcome.append(open, story);
     }
     const otherwise = document.createElement('span'); otherwise.className = 'board-welcome-kicker'; otherwise.textContent = 'Or finish a piece and pin it here.';
     this.welcome.append(otherwise);
@@ -489,7 +489,7 @@ export class Pinboard {
     this.mutate(() => {
       const a = this.state.appearance!, count = a.scenery?.length ?? 0, { height } = this.layout;
       // The ground is where a doll's feet are when she has not been moved. A stall and a crate stand on it; flags hang near the top.
-      const y = kind === 'bunting' ? height/2 - .5 : kind === 'ticket' ? height/2 - .9 : kind === 'stall' ? .4 : kind === 'fish' ? -.6 : -1.4;
+      const y = kind === 'bunting' ? height/2 - .5 : kind === 'ticket' ? height/2 - .9 : kind === 'stall' ? .4 : kind === 'twig' ? -.42 : kind === 'fish' ? -.6 : -1.4;
       a.scenery = [...(a.scenery ?? []), { id, kind, x: count * .12, y }];
       this.writeScenery(id, count * .12, y);
     }, true);

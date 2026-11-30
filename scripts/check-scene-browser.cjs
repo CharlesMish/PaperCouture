@@ -32,7 +32,7 @@ const key = 'paper-couture.pinboard.v1';
   assert.equal((await board()).items.length,0);
   // A fresh board offers the scene on the board itself, in view without opening anything.
   const welcome = page.locator('.board-welcome'); assert(await welcome.isVisible()); assert(await page.locator('.board-scenes').isHidden());
-  assert(await welcome.getByText(recipe.title,{exact:true}).isVisible()); assert(await welcome.getByText(recipe.story,{exact:true}).isVisible());
+  assert(await btn(`Open ${recipe.title}`).isVisible()); assert(await welcome.getByText(recipe.story,{exact:true}).isVisible());
   assert.equal(await btn(`Open ${recipe.title}`).count(),1,'One entry, not two');
   const stage = await canvas().boundingBox(), card = await welcome.boundingBox(), entry = await btn(`Open ${recipe.title}`).boundingBox();
   assert(card.x>=stage.x&&card.x+card.width<=stage.x+stage.width&&card.y>=stage.y&&card.y+card.height<=stage.y+stage.height,'The entry sits on the board');

@@ -532,14 +532,14 @@ button:focus-visible {
 /* The entry never outgrows the board: a long list of scenes scrolls inside the card. */
 .board-welcome { max-height: calc(100% - 12px); overflow-y: auto; }
 @media (max-width: 360px) {
-  .board-welcome { width: 92%; padding: 10px 10px; gap: 3px; font-size: .85rem; }
-  .board-welcome strong { font-size: 1.02rem; }
-  .board-welcome .btn { margin: 3px 0 5px; }
+  .board-welcome { width: 92%; padding: 10px 10px; gap: 2px; }
+  .board-welcome .btn { margin: 5px 0 0; }
+  .board-welcome-story { font-size: .78rem; line-height: 1.2; }
   .board-welcome .board-welcome-kicker:last-child { display: none; }
 }
 .board-welcome > * { max-width: 24rem; }
-.board-welcome strong { font-size: 1.25rem; }
-.board-welcome .btn { margin: 6px 0; }
+.board-welcome .btn { margin: 8px 0 0; }
+.board-welcome-story { font-size: .9rem; }
 .board-welcome-kicker { font-size: .8rem; letter-spacing: .04em; opacity: .75; }
 .board-guide-adjust[hidden] { display: none; }
 .board-guide-adjust .board-finish-controls { padding: 0 0 10px; }

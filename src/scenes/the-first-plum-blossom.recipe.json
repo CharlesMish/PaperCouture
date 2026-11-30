@@ -1,0 +1,18 @@
+{
+  "id": "the-first-plum-blossom",
+  "title": "The First Plum Blossom",
+  "story": "Where do you want the eye to find the flower?",
+  "hint": "She has one at her hip. Try the capelet on for a second. The twig beside her stays bare: she has bloomed first.",
+  "board": { "format": "roomy", "surface": "natural", "pins": "brass", "lighting": "soft" },
+  "dolls": {
+    "one": { "x": 0, "y": -0.1, "hair": "bob", "head": -6, "left": 12, "right": 12 }
+  },
+  "pieces": [
+    { "name": "top", "fold": "design=wrap-top", "paper": "oat-linen", "turn": 0, "square": 18, "on": "one", "y": 0.37 },
+    { "name": "skirt", "fold": "design=skirt", "paper": "plum-scatter", "placement": "Blossom on the wrap", "square": 20, "on": "one", "y": -0.6 },
+    { "name": "capelet", "fold": "design=capelet", "paper": "plum-scatter", "placement": "Blossom on one front", "square": 18, "on": "one", "y": 0.53, "laid": { "x": 1.6 } }
+  ],
+  "scenery": [
+    { "kind": "twig", "x": -1.55, "y": -0.42 }
+  ]
+}

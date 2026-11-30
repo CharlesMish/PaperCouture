@@ -9,7 +9,8 @@
 // with its middle on that doll's centre line, "y" above her origin. Adding "laid"
 // lays it out instead, with its middle at laid.x and at the height she would wear
 // it, so it opens beside her. A piece "between" two dolls sits midway between their
-// near hands.
+// near hands. A piece with "placement" takes that named starting point for its print
+// from the Position print dialog, in place of a "turn".
 // "scenery" lists cut card pinned behind them: { kind, x, y }, in pinning order.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
@@ -22,9 +23,17 @@ const target = path.join(folder, `${name}.board.json`), key = 'paper-couture.pin
   page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(String(e)));
   try {
     for (const piece of recipe.pieces) {
-      await page.goto(`${base}/?${piece.fold}&paper=${piece.paper}&turn=${piece.turn}&step=99&view=display`);
+      await page.goto(`${base}/?${piece.fold}&paper=${piece.paper}${piece.placement ? '' : `&turn=${piece.turn}`}&step=99&view=display`);
       await page.waitForFunction(() => window.paperCouture && !paperCouture.controller.moving && paperCouture.view.t === paperCouture.view.target && !paperCouture.displayCam.glide);
       assert(await page.evaluate(() => paperCouture.controller.finished), `${piece.name} is folded`);
+      if (piece.placement) {
+        // The paper's own suggested starting point for this design, chosen as a person would choose it.
+        await page.getByRole('button', { name: /Position\s+print/ }).click();
+        const tile = page.locator('.print-start[data-kind="suggested"]').filter({ hasText: piece.placement });
+        assert.equal(await tile.count(), 1, `${piece.name}: the paper suggests “${piece.placement}” for this design`);
+        await tile.click(); await page.getByRole('button', { name: 'Done', exact: true }).click();
+        await page.waitForFunction(() => !paperCouture.controller.moving);
+      }
       await page.getByRole('button', { name: 'Pinboard', exact: true }).click();
       await page.getByLabel('Starting square size', { exact: true }).selectOption(String(piece.square));
       await page.getByRole('button', { name: 'Pin current piece', exact: true }).click();

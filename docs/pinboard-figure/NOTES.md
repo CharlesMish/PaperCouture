@@ -162,6 +162,80 @@ stayed with the look's sizes; this is a taste call for Charlie.
     gentle pull to her centre line would make hand-dressed dolls fit as neatly as the
     scene does. I have not built it.
 
+## The First Plum Blossom: the scene (2026-11-30)
+
+Charlie thought the top might be a little long. Astra's brief: show tucked and
+untucked once, then build the one-skirt scene with the blossom at her hip, the spare
+capelet, and one bare twig, which stays bare after she is dressed.
+
+### Tucked or untucked
+
+![Untucked, tucked, and the smaller top](plum-tucked.jpg)
+
+The same doll and pieces, with and without the capelet. "Tucked" only changes which
+piece is pinned first: the top, then the skirt over its hem. The third column is the
+other way to shorten the top, the 14.4 cm square the app already offers, raised so its
+neckline is where the 18 cm top's is.
+
+- **Untucked** hides the skirt's waistband and leaves a wide band of oat under the
+  capelet.
+- **Tucked** shows the waistband and keeps the shoulders as they were. Under the
+  capelet only a sliver of oat shows.
+- **The 14.4 cm top** ends at the waist too, but it is narrower, so her card shoulders
+  show past it.
+
+**I built the scene tucked.** That is my call from the comparison; the recipe's order
+of pieces is the only thing to change if untucked is preferred.
+
+One thing tucking brings out: the waistband carries a small stray petal from the
+print, near its left end. Untucked, the top covered it.
+
+### What was built
+
+![As it opens, and with the capelet on](plum-scene.jpg)
+
+- `src/scenes/the-first-plum-blossom.recipe.json` and its board (70 kB, 6 kB gzipped).
+  Doll in the middle; top (18 cm, Oat linen), then skirt (20 cm, Plum scatter), then the
+  capelet (18 cm) laid at her right; one twig at her left.
+- **Named print placements.** A piece with `"placement": "Blossom on the wrap"` takes
+  that suggested starting point through the Position print dialog when the scene is
+  built. The scene check then compares each face of the pinned piece with
+  `startingPoints.ts`.
+- **A bare twig in the scenery kit:** a stem and five shoots in dark card, about her
+  height, standing on the same ground as her sandals. Nothing in the scene adds to it.
+- Opening: "The First Plum Blossom is open. Where do you want the eye to find the
+  flower? She has one at her hip. Try the capelet on for a second. The twig beside her
+  stays bare: she has bloomed first."
+- **The fresh board lists three scenes.** Each is now a button with its story under
+  it, so the card is shorter. It fits at 320 px with little to spare; a fourth scene
+  will scroll inside the card there.
+
+### Checked
+
+- `plumBlossom` in `scripts/check-scenes.ts`: top, skirt, capelet in that order; one
+  skirt, carrying "Blossom on the wrap"; the capelet 0.19 clear of her hand; one twig
+  and no other scenery, a stem and five shoots, on her ground, 0.17 from her skirt and
+  on the other side from the capelet; with and without the capelet she takes exactly
+  what she wears and her head and hands show; the capelet ends above the skirt.
+- `scripts/check-plum-browser.cjs`, on the dev server and a production preview: the
+  opening line; the top is behind the skirt where they overlap; she carries two pieces
+  as it opens and three with the capelet dragged on; the twig never moves and nothing
+  is added to it; the photograph matches the screen byte for byte; a reload keeps her
+  dressed; the capelet comes off again; the picker says "Bare twig" with no description.
+- All three shipped boards are exactly what their recipes build. The Fish Market and
+  recital checks, the paper doll check and the five existing pinboard checks pass.
+
+### For Astra
+
+25. **Tucked is the scene's default**, by pinning order. A player can untuck with Bring
+    forward on the top.
+26. **The stray petal on the waistband.** It is the paper's own scatter. It could be
+    moved off the band only by a different print placement, which would also move the
+    blossom.
+27. **The capelet's flower is at chest height**, not on the shoulder, as noted in the
+    first comparison.
+28. **The card of scenes is nearly full on the narrowest phones.**
+
 ## The First Plum Blossom: a first comparison (2026-11-30)
 
 Astra called Before the Recital settled and asked for one comparison before the next

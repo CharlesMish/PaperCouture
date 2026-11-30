@@ -1,5 +1,6 @@
 import market from './fish-market-saturday.recipe.json';
 import recital from './before-the-recital.recipe.json';
+import plum from './the-first-plum-blossom.recipe.json';
 
 /**
  * A scene is an ordinary saved board with a title: dolls, clothes and a small
@@ -20,4 +21,5 @@ export interface Scene {
 export const SCENES: readonly Scene[] = [
   { id: market.id, title: market.title, story: market.story, hint: market.hint, board: () => import('./fish-market-saturday.board.json?raw').then(file => file.default) },
   { id: recital.id, title: recital.title, story: recital.story, hint: recital.hint, board: () => import('./before-the-recital.board.json?raw').then(file => file.default) },
+  { id: plum.id, title: plum.title, story: plum.story, hint: plum.hint, board: () => import('./the-first-plum-blossom.board.json?raw').then(file => file.default) },
 ];

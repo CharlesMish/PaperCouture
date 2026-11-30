@@ -10,7 +10,7 @@ import type { SceneryKind } from './model';
 type Point = [number, number];
 export interface SceneryShape { minX: number; maxX: number; minY: number; maxY: number; pin: Point }
 
-export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket' };
+export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig' };
 
 /**
  * A small ticket, torn down its right edge and pinned a little askew. Its outline
@@ -32,6 +32,33 @@ function ticketExtent(): SceneryShape {
   return { minX: Math.min(...points.map(p => p[0])), maxX: Math.max(...points.map(p => p[0])), minY: Math.min(...points.map(p => p[1])), maxY: Math.max(...points.map(p => p[1])), pin: turned([.325, .03], TICKET_TILT) };
 }
 
+/**
+ * One bare twig cut from brown card: a stem and five shoots, each a strip that
+ * narrows to its tip. No buds and no blossom; whatever flowers stands beside it.
+ */
+const TWIG: readonly { along: readonly Point[]; from: number; to: number }[] = [
+  { along: [[-.05, -1.35], [-.02, -.7], [.06, -.1], [.02, .5], [.12, 1], [.1, 1.35]], from: .075, to: .018 },
+  { along: [[-.02, -.7], [-.25, -.35], [-.38, -.05], [-.45, .2]], from: .042, to: .012 },
+  { along: [[-.25, -.35], [-.43, -.42]], from: .02, to: .008 },
+  { along: [[.06, -.1], [.3, .25], [.5, .42], [.55, .62]], from: .038, to: .012 },
+  { along: [[.02, .5], [-.15, .75], [-.22, 1]], from: .028, to: .01 },
+  { along: [[.12, 1], [.3, 1.15]], from: .02, to: .008 },
+];
+/** A strip along a path, as wide as `from` at its start and `to` at its tip. */
+function limb({ along, from, to }: typeof TWIG[number]): Point[] {
+  const left: Point[] = [], right: Point[] = [];
+  along.forEach(([x, y], i) => {
+    const [ax, ay] = along[Math.max(0, i - 1)], [bx, by] = along[Math.min(along.length - 1, i + 1)];
+    const length = Math.hypot(bx - ax, by - ay), half = (from + (to - from) * i / (along.length - 1)) / 2, nx = -(by - ay) / length * half, ny = (bx - ax) / length * half;
+    left.push([x + nx, y + ny]); right.push([x - nx, y - ny]);
+  });
+  return [...left, ...right.reverse()];
+}
+function twigExtent(): SceneryShape {
+  const points = TWIG.flatMap(limb);
+  return { minX: Math.min(...points.map(p => p[0])), maxX: Math.max(...points.map(p => p[0])), minY: Math.min(...points.map(p => p[1])), maxY: Math.max(...points.map(p => p[1])), pin: [.04, .2] };
+}
+
 /** Each piece's extent about its own middle, and where its pin goes. */
 export const SCENERY_SHAPES: Record<SceneryKind, SceneryShape> = {
   crate: { minX: -.48, maxX: .48, minY: -.31, maxY: .52, pin: [0, .195] },
@@ -39,6 +66,7 @@ export const SCENERY_SHAPES: Record<SceneryKind, SceneryShape> = {
   bunting: { minX: -1.65, maxX: 1.65, minY: -.53, maxY: .01, pin: [0, -.2] },
   fish: { minX: -.27, maxX: .27, minY: -.11, maxY: .11, pin: [-.02, 0] },
   ticket: ticketExtent(),
+  twig: twigExtent(),
 };
 
 const WOOD = '#7c5634', DARK_WOOD = '#5a3c24', RED = '#9c3a2e', CREAM = '#efe4cf', INDIGO = '#2c4a63', TEAL = '#3d6b68', CORD = '#3b2a1c';
@@ -111,6 +139,9 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
       const x = -1.47 + i * .42, y = Math.min(sag(x - .14), sag(x + .14)) + .01;
       add(polygon([[x - .14, y], [x + .14, y], [x, y - .32]]), [RED, CREAM, INDIGO][i % 3], false);
     }
+  } else if (kind === 'twig') {
+    layer++;
+    for (const part of TWIG) add(polygon(limb(part)), DARK_WOOD, false, 'twig');
   } else if (kind === 'ticket') {
     const geometry = new THREE.ShapeGeometry(polygon(TICKET)), position = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
     for (let i = 0; i < position.count; i++) uv.setXY(i, (position.getX(i) + TICKET_WIDTH / 2) / TICKET_WIDTH, (position.getY(i) + TICKET_HEIGHT / 2) / TICKET_HEIGHT);
