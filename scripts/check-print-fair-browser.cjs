@@ -6,6 +6,60 @@ const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const recipe = require('../src/scenes/at-the-print-fair.recipe.json');
 
+async function photograph(page, name, button = 'Save PNG') {
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: button, exact: true }).click();
+  const data = fs.readFileSync(await (await downloading).path());
+  if (process.env.CAPTURE_DIR) {
+    fs.mkdirSync(process.env.CAPTURE_DIR, { recursive: true });
+    fs.writeFileSync(path.join(process.env.CAPTURE_DIR, name + '.png'), data);
+  }
+  return data;
+}
+
+// Read the exported board so this covers the material, the folded hem and the
+// orientation of the proof on the line. The coral rules frame all three wave rows.
+async function checkWaveBands(page, apronId, proofKind) {
+  const data = await photograph(page, proofKind);
+  const bands = await page.evaluate(async ({ png, apronId, proofKind }) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + png;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width; canvas.height = image.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const b = paperCouture.pinboard;
+    const proof = b.state.appearance.scenery.find(p => p.kind === proofKind);
+    const bodies = [b.groups.get(apronId), b.decor.sceneryInfo(proof.id).object.getObjectByName('proof')];
+    return bodies.map(body => {
+      const box = b.selection.box.clone().setFromObject(body, true);
+      const x = Math.round((.5 + (.6 * box.min.x + .4 * box.max.x) / b.layout.width) * image.width);
+      const y = Math.round((.5 - box.max.y / b.layout.height) * image.height);
+      const h = Math.round((box.max.y - box.min.y) / b.layout.height * image.height);
+      const pixels = ctx.getImageData(x, y, 1, h).data;
+      const rules = [];
+      let previous = -10;
+      for (let row = 0; row < h; row++) {
+        const i = row * 4, red = pixels[i];
+        if (red > 105 && red > pixels[i + 1] * 1.6 && red > pixels[i + 2] * 1.8) {
+          if (row - previous > 2) rules.push(row / h);
+          previous = row;
+        }
+      }
+      // The flipped hem can have a third coral rule, printed on the reverse.
+      return { first: rules[0], last: rules[1] };
+    });
+  }, { png: data.toString('base64'), apronId, proofKind });
+  console.log(proofKind, bands);
+  for (const [index, { first, last }] of bands.entries()) {
+    const where = index ? 'proof on the line' : 'folded apron';
+    assert.ok(last - first > .17, `${proofKind}: both coral rules and the full band on the ${where}: ${first}–${last}`);
+    const middle = (first + last) / 2;
+    assert.ok(proofKind === 'upper-proof' ? middle < .4 : middle > .53, `${proofKind}: band on the ${where} at ${middle}`);
+  }
+}
+
 async function play(page) {
   const button = name => page.getByRole('button', { name, exact: true });
   const canvas = page.locator('.pinboard-canvas');
@@ -28,10 +82,9 @@ async function play(page) {
   }
   async function capture(name) {
     if (!process.env.CAPTURE_DIR) return;
-    fs.mkdirSync(process.env.CAPTURE_DIR, { recursive: true });
     await page.locator('.board-finish').evaluate(el => el.open = true);
     await button('Photograph').click();
-    await canvas.screenshot({path: path.join(process.env.CAPTURE_DIR, name + '.png')});
+    await photograph(page, name, 'Save photograph');
     await button('Back to arranging').click();
   }
   await page.goto(process.env.BASE_URL || 'http://127.0.0.1:4173');
@@ -71,6 +124,24 @@ async function play(page) {
   await page.reload();
   await page.getByRole('button', {name: /^View board/}).click();
   assert.deepEqual(await board(), walked);
+  await checkWaveBands(page, apron.id, 'upper-proof');
+  await page.getByLabel('Selected board piece').selectOption(apron.id);
+  await button('Refold this apron').click();
+  const frame = page.frameLocator('iframe[title="Refold this apron"]');
+  const choose = name => frame.getByRole('button', { name, exact: true });
+  await choose('Position print').click();
+  await choose('Waves above the hem').click();
+  assert.equal(await choose('Waves above the hem').getAttribute('aria-pressed'), 'true');
+  await choose('Done').click();
+  const table = await (await page.locator('iframe[title="Refold this apron"]').elementHandle()).contentFrame();
+  const total = await table.evaluate(() => paperCouture.timeline.ops.length);
+  for (let step = 0; step < total; step++) {
+    await frame.getByLabel('Folding steps').locator('.btn-primary').click();
+    await table.waitForFunction(s => !paperCouture.controller.moving && paperCouture.controller.step === s + 1, step);
+  }
+  await choose('Put apron back').click();
+  await page.locator('iframe[title="Refold this apron"]').waitFor({state: 'detached'});
+  await checkWaveBands(page, apron.id, 'lower-proof');
   console.log('Print fair: dress the maker, hang the matching proof, carry her outfit, and restore the arrangement.');
 }
 

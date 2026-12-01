@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { APRON_WAVE_STARTS } from '../papers/startingPoints';
+import { paperCanvas } from '../render/textures';
+import { applySheetOrientation } from '../render/sheetOrientation';
 import { borderPrint } from '../papers/borderPrint';
 import type { SceneryKind } from './model';
 
@@ -11,7 +14,7 @@ import type { SceneryKind } from './model';
 type Point = [number, number];
 export interface SceneryShape { minX: number; maxX: number; minY: number; maxY: number; pin: Point }
 
-export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', 'proof-line': 'Drying line', 'upper-proof': 'Proof · waves high', 'lower-proof': 'Proof · waves low' };
+export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', 'proof-line': 'Drying line', 'upper-proof': `Proof · ${APRON_WAVE_STARTS.bib.name}`, 'lower-proof': `Proof · ${APRON_WAVE_STARTS.lower.name}` };
 
 /**
  * A small ticket, torn down its right edge and pinned a little askew. Its outline
@@ -153,24 +156,18 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
     add(polygon([...upper, ...lower.reverse()]), CORD);
     for (const x of [-1.66, 1.66]) add(new THREE.Shape().absarc(x, 0, .03, 0, Math.PI * 2), '#a47b47');
   } else if (kind === 'upper-proof' || kind === 'lower-proof') {
-    // Both pulls use the apron paper's original artwork and the same half-turn as the fold.
     add(rect(-.32, -.32, .32, .32), '#f3ecdf', true, 'proof');
     if (typeof document !== 'undefined') {
-      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 384;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        if (kind === 'upper-proof') {
-          ctx.translate(canvas.width, canvas.height); ctx.rotate(Math.PI);
-        }
-        borderPrint.drawFront(ctx, canvas.width);
-        const ink = new THREE.CanvasTexture(canvas); ink.colorSpace = THREE.SRGBColorSpace;
-        const sheet = group.children[0] as THREE.Mesh<THREE.ShapeGeometry, THREE.MeshStandardMaterial>;
-        const { position, uv } = sheet.geometry.attributes;
-        for (let i = 0; i < position.count; i++) {
-          uv.setXY(i, position.getX(i) / .64 + .5, position.getY(i) / .64 + .5);
-        }
-        sheet.material.map = ink; sheet.material.color.set('#ffffff');
+      const start = kind === 'upper-proof' ? APRON_WAVE_STARTS.bib : APRON_WAVE_STARTS.lower;
+      const ink = new THREE.CanvasTexture(paperCanvas(borderPrint, 'front', start.turns, start, 384));
+      ink.colorSpace = THREE.SRGBColorSpace;
+      applySheetOrientation(ink, 'front', start.turns);
+      const sheet = group.children[0] as THREE.Mesh<THREE.ShapeGeometry, THREE.MeshStandardMaterial>;
+      const { position, uv } = sheet.geometry.attributes;
+      for (let i = 0; i < position.count; i++) {
+        uv.setXY(i, position.getX(i) / .64 + .5, position.getY(i) / .64 + .5);
       }
+      sheet.material.map = ink; sheet.material.color.set('#ffffff');
     }
     // A little spring clip straddles the top edge; its wire handles meet the cord.
     add(polygon([[-.064,.287],[.064,.287],[.05,.343],[-.05,.343]]), '#393e3a');

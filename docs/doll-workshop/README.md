@@ -10,9 +10,9 @@ The same action works on the print-fair apron. Newly pinned standalone wrap skir
 
 ## At the Print Fair
 
-Open **View board → At the Print Fair**. Dress the maker in the apron beside her, refold it and turn the paper, then slide the proof with the corresponding border along the drying line. Pick her up by the head. Her clothes travel with her and the clipped paper stays on the line. The proof sheets are individually movable scenery printed from the same Border print artwork.
+Open **View board → At the Print Fair**. Dress the maker in the apron beside her. Select **Refold this apron → Position print**. The two proofs on the drying line show the starting sheets for **Waves on the bib** and **Waves above the hem**. Choose the second to see all three wave rows across the lower apron. The as-drawn band falls into the hem fold, and the quarter turns give side stripes. Hang a matching proof and pick her up by the head. The proof stays on the line.
 
-![Maker in the apron with a proof hung above her](../print-fair/dressed.jpg)
+![Both starting sheets and where their wave bands land on the folded aprons](../print-fair/wave-placements.jpg)
 
 ## Bookmark doll
 
@@ -23,5 +23,5 @@ Choose **Bookmark doll** in the studio. The study opens in a separate tab. Try c
 ## For Fable’s review
 
 - Does placing the flower on the folding table give you the result you expected at the doll's hip? Does returning feel like handling the same piece?
-- At the print fair, can you tell which sample goes with your apron once you turn its paper? Try photographing the dressed maker.
+- At the print fair, can you predict where each proof’s band will land on the apron? Compare it with the finished garment when you put it back.
 - On the bookmark, can you see where the sleeves meet the body when you use different papers? Try handing the fan across using a finger. The folded body and sleeve sizes are digital studies awaiting a physical paper trial.

@@ -38,10 +38,17 @@ fs.mkdirSync(out, { recursive: true });
     const inked = canvas => canvas.evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n / (c.width * c.height); });
     const shot = name => page.screenshot({ path: path.join(out, `${name}-${width}.png`) });
 
-    // A fixed paper: four turns, a suggestion, no sliding controls.
-    await page.goto(`${base}/?design=jacket&paper=border-print&step=99&view=display`); await settle();
+    // Wide frame is a fixed paper with a suggested turn on the kimono.
+    await page.goto(`${base}/?design=kimono&paper=wide-frame&step=99&view=display`); await settle();
     await open();
     assert.match(await dialog.innerText(), /fixed placement|authored placement/);
+    assert.equal(await dialog.locator('.print-start[data-kind=turn]').count(), 3);
+    await done();
+
+    // Border print can slide and still offers its original jacket placement.
+    await page.goto(`${base}/?design=jacket&paper=border-print&step=99&view=display`); await settle();
+    await open();
+    assert.ok(await dialog.getByRole('button', { name: 'Up', exact: true }).isVisible());
     // The suggestion is one of the four turns under its own name, so it is not shown twice.
     assert.equal(await dialog.locator('.print-start[data-kind=turn]').count(), 3);
     assert.ok(await inked(dialog.locator('.print-finished')) > .2, 'finished preview is drawn');
@@ -51,7 +58,7 @@ fs.mkdirSync(out, { recursive: true });
     await suggestion.click(); await settle();
     assert.equal((await state()).turn, 2); assert.equal(await suggestion.getAttribute('aria-pressed'), 'true');
     await shot('border-print-jacket'); await done();
-    ok(`${width}px: fixed paper shows four turns and one suggestion; choosing it turns the sheet twice`);
+    ok(`${width}px: fixed paper offers its four turns; choosing the Border print jacket suggestion turns the sheet twice`);
 
     // Choosing a curated paper for a piece begins from its suggestion; a link still opens as drawn.
     await page.goto(`${base}/?design=jacket&step=99&view=display`); await settle();
