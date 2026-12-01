@@ -96,7 +96,16 @@ const key = 'paper-couture.pinboard.v1';
 
   // And back to the gown: it slides under the coat, and the coat lifts off by its collar.
   s = await look(); await drag({x:s.gown.x,y:s.gown.y-.5},{x:doll.x,y:s.gown.y-.5}); s = await look(); assert.deepEqual(s.wears,['coat','gown']);
-  await drag({x:s.coat.x,y:s.coat.y+.55},{x:laid,y:s.coat.y+.55}); s = await look(); assert.deepEqual(s.wears,['gown']);
+  const lapel = {x:s.coat.x-.38,y:s.coat.y+.55}, inGown = {...s.gown};
+  // The centre between the open lapels now exposes the gown. Pick up the coat
+  // by its actual left lapel and set it down with its centre in the spare place.
+  const grip = await page.evaluate(({x,y})=>{
+    const b=paperCouture.pinboard, clothes=b.state.items, coat=b.groups.get(clothes.find(i=>i.title.startsWith('Coat')).id);
+    return {lapel:b.decor.paperOver(x,y,coat), opening:b.decor.paperOver(coat.position.x,y,coat)};
+  },lapel);
+  assert.deepEqual(grip,{lapel:true,opening:false},'The lapel is coat paper, with the gown visible in the opening beside it');
+  await drag(lapel,{x:lapel.x+laid-s.coat.midX,y:lapel.y}); s = await look(); assert.deepEqual(s.wears,['gown']);
+  assert(Math.abs(s.coat.midX-laid)<.03,'Lifting the lapel lays the coat in the spare place'); assert.deepEqual(s.gown,inGown,'The gown stays exactly where it was');
   // It is someone's arrangement now: opening a scene asks first.
   await page.locator('.board-scenes').evaluate(e=>e.open=true); await btn(`Open ${recipe.title}`).click(); assert(await page.locator('.board-scene-ask').isVisible()); await btn('Keep my board').click();
   // A ticket can be pinned on any board from the scenery list.
