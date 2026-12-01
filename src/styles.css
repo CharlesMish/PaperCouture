@@ -367,6 +367,7 @@ button:focus-visible {
   padding: 4px 9px; border: 1px solid var(--rule); border-radius: 8px; background: transparent;
 }
 .studio-controls select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.studio-study-link { display: inline-flex; align-items: center; text-decoration: none; }
 .studio-button:disabled { opacity: .45; }
 .studio-note { color: var(--ink-soft); }
 .centre-controls { display: inline-flex; gap: 6px; align-items: center; }
@@ -531,16 +532,16 @@ button:focus-visible {
 .board-welcome[hidden] { display: none; }
 /* The entry never outgrows the board: a long list of scenes scrolls inside the card. */
 .board-welcome { max-height: calc(100% - 12px); overflow-y: auto; }
-@media (max-width: 360px) {
-  .board-welcome { width: 92%; padding: 10px 10px; gap: 2px; }
-  .board-welcome .btn { margin: 5px 0 0; }
-  .board-welcome-story { font-size: .78rem; line-height: 1.2; }
-  .board-welcome .board-welcome-kicker:last-child { display: none; }
-}
 .board-welcome > * { max-width: 24rem; }
 .board-welcome .btn { margin: 8px 0 0; }
 .board-welcome-story { font-size: .9rem; }
 .board-welcome-kicker { font-size: .8rem; letter-spacing: .04em; opacity: .75; }
+@media (max-width: 480px) {
+  .board-welcome { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 94%; padding: 10px; gap: 5px; }
+  .board-welcome-kicker { grid-column: 1 / -1; }
+  .board-welcome .btn { width: 100%; min-height: 44px; height: 100%; padding: 4px 6px; margin: 0; line-height: 1.15; }
+  .board-welcome-story, .board-welcome .board-welcome-kicker:last-child { display: none; }
+}
 .board-guide-adjust[hidden] { display: none; }
 .board-guide-adjust .board-finish-controls { padding: 0 0 10px; }
 .board-guide-adjust .board-figure-tools { padding: 8px 0 0; border-top: 1px solid var(--rule); }
@@ -591,3 +592,8 @@ button:focus-visible {
   .guest-grid h3 { margin-top: 0; }
   .guest-looks a { min-height: 44px; }
 }
+
+.board-fit-square { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.board-fit-square[hidden] { display: none; }
+.board-fit-square input { width: 5rem; font: inherit; appearance: textfield; }
+.board-fit-square input::-webkit-inner-spin-button, .board-fit-square input::-webkit-outer-spin-button { appearance: none; }

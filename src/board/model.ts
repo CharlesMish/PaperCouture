@@ -1,7 +1,10 @@
+import { garmentIdFrom } from '../fold/garments';
+import { validFoldChoices, type RefoldPattern } from '../fold/garmentOptions';
+export type { RefoldPattern } from '../fold/garmentOptions';
 import type { BoardFormat } from './layout';
 import type { StartingPaperSize } from '../fold/paperSize';
 
-/** Version one stores posed vertices, never a recipe that can refold a kept piece. */
+/** Posed vertices are the authoritative drawing. Eligible captures also remember their fold pattern. */
 export const BOARD_KEY = 'paper-couture.pinboard.v1';
 export const MAX_PIECES = 12;
 export const MAX_SAVE_LENGTH = 2_000_000;
@@ -31,7 +34,7 @@ export interface FigureLook {
   right?: number;
 }
 /** Cut card scenery pinned behind the dolls. It stays where it is pinned: no doll wears, holds or carries it. */
-export const SCENERY_KINDS = ['crate', 'stall', 'bunting', 'fish', 'ticket', 'twig'] as const;
+export const SCENERY_KINDS = ['crate', 'stall', 'bunting', 'fish', 'ticket', 'twig', 'snowbank', 'puddle', 'proof-line', 'upper-proof', 'lower-proof'] as const;
 export type SceneryKind = typeof SCENERY_KINDS[number];
 export interface SceneryPiece { id: string; kind: SceneryKind; x: number; y: number }
 export const MAX_SCENERY = 8;
@@ -39,6 +42,8 @@ export const FIGURE_HEAD_LIMIT = 20;
 export const FIGURE_ARM_LIMIT = 170;
 export interface BoardAppearance {
   surface: 'natural' | 'rose' | 'slate' | 'linen';
+  /** Use the classic background colour with this arrangement. Older readers use its last finish. */
+  originalBackground?: true;
   pins: 'none' | 'brass' | 'pearl' | 'red' | 'white' | 'black';
   guide: 'none' | 'one' | 'two';
   lighting: 'soft' | 'clear' | 'warm';
@@ -50,8 +55,9 @@ export interface BoardAppearance {
   /** In pinning order: later pieces lie over earlier ones, and all lie behind the guide and every paper piece. */
   scenery?: SceneryPiece[];
 }
+export const visibleSurface = (a?: BoardAppearance) => a && !a.originalBackground ? a.surface : 'original';
 export const defaultAppearance = (): BoardAppearance => ({ surface: 'natural', pins: 'brass', guide: 'none', lighting: 'soft', guideInPhoto: false });
-export interface BoardItem { id: string; title: string; snapshot: FrozenPiece; x: number; y: number; tilt: number; paperSize?: StartingPaperSize; pin?: { x: number; y: number } }
+export interface BoardItem { foldRecipe?: RefoldPattern; id: string; title: string; snapshot: FrozenPiece; x: number; y: number; tilt: number; paperSize?: StartingPaperSize; pin?: { x: number; y: number } }
 export interface BoardState { version: 1; format?: BoardFormat; background: Background; selected: string | null; items: BoardItem[]; appearance?: BoardAppearance }
 export const emptyBoard = (): BoardState => ({ version: 1, background: 'Linen', selected: null, items: [] });
 export function copyBoard(s: BoardState): BoardState {
@@ -78,6 +84,7 @@ export function parseBoard(raw: string, paperIds: readonly string[]): BoardState
   if (s.appearance !== undefined) {
     const a = s.appearance;
     if (!record(a) || typeof a.surface !== 'string' || !['natural', 'rose', 'slate', 'linen'].includes(a.surface)
+      || (a.originalBackground !== undefined && a.originalBackground !== true)
       || typeof a.pins !== 'string' || !['none', 'brass', 'pearl', 'red', 'white', 'black'].includes(a.pins)
       || typeof a.guide !== 'string' || !['none', 'one', 'two'].includes(a.guide)
       || typeof a.lighting !== 'string' || !['soft', 'clear', 'warm'].includes(a.lighting)
@@ -121,6 +128,25 @@ export function parseBoard(raw: string, paperIds: readonly string[]): BoardState
       if (!record(size) || !side(size.sideCm) || (size.companionCm !== undefined
         && (!Array.isArray(size.companionCm) || size.companionCm.length > 3 || !size.companionCm.every(side)))) throw new Error('Invalid paper size');
     }
+    if (item.refold !== undefined && item.foldRecipe !== undefined) throw new Error('Conflicting refold patterns');
+    for (const field of ['refold', 'foldRecipe'] as const) {
+      const pattern = item[field];
+      if (pattern === undefined) continue;
+      if (!record(pattern) || typeof pattern.design !== 'string' || !record(item.paperSize))
+        throw new Error('Invalid refold pattern');
+      const companions = item.paperSize.companionCm;
+      if (pattern.design === 'umbrella') {
+        if (!Array.isArray(companions) || companions.length !== 1
+          || Math.abs(Number(companions[0]) - Math.round(Number(item.paperSize.sideCm) * .8 * 100) / 100) > 1e-8)
+          throw new Error('Invalid umbrella handle square');
+      } else if (Array.isArray(companions) && companions.length) throw new Error('Invalid refold pattern');
+      const design = garmentIdFrom(pattern.design);
+      if (design !== pattern.design || (field === 'refold' && design !== 'skirt' && design !== 'apron') || !validFoldChoices(design, pattern))
+        throw new Error('Invalid refold pattern');
+    }
+    // Read the early skirt/apron alias once, at the boundary. Loading does not
+    // write storage; the next deliberate board edit saves the canonical name.
+    if (item.refold !== undefined) { item.foldRecipe = item.refold; delete item.refold; }
     const p = item.snapshot;
     if (!Array.isArray(p.geometries) || !p.geometries.length || p.geometries.length > 16
       || !Array.isArray(p.materials) || !p.materials.length || p.materials.length > 16

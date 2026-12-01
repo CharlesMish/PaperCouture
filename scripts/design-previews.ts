@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { GARMENTS, buildGarment, garmentDisplayAngle } from '../src/fold/garments';
 import { buildTimeline, evaluateFrame, posePoint } from '../src/fold/timeline';
+import { buildUmbrellaHandle } from '../src/fold/umbrella';
 
 // Finished material facets, not illustrative substitutes. Generate at authoring
 // time so opening the chooser doesn't build 22 fold timelines on a phone.
@@ -17,7 +18,20 @@ for (const g of GARMENTS) {
     });
     return { points, front: frame[piece.index * 12 + 10] > 0,
       depth: points.reduce((sum, p) => sum + p[2], 0) / points.length };
-  }).sort((a, b) => a.depth - b.depth);
+  });
+  if (g.id === 'umbrella') {
+    const handle = buildTimeline(buildUmbrellaHandle().ops).ops.at(-1)!;
+    const handleFrame = evaluateFrame(handle, 1);
+    polygons.push(...handle.pieces.map(piece => {
+      const points = piece.poly.map(p => {
+        const [x, y, z] = posePoint(handleFrame, piece.index * 12, p.x, p.y);
+        return [x * .8, -(y * .8 - .8), z * .8 - .07];
+      });
+      return { points, front: handleFrame[piece.index * 12 + 10] > 0,
+        depth: points.reduce((sum, p) => sum + p[2], 0) / points.length };
+    }));
+  }
+  polygons.sort((a, b) => a.depth - b.depth);
   const points = polygons.flatMap(p => p.points);
   const minX = Math.min(...points.map(p => p[0])), maxX = Math.max(...points.map(p => p[0]));
   const minY = Math.min(...points.map(p => p[1])), maxY = Math.max(...points.map(p => p[1]));

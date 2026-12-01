@@ -1,0 +1,34 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const base = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, '');
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(String(error)));
+    await page.goto(base + '/studies/index.html');
+    for (const width of [1100, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForFunction(() => [...document.images].every(img => img.complete && img.naturalWidth));
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Studies fit at ${width}px`);
+      if (process.env.CAPTURE_DIR) {
+        fs.mkdirSync(process.env.CAPTURE_DIR, { recursive: true });
+        await page.screenshot({ path: path.join(process.env.CAPTURE_DIR, `studies-${width}.png`), fullPage: true });
+      }
+    }
+    assert.equal(await page.getByRole('link', { name: 'Try A Little Rain' }).getAttribute('href'), base + '/index.html?scene=a-little-rain');
+    await page.getByRole('link', { name: 'Try Bookmark doll' }).click();
+    await page.getByRole('button', { name: 'Hand on right' }).waitFor();
+    await page.getByRole('link', { name: '← Paper studies' }).click();
+    await page.getByRole('heading', { name: 'At the edges of the workshop' }).waitFor();
+    await page.getByRole('link', { name: 'Paper Couture', exact: true }).click();
+    await page.locator('.scene-entrance').waitFor();
+    assert.equal(await page.locator('.scene-card').count(), 5);
+    assert.deepEqual(errors, []);
+    console.log('Studies: responsive images and links, Bookmark return, and five-scene home pass.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

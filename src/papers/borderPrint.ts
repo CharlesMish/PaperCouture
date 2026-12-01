@@ -39,32 +39,41 @@ function waves(ctx: CanvasRenderingContext2D, S: number, y0: number, h: number, 
   }
 }
 
+function frontInk(ctx: CanvasRenderingContext2D, S: number) {
+  const top = S * BORDER_BAND.top;
+  const bottom = S * BORDER_BAND.bottom;
+  ctx.fillStyle = INDIGO;
+  ctx.fillRect(0, top, S, bottom - top);
+  // three rows of waves inside the band, smaller toward the top
+  waves(ctx, S, top + (bottom - top) * 0.06, (bottom - top) * 0.3, 14, FOAM, SKY);
+  waves(ctx, S, top + (bottom - top) * 0.34, (bottom - top) * 0.3, 11, FOAM, '#2e5580');
+  waves(ctx, S, top + (bottom - top) * 0.62, (bottom - top) * 0.34, 9, FOAM, SKY);
+  // coral rules frame the band so it reads at display size
+  ctx.fillStyle = CORAL;
+  ctx.fillRect(0, top - S * 0.018, S, S * 0.009);
+  ctx.fillRect(0, bottom + S * 0.009, S, S * 0.009);
+}
+
+function backInk(ctx: CanvasRenderingContext2D, S: number) {
+  // A narrow cream wave rule inside the top tenth: on the dress and jacket
+  // that strip is turned down and shows as the collar.
+  ctx.fillStyle = CORAL;
+  ctx.fillRect(0, S * 0.035, S, S * 0.006);
+  waves(ctx, S, S * 0.045, S * 0.045, 16, FOAM, '#2e5580');
+}
+
 export const borderPrint: PaperDesign = {
   id: 'border-print',
   name: 'Border print',
   note: 'One bold band of waves, set to land near the hem',
   reverse: INDIGO,
+  placement: { kind: 'slide', limit: .25, frontGround: GROUND, backGround: INDIGO, front: frontInk, back: backInk },
   drawFront(ctx, S) {
     solid(ctx, S, GROUND);
-    const top = S * BORDER_BAND.top;
-    const bottom = S * BORDER_BAND.bottom;
-    ctx.fillStyle = INDIGO;
-    ctx.fillRect(0, top, S, bottom - top);
-    // three rows of waves inside the band, smaller toward the top
-    waves(ctx, S, top + (bottom - top) * 0.06, (bottom - top) * 0.3, 14, FOAM, SKY);
-    waves(ctx, S, top + (bottom - top) * 0.34, (bottom - top) * 0.3, 11, FOAM, '#2e5580');
-    waves(ctx, S, top + (bottom - top) * 0.62, (bottom - top) * 0.34, 9, FOAM, SKY);
-    // coral rules frame the band so it reads at display size
-    ctx.fillStyle = CORAL;
-    ctx.fillRect(0, top - S * 0.018, S, S * 0.009);
-    ctx.fillRect(0, bottom + S * 0.009, S, S * 0.009);
+    frontInk(ctx, S);
   },
   drawBack(ctx, S) {
     solid(ctx, S, INDIGO);
-    // A narrow cream wave rule inside the top tenth: on the dress and jacket
-    // that strip is turned down and shows as the collar.
-    ctx.fillStyle = CORAL;
-    ctx.fillRect(0, S * 0.035, S, S * 0.006);
-    waves(ctx, S, S * 0.045, S * 0.045, 16, FOAM, '#2e5580');
+    backInk(ctx, S);
   },
 };

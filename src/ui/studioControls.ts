@@ -1,3 +1,4 @@
+import { appLink } from '../app/links';
 import { GuestPapers } from './guestPapers';
 import { DesignPicker } from './designPicker';
 import { BROWSE_GARMENTS } from './designOrder';
@@ -70,7 +71,14 @@ export class StudioControls {
     this.centreEdit.onclick = h.onCentre; this.centreToggle.onclick = h.onCentreToggle;
     this.centreToggle.textContent = 'Show folded centre';
     this.centreControls.append(this.centreEdit, this.centreToggle);
-    this.root.append(this.designPicker.button, this.guestPapers.button, label, this.revisitLabel, this.accessoryLabel, this.edit, this.positionLabel, this.remove, this.centreControls, this.returnButton, this.note);
+    const bookmark = document.createElement('a');
+    bookmark.className = 'studio-button studio-study-link';
+    bookmark.href = appLink('studies/index.html');
+    bookmark.target = '_blank';
+    bookmark.rel = 'noopener';
+    bookmark.textContent = 'Paper studies';
+    bookmark.setAttribute('aria-label', 'Paper studies (opens in a new tab)');
+    this.root.append(this.designPicker.button, this.guestPapers.button, bookmark, label, this.revisitLabel, this.accessoryLabel, this.edit, this.positionLabel, this.remove, this.centreControls, this.returnButton, this.note);
     parent.append(this.root);
   }
   renderCentre(available: boolean, complete: boolean, shown: boolean, editing: boolean) {
@@ -93,6 +101,11 @@ export class StudioControls {
       this.accessory.value = available[0];
     }
     this.designPicker.render(id, accessoryMode);
+    // A scene/refold can open the umbrella study without offering it as a
+    // generally ready design in the ordinary chooser.
+    const study = this.design.querySelector('option[value="umbrella"]');
+    if (id === 'umbrella' && !study) this.design.add(new Option('Paper umbrella study', 'umbrella'));
+    else if (id !== 'umbrella') study?.remove();
     this.design.value = id; this.design.disabled = accessoryMode;
     this.kept = { id: activeAccessory, attached };
     this.edit.textContent = this.actionLabel();

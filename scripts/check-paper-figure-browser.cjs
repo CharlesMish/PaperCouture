@@ -53,7 +53,7 @@ const key = 'paper-couture.pinboard.v1';
   assert(await page.locator('.board-figure-tools').isHidden(),'Pose controls belong to the paper figure only');
   await btn('Move guide').click(); const beforeOutline = await board(); await canvas().focus(); await page.keyboard.press('ArrowRight');
   state = await board(); assert.deepEqual(state.items,beforeOutline.items,'With the outline, clothes stay in place');
-  assert(close(state.appearance.guideTransforms.one.x,.08)); await btn('Undo').click(); await btn('Done moving guide').click().catch(()=>{});
+  assert(close(state.appearance.guideTransforms.one.x,.08)); await btn('Undo').click(); assert(await btn('Move guide').isVisible(), 'Undo ends guide placement');
   note('Outline guide unchanged: nothing new is stored, pose controls are hidden, and moving the guide leaves the clothes where they are.');
 
   // The paper figure, dressed.
@@ -81,6 +81,23 @@ const key = 'paper-couture.pinboard.v1';
   await canvas().screenshot({path:path.join(out,'moved-as-one.png')});
   await btn('Undo').click(); assert.deepEqual(await board(),before,'Undo puts the whole doll back');
   note('Picked up by the head, she and both pieces move by one amount; one Undo restores all three; the move is saved.');
+
+  // A dressed doll can be adjusted underneath her papers. Choosing a
+  // movement mode is a tool setting, so Undo still returns the previous pose.
+  await choose('Doll movement','doll');
+  await page.getByLabel('Guide size',{exact:true}).fill('107');
+  assert.deepEqual((await board()).items,before.items,'Resizing a dressed doll leaves all papers in place');
+  const fitted = await board();
+  await drag(await head('one'),.24,.08);
+  assert.deepEqual((await board()).items,before.items,'The head can be dragged out from beneath clothes');
+  assert(close((await figure('one')).pose.x,.24,.02));
+  await btn('Undo').click(); assert.deepEqual(await board(),fitted);
+  await btn('Move doll').click(); await canvas().focus(); await page.keyboard.press('ArrowRight');
+  assert(close((await figure('one')).pose.x,.08)); assert.deepEqual((await board()).items,before.items);
+  await btn('Reset doll').click(); assert.deepEqual(await board(),before);
+  await btn('Done moving doll').click();
+  await choose('Doll movement','outfit');
+  note('Doll only lets her slide under clothes by pointer or keyboard. Resizing changes the doll, Reset leaves the paper in place, and Undo restores the previous fit.');
 
   // At the edge the doll stays rigid and nothing leaves the board.
   await drag(await head('one'),3,.4); state = await board();

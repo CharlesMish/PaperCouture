@@ -1,3 +1,16 @@
+# Publication follow-up — December 1, 2026
+
+Charlie authorized merging the reviewed scene stack into main and updating cmish.dev.
+The main entrance now has five settled scenes. A separate `studies/index.html`
+contains A Little Rain and the Bookmark doll. Study links preserve existing boards
+through the same Replace/Keep flow; reloading offers the saved arrangement.
+The rain recipe uses Copper fleck on the canopy, with its geometry, Slate handle,
+pose and grip unchanged. The open edge and physical foldability remain studies.
+`Play.py --wifi` has a UDP route lookup and a Mac fallback; START-HERE advises
+using the newest ZIP with saved boards. See `docs/doll-workshop/PUBLISH.md` for
+checks and the website import contract. Earlier hold-for-review instructions
+below are historical; the current owner request authorizes publication.
+
 # Paper Couture — a paper figure on the pinboard (Claude, 2026-11-29)
 
 Branch `claude/pinboard-figure`, stacked on `claude/figure-study` and PR #54. The

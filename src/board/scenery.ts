@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { APRON_WAVE_STARTS } from '../papers/startingPoints';
+import { paperCanvas } from '../render/textures';
+import { applySheetOrientation } from '../render/sheetOrientation';
+import { borderPrint } from '../papers/borderPrint';
 import type { SceneryKind } from './model';
 
 /**
@@ -10,7 +14,7 @@ import type { SceneryKind } from './model';
 type Point = [number, number];
 export interface SceneryShape { minX: number; maxX: number; minY: number; maxY: number; pin: Point }
 
-export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig' };
+export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', snowbank: 'Snow with bootprints', puddle: 'Newspaper puddle', 'proof-line': 'Drying line', 'upper-proof': `Proof · ${APRON_WAVE_STARTS.bib.name}`, 'lower-proof': `Proof · ${APRON_WAVE_STARTS.lower.name}` };
 
 /**
  * A small ticket, torn down its right edge and pinned a little askew. Its outline
@@ -67,6 +71,11 @@ export const SCENERY_SHAPES: Record<SceneryKind, SceneryShape> = {
   fish: { minX: -.27, maxX: .27, minY: -.11, maxY: .11, pin: [-.02, 0] },
   ticket: ticketExtent(),
   twig: twigExtent(),
+  snowbank: { minX: -1.7, maxX: 1.7, minY: -.35, maxY: .30, pin: [-1.53, -.025] },
+  puddle: { minX: -1.6, maxX: 1.6, minY: -.32, maxY: .32, pin: [-1.35, -.02] },
+  'proof-line': { minX: -1.69, maxX: 1.69, minY: -.092, maxY: .034, pin: [-1.66, 0] },
+  'upper-proof': { minX: -.32, maxX: .32, minY: -.32, maxY: .41, pin: [0, .368] },
+  'lower-proof': { minX: -.32, maxX: .32, minY: -.32, maxY: .41, pin: [0, .368] },
 };
 
 const WOOD = '#7c5634', DARK_WOOD = '#5a3c24', RED = '#9c3a2e', CREAM = '#efe4cf', INDIGO = '#2c4a63', TEAL = '#3d6b68', CORD = '#3b2a1c';
@@ -117,6 +126,51 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
     for (const y of [-.31, -.1, .11]) add(rect(-.48, y, .48, y + .17), WOOD, y === -.31);
     layer++;
     for (const x of [-.39, .39]) add(rect(x - .05, -.31, x + .05, .28), DARK_WOOD, false);
+  } else if (kind === 'puddle') {
+    const outline: Point[] = [[-1.6,-.03],[-1.37,.16],[-.98,.13],[-.67,.28],[-.28,.22],[.12,.32],[.65,.17],[1.13,.24],[1.6,.05],[1.37,-.17],[.91,-.22],[.43,-.18],[.02,-.32],[-.46,-.22],[-.91,-.26],[-1.32,-.15]];
+    add(polygon(outline), '#c7d4d0', true, 'puddle');
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#c7d4d0'; ctx.fillRect(0, 0, 1024, 256);
+        // Fragments of three newspaper columns, visible through a pale blue wash.
+        ctx.fillStyle = '#899b98';
+        for (let column = 0; column < 4; column++) {
+          const left = 22 + column * 258;
+          ctx.fillRect(left, 20, 170, 8); ctx.fillRect(left, 33, 210, 5);
+          for (let row = 0; row < 22; row++) {
+            const end = row % 7 === 6 ? 112 : 216;
+            for (let word = 0; word < end; word += 27) ctx.fillRect(left + word, 49 + row * 9, 18 + (row + word) % 5, 2);
+          }
+        }
+        const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+        const sheet = group.children[0] as THREE.Mesh<THREE.ShapeGeometry, THREE.MeshStandardMaterial>;
+        const { position, uv } = sheet.geometry.attributes;
+        for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / 3.2 + .5, position.getY(i) / .64 + .5);
+        sheet.material.map = texture; sheet.material.color.set('#ffffff');
+      }
+    }
+    // Two scraps suggest reflected light on the surface.
+    add(polygon([[-.82,-.15],[-.30,-.13],[-.17,-.10],[-.69,-.11]]), '#e9eeea');
+    add(polygon([[.52,.12],[1.06,.10],[1.18,.14],[.65,.16]]), '#e9eeea');
+  } else if (kind === 'snowbank') {
+    const bank = new THREE.Shape();
+    bank.moveTo(-1.7, -.15);
+    bank.quadraticCurveTo(-1.37, .22, -.91, .18);
+    bank.quadraticCurveTo(-.35, .12, .18, .27);
+    bank.quadraticCurveTo(.88, .38, 1.70, .04);
+    bank.lineTo(1.56, -.20); bank.lineTo(.94, -.24); bank.lineTo(.36, -.35);
+    bank.lineTo(-.51, -.30); bank.lineTo(-1.21, -.35); bank.closePath();
+    add(bank, '#edf1ed');
+    // Each impression has a separate sole and heel cut from blue-grey paper.
+    layer++;
+    for (const [x,y,angle] of [[.22,-.10,-.18],[.60,.10,.03],[.98,-.10,-.27],[1.32,.08,-.07]]) {
+      const sole = new THREE.Shape();
+      sole.absellipse(x, y, .10, .048, 0, 2*Math.PI, false, angle);
+      add(sole, '#acbcc2', false);
+      add(polygon([[x-.16, y-.033],[x-.12,y-.038],[x-.12,y+.03],[x-.16,y+.027]]), '#a2b4bf', false);
+    }
   } else if (kind === 'stall') {
     // Two poles, a counter at waist height and a striped awning. Open underneath, so the board still shows between the friends.
     for (const x of [-1.32, 1.32]) add(rect(x - .035, -2.15, x + .035, 1.3), DARK_WOOD, x < 0, 'post');
@@ -139,6 +193,38 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
       const x = -1.47 + i * .42, y = Math.min(sag(x - .14), sag(x + .14)) + .01;
       add(polygon([[x - .14, y], [x + .14, y], [x, y - .32]]), [RED, CREAM, INDIGO][i % 3], false);
     }
+  } else if (kind === 'proof-line') {
+    const upper: Point[] = [], lower: Point[] = [];
+    for (let i = 0; i <= 32; i++) {
+      const x = (i / 16 - 1) * 1.66;
+      const y = -.08 * (1 - (x / 1.66) ** 2);
+      upper.push([x, y + .009]); lower.push([x, y - .009]);
+    }
+    add(polygon([...upper, ...lower.reverse()]), CORD);
+    for (const x of [-1.66, 1.66]) add(new THREE.Shape().absarc(x, 0, .03, 0, Math.PI * 2), '#a47b47');
+  } else if (kind === 'upper-proof' || kind === 'lower-proof') {
+    add(rect(-.32, -.32, .32, .32), '#f3ecdf', true, 'proof');
+    if (typeof document !== 'undefined') {
+      const start = kind === 'upper-proof' ? APRON_WAVE_STARTS.bib : APRON_WAVE_STARTS.lower;
+      const ink = new THREE.CanvasTexture(paperCanvas(borderPrint, 'front', start.turns, start, 384));
+      ink.colorSpace = THREE.SRGBColorSpace;
+      applySheetOrientation(ink, 'front', start.turns);
+      const sheet = group.children[0] as THREE.Mesh<THREE.ShapeGeometry, THREE.MeshStandardMaterial>;
+      const { position, uv } = sheet.geometry.attributes;
+      for (let i = 0; i < position.count; i++) {
+        uv.setXY(i, position.getX(i) / .64 + .5, position.getY(i) / .64 + .5);
+      }
+      sheet.material.map = ink; sheet.material.color.set('#ffffff');
+    }
+    // A little spring clip straddles the top edge; its wire handles meet the cord.
+    add(polygon([[-.064,.287],[.064,.287],[.05,.343],[-.05,.343]]), '#393e3a');
+    add(rect(-.064,.284,.064,.296), '#798177');
+    const wire = new THREE.Shape();
+    wire.moveTo(-.038, .331); wire.lineTo(-.026, .387);
+    wire.quadraticCurveTo(-.025, .41, 0, .41); wire.quadraticCurveTo(.025, .41, .026, .387);
+    wire.lineTo(.038, .331); wire.lineTo(.029, .331); wire.lineTo(.018, .385);
+    wire.quadraticCurveTo(.016, .401, 0, .401); wire.quadraticCurveTo(-.016, .401, -.018, .385);
+    wire.lineTo(-.029, .331); wire.closePath(); add(wire, '#777768');
   } else if (kind === 'twig') {
     layer++;
     for (const part of TWIG) add(polygon(limb(part)), DARK_WOOD, false, 'twig');

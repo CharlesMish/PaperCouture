@@ -22,6 +22,8 @@ fs.mkdirSync(out, { recursive: true });
    const dialog = page.getByRole('dialog', { name: 'Choose a piece to fold' });
    await page.waitForFunction(() => document.querySelectorAll('.design-card svg').length === 27);
    assert.equal(await dialog.locator('.design-card').count(), 27);
+   assert.equal(await dialog.locator('[data-design="umbrella"]').count(), 0, 'The experimental umbrella is scene/refold-only');
+   assert.equal(await page.getByLabel('Garment design', {exact:true}).locator('option[value="umbrella"]').count(), 0);
    assert.deepEqual(await dialog.locator('.design-card').evaluateAll(cs => cs.slice(0,4).map(c => c.dataset.design)), ['kimono','coat-dress','gown','sensu']);
    const bounds = await dialog.boundingBox(); assert(bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
    assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));

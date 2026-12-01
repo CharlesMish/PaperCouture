@@ -102,7 +102,7 @@ const key = 'paper-couture.pinboard.v1';
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),durable);
   await btn('Return to folding').click();assert((await page.getByRole('button',{name:/^View board/}).innerText()).includes('unsaved'));await open();
   await page.evaluate(()=>Storage.prototype.setItem=window.originalSet);await btn('Retry saving board').click();assert((await page.locator('.board-storage').innerText()).includes('Board saved'));
-  const conflict=await context.newPage();await conflict.goto(base);await conflict.waitForFunction(()=>window.paperCouture);
+  const conflict=await context.newPage();await conflict.goto(new URL('?studio=1',base).href);await conflict.waitForFunction(()=>window.paperCouture);
   await conflict.getByRole('button',{name:/^View board/}).click();await conflict.getByRole('button',{name:'Move left',exact:true}).click();const newer=await conflict.evaluate(k=>localStorage.getItem(k),key);
   await btn('Move right').click();assert((await page.locator('.board-storage').innerText()).includes('another tab'));assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),newer);await conflict.close();
   result.checks.push('Quota failure retains prior save and flags unsaved outside the board; Retry recovers. A second tab cannot silently overwrite newer board work.');

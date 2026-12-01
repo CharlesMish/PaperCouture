@@ -29,6 +29,7 @@ export function takenBy(decor: BoardDecor, id: GuideId, pieces: Iterable<[string
     const box = new THREE.Box3().setFromObject(group, true), area = (box.max.x - box.min.x) * (box.max.y - box.min.y);
     const cx = (box.min.x + box.max.x) / 2, cy = (box.min.y + box.max.y) / 2;
     const worn = (doll: GuideId) => {
+      if (group.userData.handheld) return 0;
       const body = decor.guideBody(doll)!, on = shared(box, body);
       const centred = cx >= body.min.x && cx <= body.max.x && cy >= body.min.y && cy <= body.max.y;
       return centred || on >= area * .5 ? on : 0;

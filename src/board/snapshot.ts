@@ -51,6 +51,18 @@ export function capture(objects: THREE.Object3D[], angle: number, paperScale = 1
   return data;
 }
 
+/** Make the same fold from another size of square. UVs and vertices stay in
+ * sheet coordinates. Matrices carry the physical size on a saved board. */
+export function resizeSnapshot(piece: FrozenPiece, ratio: number): FrozenPiece | undefined {
+  if (!Number.isFinite(ratio) || ratio <= 0) return;
+  const scale = new THREE.Matrix4().makeScale(ratio, ratio, ratio);
+  const parts = piece.parts.map(part => ({
+    ...part, matrix: new THREE.Matrix4().fromArray(part.matrix).premultiply(scale).toArray(),
+  }));
+  if (parts.some(part => part.matrix.some(value => !Number.isFinite(value) || Math.abs(value) > 8))) return;
+  return { ...piece, parts };
+}
+
 /** Rebuild owned GPU resources from bounded data; no scene loader or external URLs. */
 export function restore(data: FrozenPiece): THREE.Group {
   const group = new THREE.Group(), textures = new Map<string, PaperTextures>();

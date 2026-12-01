@@ -14,6 +14,14 @@ export interface SuggestedStart extends StartingPoint { name: string }
 
 export const sameStart = (a: StartingPoint, b: StartingPoint) => a.turns === b.turns && Math.abs(a.x - b.x) < 1 / 512 && Math.abs(a.y - b.y) < 1 / 512;
 
+/** Both clipped proofs on the drying line use these same starting sheets. */
+export const APRON_WAVE_STARTS = {
+  bib: { name: 'Waves on the bib', turns: 2, x: 0, y: 0 },
+  // The lifted hem hides the foot of the square. Raise the band 3/16 of
+  // the sheet to leave all three rows and both rules visible above the fold.
+  lower: { name: 'Waves above the hem', turns: 0, x: 0, y: 3 / 16 },
+} as const satisfies Record<string, SuggestedStart>;
+
 /**
  * Suggestions chosen by eye from the placement review (docs/placement-review).
  * Keyed by paper id, then design id. They are proposals awaiting Charlie's
@@ -26,7 +34,7 @@ export const SUGGESTED: Readonly<Record<string, Readonly<Record<string, readonly
     jacket: [{ name: 'Waves across the yoke', turns: 2, x: 0, y: 0 }],
     skirt: [{ name: 'Waves on the wrap', turns: 2, x: 0, y: 0 }],
     vest: [{ name: 'Waves at the chest', turns: 2, x: 0, y: 0 }],
-    apron: [{ name: 'Waves on the bib', turns: 2, x: 0, y: 0 }],
+    apron: [APRON_WAVE_STARTS.bib, APRON_WAVE_STARTS.lower],
     'wrap-top': [{ name: 'Waves across the wrap', turns: 2, x: 0, y: 0 }],
     hat: [{ name: 'Hatband', turns: 2, x: 0, y: 0 }],
     kimono: [{ name: 'Waves at the sleeve hems', turns: 2, x: 0, y: 0 }],

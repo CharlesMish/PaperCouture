@@ -27,7 +27,7 @@ export class DesignPicker {
       card.dataset.design = g.id; card.setAttribute('aria-label', g.name);
       const thumb = document.createElement('span'); thumb.className = 'design-thumbnail'; thumb.setAttribute('aria-hidden', 'true');
       const name = document.createElement('span'); name.className = 'design-card-name'; name.textContent = g.name;
-      const detail = document.createElement('span'); detail.className = 'design-card-detail'; detail.textContent = 'One square';
+      const detail = document.createElement('span'); detail.className = 'design-card-detail'; detail.textContent = g.id === 'umbrella' ? 'Two squares' : 'One square';
       card.append(thumb, name, detail);
       card.onclick = () => { this.dialog.close(); if (g.id !== this.current) choose(g.id); };
       this.cards.set(g.id, card); grid.append(card);
@@ -45,7 +45,9 @@ export class DesignPicker {
           const { DESIGN_PREVIEWS } = await import('./designPreviews');
           for (const [id, card] of this.cards) {
             card.querySelector('.design-thumbnail')!.innerHTML = DESIGN_PREVIEWS[id].svg;
-            card.querySelector('.design-card-detail')!.textContent = `${DESIGN_PREVIEWS[id].steps} steps · one square`;
+            card.querySelector('.design-card-detail')!.textContent = id === 'umbrella'
+              ? `${DESIGN_PREVIEWS[id].steps} canopy steps · two squares`
+              : `${DESIGN_PREVIEWS[id].steps} steps · one square`;
           }
           this.built = true;
         } catch {

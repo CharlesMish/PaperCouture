@@ -10,16 +10,18 @@ const fold = (id: string, title: string, hint: string, a: Point, b: Point, movin
 const turn = (id: string, title: string, hint: string): Op => ({ kind: 'turn', id, title, hint });
 const meta = (top: number) => ({ top, shoulderPoint: v2(0, top), sleeveCutDir: v2(1, 0) });
 
+export const CAPELET_FOLDS = { panelAtTop: 0.53, panelAtBottom: 0.78, hem: 0 } as const;
+
 /** Two printed front panels over continuous reverse-side lining. The slanted
  * gate folds create real free edges; no slit, painted seam or neck hole is used.
  * Hem and shoulders are worked on the back with whole-stack valley folds. */
 export function buildOpenFrontCapelet(): Construction {
   return { name: 'Open-front capelet', meta: meta(1), ops: [
     turn('capelet-lining', 'Put the lining face up', 'The reverse becomes the lining between the two printed front panels.'),
-    fold('capelet-panel-first', 'Fold the first front panel', 'Bring the outer edge inward along the sloping guide. Its free edge leaves more lining visible toward the hem.', [-.53, 1], [-.78, -1], [-1, 0]),
-    fold('capelet-panel-second', 'Fold the other front panel', 'Match the opposite panel. The space between these real paper edges reveals the continuous lining underneath.', [.53, 1], [.78, -1], [1, 0]),
+    fold('capelet-panel-first', 'Fold the first front panel', 'Bring the outer edge inward along the sloping guide. Its free edge leaves more lining visible toward the hem.', [-CAPELET_FOLDS.panelAtTop, 1], [-CAPELET_FOLDS.panelAtBottom, -1], [-1, 0]),
+    fold('capelet-panel-second', 'Fold the other front panel', 'Match the opposite panel. The space between these real paper edges reveals the continuous lining underneath.', [CAPELET_FOLDS.panelAtTop, 1], [CAPELET_FOLDS.panelAtBottom, -1], [1, 0]),
     turn('capelet-back', 'Turn over to shape the capelet', 'Keep the front panels underneath while shaping the hem and shoulders.'),
-    fold('capelet-hem', 'Fold the lower half behind', 'Bring the lower half up onto this side. All layers move together to make a short shoulder layer.', [-1.5, 0], [1.5, 0], [0, -1]),
+    fold('capelet-hem', 'Fold the lower half behind', 'Bring the lower half up onto this side. All layers move together to make a short shoulder layer.', [-1.5, CAPELET_FOLDS.hem], [1.5, CAPELET_FOLDS.hem], [0, -1]),
     fold('capelet-shoulder-first', 'Slope the first shoulder', 'Tuck the upper outer corner onto the back along the diagonal guide.', [-.63, .5], [-.35, 1], [-.53, 1]),
     fold('capelet-shoulder-second', 'Slope the other shoulder', 'Match the opposite shoulder. The front panels remain separate over their lining.', [.63, .5], [.35, 1], [.53, 1]),
     turn('capelet-front', 'Reveal the open-front capelet', 'Two printed panels open onto a continuous paper lining. Layer it over a top on the board; it has no through-opening or fastening.'),

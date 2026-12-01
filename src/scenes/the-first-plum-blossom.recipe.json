@@ -2,7 +2,7 @@
   "id": "the-first-plum-blossom",
   "title": "The First Plum Blossom",
   "story": "Where do you want the eye to find the flower?",
-  "hint": "She has one at her hip. Try the capelet on for a second. The twig beside her stays bare: she has bloomed first.",
+  "hint": "Try the capelet for a second blossom. Select her skirt and choose Refold this skirt to place the flower yourself.",
   "board": { "format": "roomy", "surface": "natural", "pins": "brass", "lighting": "soft" },
   "dolls": {
     "one": { "x": 0, "y": -0.1, "hair": "bob", "head": -6, "left": 12, "right": 12 }

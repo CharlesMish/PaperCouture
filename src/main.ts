@@ -1,6 +1,7 @@
+import { SCENES } from './scenes';
 import './styles.css';
 import * as THREE from 'three';
-import { garmentDecisions, optionsFromParams, optionsToParams, decisionStep, selectOption, sharedFoldPrefix, DecisionId, DEFAULT_OPTIONS } from './fold/garmentOptions';
+import { garmentDecisions, optionsFromParams, optionsToParams, decisionStep, selectOption, sharedFoldPrefix, refoldPattern, DecisionId, DEFAULT_OPTIONS } from './fold/garmentOptions';
 import { buildBowCentre } from './fold/bowCentre';
 import { centroid } from './fold/geometry';
 import { FoldHandles, FoldTarget, dragVector } from './ui/foldHandles';
@@ -27,16 +28,23 @@ import { DisplayPanel } from './ui/displayPanel';
 import { PaperPicker } from './ui/paperPicker';
 import { PrintPositionPanel } from './ui/printPositionPanel';
 import { BoardSource, Pinboard } from './ui/pinboard';
+import { SceneEntrance } from './ui/sceneEntrance';
+import { activeRefoldFrame, refoldName } from './ui/refoldTable';
+import { capture } from './board/snapshot';
+import { captureUmbrella, makeUmbrellaHandle, placeUmbrellaCanopy, UMBRELLA_HANDLE_RATIO } from './board/umbrella';
 import { recommendedSquareCm, REFERENCE_SQUARE_CM } from './fold/paperSize';
 import { normalizePosition, ORIGINAL, positionFromParams, positionToParams } from './papers/printPosition';
 import { StartingPoint, savedStart, suggestedStarts } from './papers/startingPoints';
 
 const params = new URLSearchParams(location.search);
+const refoldFrame = activeRefoldFrame();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ready = false;
+const beginsWithScenes = !refoldFrame && [...params.keys()].every(key => key === 'build');
+let browsingScenes = beginsWithScenes;
 const designProgress = new Map<GarmentId, number>();
 function syncUrl() {
-  if (!ready || accessoryMode) return;
+  if (!ready || accessoryMode || refoldFrame || browsingScenes) return;
   const url = new URL(location.href);
   optionsToParams(garmentOptions, url.searchParams);
   if (url.searchParams.get('design') !== garmentId) url.searchParams.delete('square');
@@ -85,6 +93,12 @@ function measureFinished() {
       hi.max(v);
     }
   }
+  if (garmentId === 'umbrella' && !accessoryMode) {
+    const canopy = new THREE.Group(); placeUmbrellaCanopy(canopy, garmentOptions.umbrellaState);
+    lo.y += canopy.position.y; hi.y += canopy.position.y;
+    lo.min(new THREE.Vector3(-.1, -1.42, -.07));
+    hi.max(new THREE.Vector3(.28, 0, .12));
+  }
   return { lo, hi };
 }
 let finished = measureFinished();
@@ -101,6 +115,10 @@ settlePosition();
 const app = document.getElementById('app')!;
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const stage = new Stage(canvas);
+if (refoldFrame) window.addEventListener('pagehide', () => {
+  stage.renderer.dispose();
+  stage.renderer.forceContextLoss();
+}, { once: true });
 
 const frontMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
 const backMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
@@ -109,6 +127,7 @@ const guides = new FoldGuides();
 const lapelEdges = new LapelEdges();
 stage.modelRoot.add(lapelEdges.lines);
 stage.modelRoot.add(sheet.group, guides.group);
+let umbrellaHandle: THREE.Group | undefined;
 const pinFront = new THREE.MeshStandardMaterial({ roughness: 0.9 });
 const pinBack = new THREE.MeshStandardMaterial({ roughness: 0.9 });
 const pinSheet = new SheetView(pinFront, pinBack);
@@ -294,7 +313,7 @@ const positionPanel = new PrintPositionPanel(app, {
   piece: placementPiece,
 });
 const pinboard = new Pinboard(app, {
-  workshop: () => { if (!view.inWorkshop) leaveDisplay(); },
+  workshop: () => { browsingScenes = false; if (!view.inWorkshop) leaveDisplay(); syncUrl(); },
   sources: () => {
     if (!controller.finished || controller.moving) return [];
     draw();
@@ -309,7 +328,13 @@ const pinboard = new Pinboard(app, {
       return [{ title: `${construction.name} · ${paper.name}`, objects: [sheet.group, studySeams], angle: editingCentre ? 0 : accessory.pieces[0].angle,
         paperSize: { key: `accessory:${accessoryId}:${editingCentre ? 'centre' : garmentId}`, referenceCm: REFERENCE_SQUARE_CM, recommendedCm: Math.round(suggested * 100) / 100 } }];
     }
-    const sources: BoardSource[] = [{ title: `${construction.name} · ${garmentPaper.name}`, objects: [sheet.group, lapelEdges.lines, accessoryRoot], angle: garmentDisplayAngle(garmentId),
+    if (garmentId === 'umbrella' && umbrellaHandle) return [{
+      foldRecipe: refoldPattern(garmentId, garmentOptions), title: `Paper umbrella · ${garmentPaper.name}`,
+      objects: [sheet.group, umbrellaHandle], angle: 0,
+      paperSize: { key: 'garment:umbrella', referenceCm: REFERENCE_SQUARE_CM, recommendedCm: 20, companionCm: [20 * UMBRELLA_HANDLE_RATIO] },
+    }];
+    const refold = accessoryRoot.visible ? undefined : refoldPattern(garmentId, garmentOptions);
+    const sources: BoardSource[] = [{ foldRecipe: refold, title: `${construction.name} · ${garmentPaper.name}`, objects: [sheet.group, lapelEdges.lines, accessoryRoot], angle: garmentDisplayAngle(garmentId),
       paperSize: { key: `garment:${garmentId}`, referenceCm: REFERENCE_SQUARE_CM, recommendedCm: recommendedSquareCm(garmentId),
         ...(accessoryRoot.visible ? { companionCm: accessorySquares } : {}) } }];
     if (accessoryRoot.visible) sources.push({ title: `${accessory.name} only · ${pinPaper.name}`, objects: [accessoryRoot], angle: 0,
@@ -343,9 +368,23 @@ const picker = new PaperPicker(app, PAPERS, {
   },
 });
 
+function finishRefold() {
+  if (!refoldFrame) return;
+  cancelDrag(); controller.jumpTo(ops.length); draw();
+  const snapshot = garmentId === 'umbrella'
+    ? captureUmbrella({id:garmentPaper.id, turns:garmentTurns, position:garmentPosition, side:'front'}, square, garmentOptions.umbrellaState).snapshot
+    : capture([sheet.group, lapelEdges.lines], garmentDisplayAngle(garmentId), square / REFERENCE_SQUARE_CM);
+  refoldFrame.finishRefold?.(`${construction.name} · ${garmentPaper.name}`, snapshot, refoldPattern(garmentId, garmentOptions));
+}
+
 const workshopPanel = new WorkshopPanel(app, {
   onBack: () => controller.prev(),
-  onFold: () => (controller.finished ? accessoryMode ? finishPin() : enterDisplay() : controller.next()),
+  onFold: () => {
+    if (!controller.finished) controller.next();
+    else if (refoldFrame) finishRefold();
+    else if (accessoryMode) finishPin();
+    else enterDisplay();
+  },
   onReset: () => { cancelDrag(); controller.reset(); },
 });
 
@@ -377,8 +416,8 @@ function refreshWorkshopPanel() {
     done: controller.step,
     active: a,
     title: op ? op.title : `${construction.name} is folded`,
-    hint: op ? op.hint : accessoryMode ? editingCentre ? 'Both wings are kept. Add this separate folded centre to make a three-piece bow.' : accessoryId === 'bow' && bowWing === 0 ? 'One wing is ready. Fold a second square in the same paper to complete the bow.' : 'Place the folded accessory on your garment, or return without adding it. Placement is a styling step.' : available.length ? 'Put it on display, or fold an optional paper accessory.' : 'Put it on display to inspect the front, back and edges.',
-    foldLabel: controller.finished ? accessoryMode ? editingCentre ? 'Attach centre' : accessoryId === 'bow' && bowWing === 0 ? 'Second wing' : 'Attach' : 'Display' : op?.kind === 'turn' ? 'Turn over' : 'Fold',
+    hint: op ? op.hint : refoldFrame ? 'Return this fold to the same place on the pinboard.' : accessoryMode ? editingCentre ? 'Both wings are kept. Add this separate folded centre to make a three-piece bow.' : accessoryId === 'bow' && bowWing === 0 ? 'One wing is ready. Fold a second square in the same paper to complete the bow.' : 'Place the folded accessory on your garment, or return without adding it. Placement is a styling step.' : available.length ? 'Put it on display, or fold an optional paper accessory.' : 'Put it on display to inspect the front, back and edges.',
+    foldLabel: controller.finished && refoldFrame ? `Put ${refoldName(garmentId)} back` : controller.finished ? accessoryMode ? editingCentre ? 'Attach centre' : accessoryId === 'bow' && bowWing === 0 ? 'Second wing' : 'Attach' : 'Display' : op?.kind === 'turn' ? 'Turn over' : 'Fold',
     canBack: controller.step > 0 || controller.moving,
     canFold: true,
     moving: controller.moving,
@@ -399,6 +438,7 @@ const studio = new StudioControls(app, {
   onCentreToggle: () => { centreAttached = !centreAttached; refreshWorkshopPanel(); layout(); },
 });
 studio.root.append(pinboard.launcher);
+if (refoldFrame) studio.root.hidden = true;
 let unsubscribeController = controller.onChange(refreshWorkshopPanel);
 displayCam.onChange(refreshDisplayPanel);
 refreshWorkshopPanel();
@@ -573,7 +613,7 @@ new ResizeObserver(layout).observe(displayPanel.dock);
 layout();
 
 window.addEventListener('keydown', (e) => {
-  if (positionPanel.dialog.open || pinboard.dialog.open || e.defaultPrevented) return;
+  if (positionPanel.dialog.open || pinboard.dialog.open || entrance?.dialog.open || e.defaultPrevented) return;
   if (e.target instanceof HTMLElement && e.target.closest('button, select, input, textarea')) return;
   if (view.inWorkshop) {
     if (e.key === 'ArrowRight') controller.next();
@@ -613,6 +653,13 @@ function placePiece() {
 }
 
 function draw() {
+  const completeUmbrella = garmentId === 'umbrella' && !accessoryMode && controller.finished;
+  if (completeUmbrella && !umbrellaHandle) {
+    umbrellaHandle = makeUmbrellaHandle(); stage.modelRoot.add(umbrellaHandle);
+  }
+  if (umbrellaHandle) umbrellaHandle.visible = completeUmbrella;
+  sheet.group.position.y = 0;
+  if (completeUmbrella) placeUmbrellaCanopy(sheet.group, garmentOptions.umbrellaState);
   studySeams.visible = accessoryMode && controller.finished;
   // An accessory whose positions this garment lacks (a neckerchief on a
   // skirt) stays folded and stored, but is not shown until it fits again.
@@ -740,6 +787,36 @@ if (params.get('view') === 'display' && controller.finished) {
   displayCam.setEnabled(true);
 }
 ready = true;
+refoldFrame?.tableReady?.(id => {
+  const decision = garmentDecisions(garmentId).find(d => d.id === id);
+  if (!decision) return;
+  const at = decisionStep(construction, decision);
+  if (at < 0) return;
+  cancelDrag(); controller.jumpTo(at); layout();
+  shapeChoices.focusChoice(garmentOptions[id]);
+}, finishRefold);
+const entrance = refoldFrame ? undefined : new SceneEntrance(app, {
+  hasBoard: () => pinboard.hasArrangement(),
+  board: () => pinboard.open(),
+  scene: scene => pinboard.chooseScene(scene),
+  fold: () => { browsingScenes = false; syncUrl(); },
+});
+if (entrance) app.append(entrance.button);
+pinboard.dialog.addEventListener('close', () => {
+  browsingScenes = false;
+  syncUrl();
+});
+const linkedScene = !refoldFrame && SCENES.find(scene => scene.id === params.get('scene'));
+if (linkedScene) {
+  // Consume this invitation once. Reloading should offer the saved arrangement,
+  // not ask to replace it with the starting scene again.
+  const url = new URL(location.href);
+  url.searchParams.delete('scene');
+  history.replaceState(history.state, '', url);
+  browsingScenes = true;
+  pinboard.chooseScene(linkedScene);
+}
+else if (beginsWithScenes) entrance?.open();
 syncUrl();
 if (params.get('gallery') === 'guests') studio.guestPapers.open();
 
@@ -748,7 +825,7 @@ let last = performance.now();
 function tick(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!pinboard.dialog.open) {
+  if (!pinboard.dialog.open && !entrance?.dialog.open) {
     if (!positionPanel.dialog.open) {
       controller.update(dt);
       view.update(dt);

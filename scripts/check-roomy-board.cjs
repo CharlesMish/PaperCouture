@@ -32,12 +32,12 @@ fs.mkdirSync(out, { recursive: true });
    const g=b.groups.get(i.id), box=b.selection.box.clone().setFromObject(g,true);
    return {title:i.title,bounds:[box.min.x,box.max.x,box.min.y,box.max.y],pixels:[(box.max.x-box.min.x)/(b.camera.right-b.camera.left)*r.width,(box.max.y-box.min.y)/(b.camera.top-b.camera.bottom)*r.height]};
   });
-  return {viewport:[innerWidth,innerHeight],canvas:[r.x,r.y,r.width,r.height],camera:[b.camera.left,b.camera.right,b.camera.bottom,b.camera.top],backing:[b.backing.geometry.parameters.width,b.backing.geometry.parameters.height],sizeVisible:size.top>=tools.top&&size.bottom<=tools.bottom+1&&size.height>=44,overflow:document.documentElement.scrollWidth>innerWidth,pieces};
+  return {viewport:[innerWidth,innerHeight],canvas:[r.x,r.y,r.width,r.height],camera:[b.camera.left,b.camera.right,b.camera.bottom,b.camera.top],backing:[b.backing.geometry.parameters.width,b.backing.geometry.parameters.height],sizeHeight:size.height,sizeVisible:size.top>=tools.top&&size.bottom<=tools.bottom+1&&size.height>=44,overflow:document.documentElement.scrollWidth>innerWidth,pieces};
  });
  try {
   // Existing record must load without writing or inventing a board format.
   const legacy=fs.readFileSync(path.join(__dirname,'../docs/companion-studies/fixtures/pr24-five-piece.json'),'utf8');
-  await page.goto(base);await settle();await page.evaluate(({key,legacy})=>localStorage.setItem(key,legacy),{key,legacy});await page.reload();await settle();await open();
+  await page.goto(new URL('?studio=1', base).href);await settle();await page.evaluate(({key,legacy})=>localStorage.setItem(key,legacy),{key,legacy});await page.reload();await settle();await open();
   assert.equal(await raw(),legacy);assert.deepEqual(await state(),JSON.parse(legacy));
   const oldPNG=await png('legacy-standard');
   await page.getByLabel('Board size',{exact:true}).selectOption('roomy');
@@ -90,7 +90,14 @@ fs.mkdirSync(out, { recursive: true });
   await page.evaluate(({key,durable})=>localStorage.setItem(key,durable),{key,durable});await page.reload();await settle();await open();
   for(const [width,height] of [[1280,900],[390,844],[320,568]]){
    await page.setViewportSize({width,height});await page.locator('.board-tools').evaluate(e=>e.scrollTop=0);
-   const m=await metrics();assert(!m.overflow);assert(m.sizeVisible,`Starting square immediately reachable at ${width}`);
+   const m=await metrics();assert(!m.overflow);assert(m.sizeHeight>=44,`Starting square touch target at ${width}`);
+   // Contextual Refold now leads the tools. On short phones the ordinary
+   // capture sizing control may need a scroll, but remains fully usable.
+   const sizing=page.getByLabel('Starting square size');
+   if(!m.sizeVisible)await sizing.scrollIntoViewIfNeeded();
+   const reached=await metrics();assert(reached.sizeVisible&&!reached.overflow,`Starting square reachable at ${width}`);
+   assert(await sizing.isEnabled());await sizing.selectOption(await sizing.inputValue());
+   m.sizeReached=true;await page.locator('.board-tools').evaluate(e=>e.scrollTop=0);
    assert.deepEqual(m.camera,[-2.4,2.4,-2.8,2.8]);assert.deepEqual(m.backing,[4.8,5.6]);assert(Math.abs(m.canvas[2]/m.canvas[3]-4.8/5.6)<.005);
    for(const p of m.pieces){const [l,r,b,t]=p.bounds;assert(l>=-2.32001&&r<=2.32001&&b>=-2.72001&&t<=2.72001)}
    result.layouts.push(m);await shot(`roomy-twelve-${width}`);
@@ -105,7 +112,7 @@ fs.mkdirSync(out, { recursive: true });
     await btn('Undo').click();assert.deepEqual((await state()).items,before.items);await cdp.detach();
    }
   }
-  result.checks.push('1280/390/320 px: board aspect, camera/backing/bounds parity, initially reachable 44px size control; real touch cancel/commit/Undo on a mitten at both phone widths.');
+  result.checks.push('1280/390/320 px: board aspect, camera/backing/bounds parity, reachable 44px size control beneath contextual Refold; real touch cancel/commit/Undo on a mitten at both phone widths.');
   assert.deepEqual(result.errors,[]);assert.deepEqual(result.sourceRequests,[]);result.passed=true;
  }catch(e){result.failure=String(e);await shot('failure').catch(()=>{});throw e}
  finally{fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));await browser.close()}

@@ -132,7 +132,7 @@ export function setFigureGuideStrokeScale(figure: THREE.Object3D, scale: number)
 export function figureGuideBounds(figure: THREE.Object3D, baseScale: number, scale: number, target: THREE.Box3): THREE.Box3 {
   target.makeEmpty();
   const worldScale = baseScale * scale;
-  const envelope = figure.userData.envelope as typeof PAPER_FIGURE_ENVELOPE | undefined;
+  const envelope = figure.userData.envelope as { minX: number; maxX: number; minY: number; maxY: number } | undefined;
   if (envelope) {
     // Cut card scales whole, and the envelope leaves the forearms out so a
     // wave never pushes a dressed figure away from the edge of the board.
@@ -244,11 +244,11 @@ export function makeFigureGuides(count: 1 | 2, width: number, height: number, to
 
 /** The paper figure's own measures, in the outline guide's units: origin near the waist, +y up. */
 const DOLL = { head: [0, 1.36] as Point, r: .26, shoulderY: .98, shoulder: [.32, .84] as Point, elbow: [.58, .37] as Point, forearm: .72, limb: .135 };
-/** Head (with any hair), body, upper arms and feet. The same for every pose and hair, so bounds never jump. */
-export const PAPER_FIGURE_ENVELOPE = { minX: -.68, maxX: .68, minY: -1.72, maxY: 1.88 };
+/** Card strata used when a shirt collar slips behind the cut neck. */
+export const PAPER_FIGURE_NECK = { y: DOLL.shoulderY, bodyDepth: .0012, chestDepth: .00165, neckDepth: .0021 };
 export const PAPER_FIGURE_DEFAULT_ARM = 8;
 /** Shoulders to hips, head to feet: what a piece must sit on to be worn. Narrower than the envelope, which reaches the elbows. */
-export const PAPER_FIGURE_BODY = { minX: -.46, maxX: .46, minY: PAPER_FIGURE_ENVELOPE.minY, maxY: PAPER_FIGURE_ENVELOPE.maxY };
+export const PAPER_FIGURE_BODY = { minX: -.46, maxX: .46, minY: -1.72, maxY: 1.88 };
 
 function cardMesh(shape: THREE.Shape, material: THREE.Material, z: number): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), material);
@@ -274,7 +274,7 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
   for (const [index, centerX] of centers.entries()) {
     const look = looks[index] ?? {}, tilt = -(look.head ?? 0) * Math.PI / 180;
     const figure = new THREE.Group();
-    figure.position.x = centerX; figure.scale.setScalar(fittedScale); figure.name = 'Paper figure';
+    figure.name = 'Paper figure';
 
     // Hair behind everything, so long hair falls behind the shoulders.
     const head = new THREE.Group(); head.name = 'head'; head.position.set(hx, hy, 0); head.rotation.z = tilt;
@@ -301,10 +301,14 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
     }
     head.add(cardMesh(fringe, ink, .0033));
     figure.add(head);
+    const cardBounds = new THREE.Box3().setFromObject(head, true);
 
     // The neck follows the head a little, as a strip of card would.
     const neck = new THREE.Group(); neck.position.set(hx, hy, 0); neck.rotation.z = tilt * .35;
-    neck.add(cardMesh(polygon([[-r * .27, -r * .5], [r * .27, -r * .5], [r * .27, DOLL.shoulderY - .06 - hy], [-r * .27, DOLL.shoulderY - .06 - hy]]), card, .0021));
+    // The tip slips into a camp collar. On bare card it lies over the torso.
+    const halfNeck = r * .27, neckTip = DOLL.shoulderY - .06 - hy;
+    neck.add(cardMesh(polygon([[-halfNeck, -r * .5], [halfNeck, -r * .5],
+      [halfNeck, neckTip + halfNeck], [0, neckTip], [-halfNeck, neckTip + halfNeck]]), card, PAPER_FIGURE_NECK.neckDepth));
     figure.add(neck);
 
     // One piece of card from the shoulders to the ankles: the silhouette to pin clothes on.
@@ -317,7 +321,11 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
     body.lineTo(-half.at(-1)![0], half.at(-1)![1]);
     body.splineThru(half.slice(0, -1).reverse().map(([x, y]) => new THREE.Vector2(-x, y)));
     body.closePath();
-    figure.add(cardMesh(body, card, .0012));
+    figure.add(cardMesh(body, card, PAPER_FIGURE_NECK.bodyDepth));
+    // A shallow V of the existing card torso can sit ahead of a wrap lining.
+    // Its upper corners stay inside the shoulder outline at every head tilt.
+    const chest = polygon([[-.08, 1], [.08, 1], [.17, .9], [.145, .84], [0, .69], [-.145, .84], [-.17, .9]]);
+    figure.add(cardMesh(chest, card, PAPER_FIGURE_NECK.chestDepth));
 
     const hands: Point[] = [];
     for (const side of [-1, 1]) {
@@ -344,8 +352,13 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
         foot.add(cardMesh(polygon([[x + ox, -.115 + oy], [x - ox, -.115 - oy], [-ox, -.202 - oy], [ox, -.202 + oy]]), thong, .0022));
       }
       figure.add(foot);
+      cardBounds.expandByObject(foot, true);
     }
-    figure.userData.envelope = PAPER_FIGURE_ENVELOPE;
+    // Measure the actual crown and sandals while the figure is still in local
+    // coordinates. Horizontal clearance stops at the fixed elbows so waving
+    // a hand never changes how far the dressed doll can travel.
+    figure.userData.envelope = { minX: -.68, maxX: .68, minY: cardBounds.min.y, maxY: cardBounds.max.y };
+    figure.position.x = centerX; figure.scale.setScalar(fittedScale);
     // The middle of each hand, so a piece laid there can be told as held.
     figure.userData.hands = hands;
     figure.userData.handRadius = w;

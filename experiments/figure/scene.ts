@@ -136,7 +136,7 @@ export const facing = (p: Pose): Pose => ({ ...p, lean: -p.lean, head: -p.head, 
 
 export type Outfit = 'kimono' | 'saturday';
 export interface Dress {
-  outfit?: Outfit; paper: string; turns: number; obiPaper: string; hair: Hair; pose: Pose;
+  outfit?: Outfit; paper: string; sleevePaper?: string; turns: number; obiPaper: string; hair: Hair; pose: Pose;
   /** how far the kimono's fronts lean, in degrees */
   lean?: number;
   /** a cut card hand at the end of each arm */
@@ -149,7 +149,7 @@ export const SHOULDER_TUCK = 1.75;
 function hand(b: Board, x: number, y: number, rot: number, length = .75, width = .5) {
   cut(b, x, y, rot, CARD, ctx => { ctx.moveTo(0, -width / 2); ctx.lineTo(length - width / 2, -width / 2); ctx.arc(length - width / 2, 0, width / 2, -Math.PI / 2, Math.PI / 2); ctx.lineTo(0, width / 2); ctx.closePath(); });
 }
-function fanAt(b: Board, x: number, y: number, rot: number, paper: string) {
+export function fanAt(b: Board, x: number, y: number, rot: number, paper: string) {
   const f = sprite('sensu', STATES.garment('sensu'), paper, 2, undefined, garmentDisplayAngle('sensu'));
   place(b, f, { x, y, square: 5.2, rot, anchor: [(f.box.lx + f.box.hx) / 2, f.box.ly + .06] });
 }
@@ -160,10 +160,26 @@ function leaning(b: Board, x: number, y: number, deg: number, draw: () => void) 
   draw(); ctx.restore();
 }
 
+/** Sleeve origin and wrist in the figure's local frame, before the whole figure leans. */
+export function wornArmPlacement(x: number, y: number, side: 'left' | 'right', arm: Arm, tuck = SHOULDER_TUCK) {
+  const sign = side === 'left' ? -1 : 1;
+  const out = arm.across ? -sign : sign;
+  const foldSide = out > 0 ? 'right' : 'left';
+  const shoulder = BODY.half * SQUARES.body / 2;
+  const root = arm.front ? .95 : tuck;
+  const px0 = x + sign * (shoulder - (arm.across ? .35 : root));
+  const py0 = y + (arm.across ? .5 : root < 1 ? .3 : .55);
+  const rot = -out * arm.raise, r = rot * Math.PI / 180;
+  const ex = out * (SQUARES.sleeve / 2 - .05), ey = .42;
+  const wx = px0 + ex * Math.cos(r) - ey * Math.sin(r);
+  const wy = py0 + ex * Math.sin(r) + ey * Math.cos(r);
+  return { foldSide, out, px0, py0, rot, r, wx, wy } as const;
+}
+
 /** The assembled figure in a worn kimono, with its neck at x, y. About 16 cm from crown to sole. */
 export function wornFigure(b: Board, x: number, y: number, d: Dress) {
   const lean = d.lean ?? BODY.lean, body = STATES.body(lean), top = 1 - BODY.collar, SQ = SQUARES.body, u = SQ / 2;
-  const tuck = d.tuck ?? SHOULDER_TUCK, W = SQUARES.sleeve / 2;
+  const tuck = d.tuck ?? SHOULDER_TUCK;
   leaning(b, x, y, d.pose.lean, () => {
     const head: Head = { x: x + Math.sin(d.pose.head * Math.PI / 180) * 1.0, y: y - 1.75, tilt: d.pose.head, hair: d.hair };
     const split = rankAt(body, { x: 0, y: top - .08 }), hemY = y + (top + 1) * u;
@@ -172,17 +188,9 @@ export function wornFigure(b: Board, x: number, y: number, d: Dress) {
      * behind the body and the sleeve is drawn before it. Across, it starts at the outer shoulder and lies in front.
      */
     const arm = (side: 'left' | 'right', a: Arm) => {
-      const s = side === 'left' ? -1 : 1, across = !!a.across;
-      // Across the body the sleeve points the other way, so it is the other sleeve's fold.
-      const sp = sprite('sleeve-' + (across ? (side === 'left' ? 'right' : 'left') : side), STATES.sleeve(across ? (side === 'left' ? 'right' : 'left') : side), d.paper, d.turns);
-      const out = across ? -s : s; // which way the arm runs from the shoulder
-      // The first study put the root .95 cm in and .3 cm down; it is kept only for the comparison in Trial 3.
-      const root = a.front ? .95 : tuck;
-      const px0 = across ? x + s * (BODY.half * u - .35) : x + s * (BODY.half * u - root), py0 = y + (across ? .5 : root < 1 ? .3 : .55);
-      const rot = -out * a.raise; // clockwise degrees: a raised arm on the right turns anticlockwise
+      const { foldSide, out, px0, py0, rot, r, wx, wy } = wornArmPlacement(x, y, side, a, tuck);
+      const sp = sprite('sleeve-' + foldSide, STATES.sleeve(foldSide), d.sleevePaper ?? d.paper, d.turns);
       place(b, sp, { x: px0, y: py0, square: SQUARES.sleeve, rot, anchor: [out > 0 ? sp.box.lx : sp.box.hx, sp.box.hy] });
-      const r = rot * Math.PI / 180, ex = out * (W - .05), ey = .42; // the wrist, just inside the sleeve's far top corner
-      const wx = px0 + ex * Math.cos(r) - ey * Math.sin(r), wy = py0 + ex * Math.sin(r) + ey * Math.cos(r);
       return () => {
         if (d.pose.fan === side) fanAt(b, wx, wy, out > 0 ? rot + 30 : rot - 30, d.obiPaper);
         if (d.hands) hand(b, wx - out * .15 * Math.cos(r), wy - out * .15 * Math.sin(r), out > 0 ? rot : rot + 180);

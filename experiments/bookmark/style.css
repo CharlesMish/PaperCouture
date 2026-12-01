@@ -1,0 +1,33 @@
+:root { color-scheme: light; font: 16px/1.45 system-ui,sans-serif; color:#34362f; background:#faf7ef; }
+* { box-sizing:border-box }
+body { margin:0 }
+main { max-width:65rem; margin:auto; padding:clamp(1rem,4vw,3rem); }
+.back { color:#635548; font-size:.88rem; text-underline-offset:.22em }
+h1,h2,legend { font-family:Georgia,serif; font-weight:normal; color:#3b332f }
+h1 { font-size:clamp(2.1rem,5vw,3.4rem); margin:.5rem 0 1.1rem; line-height:1.15 }
+h2,legend { font-size:1.3rem; margin:0 0 .7rem }
+.worktable { display:grid; grid-template-columns:minmax(0,1.48fr) minmax(15rem,.9fr); gap:clamp(1.3rem,3.8vw,3rem); align-items:start }
+.sheet { background:#e1d8c5; border:1px solid #bcb09b; box-shadow:2px 3px #f4ecdb,3px 4px #bcb09b; }
+canvas { display:block; width:100%; height:auto; touch-action:none; }
+section { padding-top:.4rem }
+#papers { display:grid; gap:.65rem }
+.paper { display:grid; grid-template-columns:2.8rem minmax(0,1fr); column-gap:.7rem; align-items:center; }
+.paper canvas { width:2.8rem; height:2.8rem; grid-row:span 2; border:1px solid #978d7d }
+.paper span { font-size:.78rem; color:#594f46 }
+select { font:inherit; color:inherit; background:#faf7ef; border:0; border-bottom:1px solid #bcb3a4; border-radius:0; width:100%; min-height:2rem; padding:0 .12rem .12rem 0 }
+fieldset { padding:0; margin:1.7rem 0 0; border:0 }
+legend { padding:0; margin:0 }
+p { margin:.5rem 0 .75rem }
+.fan-controls p, details, .status { font-size:.86rem }
+#spots { display:flex; flex-wrap:wrap; gap:.4rem }
+button { font:inherit; font-size:.85rem; border:1px solid #aa9e89; color:#47443c; border-radius:.3rem; padding:.55rem .65rem; min-height:44px; background:transparent; cursor:pointer }
+button[aria-pressed=true] { background:#404f4b; border-color:#404f4b; color:#fff }
+:focus-visible { outline:3px solid #326c95; outline-offset:3px }
+.status { min-height:1.3em; color:#4a5651 }
+details { border-top:1px solid #ccc2b2; padding-top:.8rem; margin-top:1.5rem }
+summary { cursor:pointer }
+@media(max-width:660px) {
+  .worktable { grid-template-columns:minmax(0,1fr); gap:1rem }
+  main { max-width:33rem }
+  .sheet { width:min(100%, 47vh); min-width:min(100%,17.5rem); justify-self:center }
+}

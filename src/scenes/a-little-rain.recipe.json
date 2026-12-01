@@ -1,0 +1,18 @@
+{
+  "id": "a-little-rain",
+  "title": "A Little Rain",
+  "story": "The first drops have reached her boots. Shall she open her umbrella?",
+  "hint": "Open the umbrella, then pick her up by her head or bare hand. The handle stays in her raised hand.",
+  "board": { "format": "roomy", "surface": "linen", "pins": "brass", "lighting": "soft" },
+  "dolls": {
+    "one": { "x": -0.38, "y": -0.46, "hair": "bob", "head": -5, "left": 12, "right": 140 }
+  },
+  "pieces": [
+    { "name": "skirt", "fold": "design=skirt", "paper": "oat-linen", "turn": 0, "square": 20, "on": "one", "y": -0.65 },
+    { "name": "shirt", "fold": "design=camp-shirt", "paper": "slate-grain", "turn": 0, "square": 21.6, "on": "one", "y": 0.4 },
+    { "name": "left-boot", "fold": "design=boot-left", "paper": "slate-grain", "turn": 0, "square": 8, "on": "one", "x": -0.3, "y": -1.6 },
+    { "name": "right-boot", "fold": "design=boot-right", "paper": "slate-grain", "turn": 0, "square": 8, "on": "one", "x": 0.3, "y": -1.6 },
+    { "name": "umbrella", "fold": "design=umbrella&umbrella=closed", "paper": "copper-fleck", "turn": 0, "square": 20, "on": "one", "hand": 1, "grip": true, "tilt": -6 }
+  ],
+  "scenery": [{ "kind": "puddle", "x": -0.2, "y": -2.18 }]
+}
