@@ -6,7 +6,8 @@ paper forms its canopy, and Slate grain forms its handle. At the recommended
 starting size before pinning keeps that ratio. The board's single-square resize
 control is not offered for this two-square assembly.
 
-It is available in A Little Rain and through its Refold control. It is currently
+It is available through Paper studies → A Little Rain and its Refold control.
+The scene uses quiet Copper fleck to make the pleats easier to see. It is currently
 omitted from Browse pieces and the general design menu; a direct umbrella or
 refold link still opens the study and names it in the menu.
 
@@ -70,6 +71,9 @@ the closed bundle (7 gaps), and 0.0825 at the handle bends (15 gaps).
 buttons and compares their snapshots with the canonical capture. The rain
 check exercises grip alignment, opening, carrying, refolding, Undo, reload and
 rejected edits at the board edge.
+
+The open canopy’s 9.37 rendered layer gaps also exceed the eight-gap
+simple-fold guideline. Include both canopy and handle in the physical trial.
 
 These are discrete geometry and Chromium checks. Physical paper, continuous
 opening, attachment strength, iPad/Pencil and Safari remain untested. See

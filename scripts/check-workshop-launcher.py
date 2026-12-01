@@ -29,15 +29,32 @@ class LauncherTest(unittest.TestCase):
                      patch.object(launcher.sys, "argv", ["Play.py", *arguments]), \
                      patch.object(launcher, "WorkshopServer") as server, \
                      patch.object(launcher.webbrowser, "open") as browser, \
-                     patch.object(launcher.socket, "getaddrinfo", return_value=[(2, 1, 6, "", ("192.168.1.7", 8734))]), \
+                     patch.object(launcher, "local_addresses", return_value=["192.168.1.7"]) as addresses, \
                      contextlib.redirect_stdout(output):
                     launcher.main()
+                    self.assertEqual(addresses.call_count, int(bool(arguments)))
                     self.assertEqual(server.call_args.args[0], (host, 8734))
                     self.assertEqual(server.call_args.args[1].keywords["directory"], str(self.root / "workshop"))
                     self.assertTrue(browser.call_args.args[0].startswith("http://127.0.0.1:8734/?build="))
                     self.assertEqual("http://192.168.1.7:8734/" in output.getvalue(), bool(arguments))
                     server.return_value.__enter__.return_value.serve_forever.assert_not_called()
                     server.return_value.serve_forever.assert_called_once()
+
+    def test_route_address_when_hostname_has_only_loopback(self):
+        with patch.object(launcher.socket, "socket") as socket, \
+             patch.object(launcher.socket, "getaddrinfo", return_value=[(2, 1, 6, "", ("127.0.0.1", 8734))]):
+            route = socket.return_value.__enter__.return_value
+            route.getsockname.return_value = ("192.168.4.12", 49152)
+            self.assertEqual(launcher.local_addresses(), ["192.168.4.12"])
+            route.connect.assert_called_once_with(("192.168.0.1", 9))
+            route.send.assert_not_called()
+            route.sendto.assert_not_called()
+            socket.return_value.__exit__.assert_called_once()
+
+    def test_offline_address_lookup_is_optional(self):
+        with patch.object(launcher.socket, "socket", side_effect=OSError("offline")), \
+             patch.object(launcher.socket, "getaddrinfo", side_effect=OSError("hostname unavailable")):
+            self.assertEqual(launcher.local_addresses(), [])
 
     def test_occupied_port_never_opens_an_old_copy(self):
         with patch.object(launcher, "__file__", str(self.root / "Play.py")), \

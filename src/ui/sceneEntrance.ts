@@ -1,5 +1,6 @@
+import { appLink } from '../app/links';
 import './sceneEntrance.css';
-import { SCENES, type Scene } from '../scenes';
+import { MAIN_SCENES, type Scene } from '../scenes';
 
 const photographs: Record<string, string> = {
   'fish-market-saturday': new URL('../assets/scenes/fish-market-saturday.webp', import.meta.url).href,
@@ -54,7 +55,7 @@ export class SceneEntrance {
     this.resume.onclick = () => { this.close(); handlers.board(); };
     this.saved.append(savedWords, this.resume);
     const grid = document.createElement('div'); grid.className = 'scene-entrance-grid';
-    for (const scene of SCENES) {
+    for (const scene of MAIN_SCENES) {
       const card = document.createElement('button'); card.className = 'scene-card';
       card.setAttribute('aria-label', `Open ${scene.title}`);
       const image = document.createElement('img');
@@ -70,7 +71,9 @@ export class SceneEntrance {
       card.onclick = () => { this.close(); handlers.scene(scene); };
       grid.append(card);
     }
-    page.append(header, intro, this.saved, grid);
+    const studies = document.createElement('a'); studies.href = appLink('studies/index.html');
+    studies.className = 'scene-studies-link'; studies.textContent = 'Paper studies';
+    page.append(header, intro, this.saved, grid, studies);
     this.dialog.append(page); parent.append(this.dialog);
     this.dialog.addEventListener('cancel', () => handlers.fold());
   }

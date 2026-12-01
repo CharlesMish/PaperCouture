@@ -2,17 +2,17 @@
 
 ## Choose a scene
 
-A fresh visit opens six photographed scenes with one invitation each. **Continue my board** resumes a saved arrangement. **Fold a piece** opens the folding table; explicit garment and refold links still go directly there. The whole chooser page scrolls on a phone. Choosing a different scene asks before replacing an arrangement and creates one Undo step.
+A fresh visit opens five photographed scenes with one invitation each. **Continue my board** resumes a saved arrangement. **Fold a piece** opens the folding table; explicit garment and refold links still go directly there. The whole chooser page scrolls on a phone. Choosing a different scene asks before replacing an arrangement and creates one Undo step.
 
-![Six scenes at the entrance](scene-entrance.jpg)
+![Earlier six-scene entrance; A Little Rain now lives in Paper studies](scene-entrance.jpg)
 
 ## A Little Rain
 
-Open **A Little Rain**, then choose **Open umbrella**. The canopy unfolds above the doll while its handle keeps the same point in her raised hand. Pick her up by her head or her bare hand. Her shirt, skirt, boots and umbrella travel together, and the newspaper puddle stays on the board. **Close umbrella** gives her the narrow folded arrangement again.
+Open **Paper studies → A Little Rain**, then choose **Open umbrella**. Its Copper fleck canopy makes the pleats easier to see than the earlier Asanoha print. The canopy unfolds above the doll while its handle keeps the same point in her raised hand. Pick her up by her head or her bare hand. Her shirt, skirt, boots and umbrella travel together, and the newspaper puddle stays on the board. **Close umbrella** gives her the narrow folded arrangement again.
 
 Select the umbrella and choose **Refold this paper umbrella** to try another paper or arrangement. A return keeps its grip, tilt and layer, and Undo restores the previous fold. At an edge, opening is declined with a message so the canopy stays on the board and the grip stays put. Refold reports the same limit without discarding your work on its table.
 
-![Folded and open umbrella in A Little Rain](a-little-rain.jpg)
+![A Little Rain with the quieter Copper fleck canopy](../../src/assets/scenes/a-little-rain.webp)
 
 The [umbrella construction notes](../umbrella/NOTES.md) distinguish the two authored folded arrangements from a continuous opening mechanism. The canopy and handle are two intact squares, assembled without a demonstrated locking joint. The studio teaches the canopy and adds its prepared handle at completion. This remains a digital folding study awaiting a physical trial. Its hook now returns upward and its closed bundle covers most of the shaft. The open canopy still needs a scalloped hem and top tip, and the layered handle remains above the simple-fold thickness bound. It is offered through this scene and Refold, rather than the general design picker.
 
@@ -72,7 +72,7 @@ The [necktie study](../necktie/contrast-study/README.md) shows the studio tie be
 
 ## Bookmark doll
 
-Choose **Bookmark doll** in the studio. The study opens in a separate tab. Try changing only the sleeve paper, then drag the fan from one hand to the other or lay it on the page. The three buttons also place it directly. The bookmark remembers its own choices.
+Choose **Paper studies**, then **Bookmark doll**. The study opens in a separate tab. Try changing only the sleeve paper, then drag the fan from one hand to the other or lay it on the page. The three buttons also place it directly. The bookmark remembers its own choices.
 
 ![Bookmark doll with indigo blossom sleeves and the fan in her left-side hand](bookmark.jpg)
 

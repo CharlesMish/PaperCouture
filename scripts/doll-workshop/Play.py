@@ -2,6 +2,7 @@
 import argparse
 import errno
 import hashlib
+import ipaddress
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -20,6 +21,31 @@ class WorkshopServer(ThreadingHTTPServer):
         if os.name == "nt":
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
+
+
+def local_addresses():
+    """Ask the routing table for an address, without sending a UDP payload."""
+    addresses = set()
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
+            route.connect(("192.168.0.1", 9))
+            addresses.add(route.getsockname()[0])
+    except OSError:
+        pass
+    try:
+        addresses.update(info[4][0] for info in socket.getaddrinfo(
+            socket.gethostname(), 8734, socket.AF_INET, socket.SOCK_STREAM))
+    except OSError:
+        pass
+    valid = []
+    for address in addresses:
+        try:
+            ip = ipaddress.IPv4Address(address)
+        except (ValueError, TypeError):
+            continue
+        if not ip.is_loopback and not ip.is_unspecified and not ip.is_link_local:
+            valid.append(str(ip))
+    return sorted(valid)
 
 
 def main():
@@ -57,13 +83,10 @@ def main():
                   "Find the computer's IPv4 address in its Wi-Fi/network settings.\n"
                   "Allow Python through the firewall on your private network if asked.\n"
                   "The iPad keeps its own saved board. Ctrl+C stops Wi-Fi sharing.", flush=True)
-            try:
-                addresses = sorted({info[4][0] for info in socket.getaddrinfo(socket.gethostname(), port, socket.AF_INET, socket.SOCK_STREAM)
-                                    if not info[4][0].startswith("127.") and info[4][0] != "0.0.0.0"})
-                for ip in addresses:
-                    print(f"Possible local address: http://{ip}:{port}/?build={build}", flush=True)
-            except socket.gaierror:
-                pass
+            for ip in local_addresses():
+                print(f"Possible local address: http://{ip}:{port}/?build={build}", flush=True)
+            print("On a Mac, Terminal can also show the Wi-Fi address: ipconfig getifaddr en0\n"
+                  "If that is blank, use Wi-Fi details in System Settings.", flush=True)
         webbrowser.open(address)
         server.serve_forever()
 

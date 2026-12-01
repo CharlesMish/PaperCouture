@@ -8,7 +8,7 @@ import { PAPER_FIGURE_DEFAULT_ARM, PAPER_FIGURE_NECK } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
 import { takenBy } from '../board/carry';
 import { captureUmbrella, umbrellaGrip } from '../board/umbrella';
-import { Scene, SCENES } from '../scenes';
+import { Scene, SCENES, MAIN_SCENES } from '../scenes';
 import { createCorkTexture } from '../board/surfaces';
 import { capture, resizeSnapshot, restore } from '../board/snapshot';
 import { BOARD_WIDTH as WIDTH, BOARD_HEIGHT as HEIGHT, BOARD_MARGIN as MARGIN, BOARD_FORMATS, BoardFormat } from '../board/layout';
@@ -143,7 +143,7 @@ export class Pinboard {
     this.welcome.className = 'board-welcome';
     const kicker = document.createElement('span'); kicker.className = 'board-welcome-kicker'; kicker.textContent = 'Start with a scene';
     this.welcome.append(kicker);
-    for (const scene of SCENES) {
+    for (const scene of MAIN_SCENES) {
       // The button carries the title, so the card stays short enough for a phone as scenes are added.
       const story = document.createElement('span'); story.className = 'board-welcome-story'; story.textContent = scene.story;
       const open = this.button(`Open ${scene.title}`, () => { void this.openScene(scene); }); open.className = 'btn';
@@ -192,7 +192,7 @@ export class Pinboard {
     const scenes = this.sceneList; scenes.className = 'board-scenes';
     const scenesSummary = document.createElement('summary'); scenesSummary.textContent = 'Open a scene';
     const scenesBody = document.createElement('div'); scenesBody.className = 'board-finish-controls';
-    for (const scene of SCENES) {
+    for (const scene of MAIN_SCENES) {
       const story = document.createElement('p'); story.className = 'editor-readout'; story.textContent = scene.story;
       const open = this.button(`Open ${scene.title}`, () => {
         if (!isArrangement(this.state)) { void this.openScene(scene); return; }

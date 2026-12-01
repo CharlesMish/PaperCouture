@@ -1,3 +1,4 @@
+import { SCENES } from './scenes';
 import './styles.css';
 import * as THREE from 'three';
 import { garmentDecisions, optionsFromParams, optionsToParams, decisionStep, selectOption, sharedFoldPrefix, refoldPattern, DecisionId, DEFAULT_OPTIONS } from './fold/garmentOptions';
@@ -805,7 +806,17 @@ pinboard.dialog.addEventListener('close', () => {
   browsingScenes = false;
   syncUrl();
 });
-if (beginsWithScenes) entrance?.open();
+const linkedScene = !refoldFrame && SCENES.find(scene => scene.id === params.get('scene'));
+if (linkedScene) {
+  // Consume this invitation once. Reloading should offer the saved arrangement,
+  // not ask to replace it with the starting scene again.
+  const url = new URL(location.href);
+  url.searchParams.delete('scene');
+  history.replaceState(history.state, '', url);
+  browsingScenes = true;
+  pinboard.chooseScene(linkedScene);
+}
+else if (beginsWithScenes) entrance?.open();
 syncUrl();
 if (params.get('gallery') === 'guests') studio.guestPapers.open();
 

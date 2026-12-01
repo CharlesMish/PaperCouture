@@ -1,4 +1,5 @@
 import { PAPERS, findPaper } from '../../src/papers';
+import { appLink } from '../../src/app/links';
 import { fanAt, wornArmPlacement, wornFigure } from '../figure/scene';
 import type { Pose } from '../figure/scene';
 
@@ -9,6 +10,9 @@ interface Fan extends Point { position: Position; angle: number }
 interface Choices { body: string; sleeves: string; trim: string; fan: Fan }
 
 const table = document.querySelector<HTMLCanvasElement>('#table')!;
+const back = document.querySelector<HTMLAnchorElement>('a.back')!;
+back.href = appLink('studies/index.html', '../../');
+back.textContent = '← Paper studies';
 const ctx = table.getContext('2d')!;
 const mask = document.createElement('canvas');
 mask.width = table.width; mask.height = table.height;

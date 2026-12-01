@@ -19,6 +19,7 @@ export interface Scene {
   /** What to try first, said once when the scene opens. */
   hint: string;
   board(): Promise<string>;
+  study?: boolean;
 }
 
 export const SCENES: readonly Scene[] = [
@@ -27,5 +28,8 @@ export const SCENES: readonly Scene[] = [
   { id: plum.id, title: plum.title, story: plum.story, hint: plum.hint, board: () => import('./the-first-plum-blossom.board.json?raw').then(file => file.default) },
   { id: fair.id, title: fair.title, story: fair.story, hint: fair.hint, board: () => import('./at-the-print-fair.board.json?raw').then(file => file.default) },
   { id: winter.id, title: winter.title, story: winter.story, hint: winter.hint, board: () => import('./first-tracks.board.json?raw').then(file => file.default) },
-  { id: rain.id, title: rain.title, story: rain.story, hint: rain.hint, board: () => import('./a-little-rain.board.json?raw').then(file => file.default) },
+  { study: true, id: rain.id, title: rain.title, story: rain.story, hint: rain.hint, board: () => import('./a-little-rain.board.json?raw').then(file => file.default) },
 ];
+
+/** Studies remain loadable for saved boards and explicit study links. */
+export const MAIN_SCENES = SCENES.filter(scene => !scene.study);

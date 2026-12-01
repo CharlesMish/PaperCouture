@@ -1,3 +1,4 @@
+import { appLink } from '../app/links';
 import { GuestPapers } from './guestPapers';
 import { DesignPicker } from './designPicker';
 import { BROWSE_GARMENTS } from './designOrder';
@@ -72,11 +73,11 @@ export class StudioControls {
     this.centreControls.append(this.centreEdit, this.centreToggle);
     const bookmark = document.createElement('a');
     bookmark.className = 'studio-button studio-study-link';
-    bookmark.href = './experiments/bookmark/index.html';
+    bookmark.href = appLink('studies/index.html');
     bookmark.target = '_blank';
     bookmark.rel = 'noopener';
-    bookmark.textContent = 'Bookmark doll';
-    bookmark.setAttribute('aria-label', 'Bookmark doll (opens in a new tab)');
+    bookmark.textContent = 'Paper studies';
+    bookmark.setAttribute('aria-label', 'Paper studies (opens in a new tab)');
     this.root.append(this.designPicker.button, this.guestPapers.button, bookmark, label, this.revisitLabel, this.accessoryLabel, this.edit, this.positionLabel, this.remove, this.centreControls, this.returnButton, this.note);
     parent.append(this.root);
   }

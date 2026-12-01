@@ -91,3 +91,5 @@
   .scene-entrance-grid { grid-template-columns: 1fr; gap: 30px; }
   .scene-saved-board { align-items: flex-start; flex-direction: column; padding: 16px; }
 }
+
+.scene-studies-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 36px; color: var(--ink-soft); text-underline-offset: 4px; }

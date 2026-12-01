@@ -20,6 +20,7 @@
   "include": [
     "src",
     "experiments/bookmark",
+    "studies",
     "vite.config.ts"
   ]
 }

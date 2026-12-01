@@ -4,6 +4,10 @@ Extract the whole ZIP and run Play.py with Python 3.
 Windows: py Play.py
 macOS or Linux: python3 Play.py
 
+Use only the newest copy. Older ZIPs may not understand boards saved by this
+version. They refuse to overwrite them, but cannot open them. Return to the
+newest copy to continue your board.
+
 Keep the launcher open while playing. The printed URL opens this build
 at http://127.0.0.1:8734/ so your browser can use your saved board.
 When a previous launcher is still running, close its terminal window or
@@ -16,20 +20,23 @@ macOS or Linux: python3 Play.py --wifi
 Keep the iPad and computer on the same Wi-Fi. Open the computer's address
 printed by the launcher in Safari. If no address is printed, find its IPv4
 address in network settings and use http://<computer-IP>:8734/.
+On a Mac, try `ipconfig getifaddr en0` in Terminal; if it is blank, check
+Wi-Fi details in System Settings. The suggested address can belong to a VPN
+or Ethernet connection, so choose the one on the iPad’s network.
 Allow Python on your private network if the firewall asks. Other devices on
 that network can access the workshop while this launcher is running.
 Ctrl+C stops it. Without --wifi, only this computer can access the workshop.
 The iPad and computer each keep their own saved board.
 
 Choose a scene
-The workshop opens with six photographed scenes. Choose one to begin.
+The workshop opens with five photographed scenes. Choose one to begin.
 Continue my board returns to your saved arrangement. Fold a piece opens
 the folding table. Scenes in the studio brings the photographs back.
 A new scene asks before replacing an arrangement; Undo brings it back
 until you leave or reload the page.
 
 A Little Rain
-Open this scene, then choose Open umbrella. Its handle stays in her
+Open Paper studies, then A Little Rain. Choose Open umbrella. Its handle stays in her
 raised hand. Pick her up by the head or her other hand and walk across
 the newspaper puddle. Choose Close umbrella to fold it again. Select it
 and use Refold this paper umbrella to choose another canopy paper.
@@ -72,5 +79,5 @@ Position print → As drawn removes the hip blossom. Fold it, put it back,
 and try Undo.
 
 Bookmark doll
-Open Bookmark doll in the studio. Change the sleeve paper and try passing
+Open Paper studies, then Bookmark doll. Change the sleeve paper and try passing
 the fan from hand to hand. The three placement buttons also work by keyboard.

@@ -57,8 +57,7 @@ function sameGrip(actual, expected) {
       await table.getByRole('button', { name: state + ' canopy', exact: true }).click();
       await button('Fold and return').click();
     }
-    await page.goto(base, { waitUntil: 'domcontentloaded' });
-    await page.locator('.scene-entrance').getByRole('button', { name: 'Open A Little Rain', exact: true }).click();
+    await page.goto(base + '/?scene=a-little-rain', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => paperCouture.pinboard.state.items.length === 5);
     const closed = await read(), original = umbrellaOf(closed), originalGrip = grip(original);
     assert.equal(original.foldRecipe.umbrella, 'closed');
