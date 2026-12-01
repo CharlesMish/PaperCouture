@@ -7,7 +7,7 @@ const shot=n=>p.screenshot({path:path.join(out,n+'.png')});const btn=n=>p.getByR
 const fold=async()=>{const s=await p.evaluate(()=>paperCouture.controller.step);await p.locator('.dock:not([hidden]) .btn-primary').click();if(process.env.SMOKE_ONLY&&await p.evaluate(()=>paperCouture.controller.moving))await p.locator('.dock:not([hidden]) .btn-primary').click();await p.waitForFunction(s=>paperCouture.controller.step===s+1&&!paperCouture.controller.moving,s)};
 const finish=async()=>{while(await p.evaluate(()=>!paperCouture.controller.finished))await fold()};
 try{
-await p.goto(base);await settle();await p.evaluate(()=>localStorage.setItem('__astra_synthetic_save','keep'));
+await p.goto(new URL('?studio=1', base).href);await settle();await p.evaluate(()=>localStorage.setItem('__astra_synthetic_save','keep'));
 assert.deepEqual(await p.getByLabel('Garment design').locator('option').evaluateAll(xs=>xs.map(x=>x.value)),['dress','jacket','skirt','vest','pleats','clutch','apron','tunic','tabard']);
 for(const id of ['apron','clutch','tunic']){
  await p.getByLabel('Garment design').selectOption(id);await settle();assert.match(await p.locator('.experiment-note').innerText(),/One square/);await p.getByRole('radio',{name:'Border print',exact:true}).click();

@@ -59,7 +59,9 @@ const target = path.join(folder, `${name}.board.json`), key = 'paper-couture.pin
         return { x: piece.laid?.x ?? anchor.x + (piece.x ?? 0), y: piece.laid?.y ?? anchor.y + (piece.y ?? 0) };
       }
       recipe.pieces.forEach((piece, index) => {
-        const item = b.state.items[index], at = middle(item);
+        const item = b.state.items[index];
+        item.tilt = piece.tilt ?? 0; b.position();
+        const at = middle(item);
         const to = target(piece);
         item.x += to.x - at.x; item.y += to.y - at.y; b.position();
       });

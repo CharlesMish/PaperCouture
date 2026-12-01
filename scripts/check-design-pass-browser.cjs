@@ -10,7 +10,7 @@ const out = process.env.CAPTURE_DIR || 'docs/october-integration/evidence';
   try {
     const page = await browser.newPage(); const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
-    await page.goto(base); await page.waitForFunction(() => window.paperCouture);
+    await page.goto(new URL('?studio=1', base).href); await page.waitForFunction(() => window.paperCouture);
     const result = await page.evaluate(async () => {
       const { PAPERS } = await import('/src/papers/index.ts');
       const { makePaperTextures, paperCanvas } = await import('/src/render/textures.ts');

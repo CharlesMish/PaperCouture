@@ -10,7 +10,7 @@ const sizeInput = page => page.getByLabel('Selected piece paper square in centim
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.00001, `${actual} ≠ ${expected}`);
 
 async function openScene(page, title, prefix) {
-  await page.goto(base, {waitUntil:'domcontentloaded'});
+  await page.goto(new URL('?studio=1', base).href, {waitUntil:'domcontentloaded'});
   await openBoard(page);
   await button(page, 'Open ' + title).click();
   const options = page.getByLabel('Selected board piece', {exact:true});

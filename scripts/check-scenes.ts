@@ -52,16 +52,19 @@ for (const scene of SCENES) {
   // Scenery, if the recipe has any, is pinned where the recipe says. It is not a pinned piece, so no doll can take it.
   assert.deepEqual((a.scenery ?? []).map(({ kind, x, y }) => ({ kind, x, y })), (recipe.scenery ?? []).map(({ kind, x, y }: { kind: string; x: number; y: number }) => ({ kind, x, y })));
   const used = new Set(board.items.flatMap(item => item.snapshot.materials.flatMap(m => m.paper ? [m.paper.id] : [])));
-  assert.deepEqual([...used].sort(), [...new Set<string>(recipe.pieces.map((p: { paper: string }) => p.paper))].sort(), 'Each piece is in its recipe paper');
+  assert.deepEqual([...used].sort(), [...new Set<string>(recipe.pieces.flatMap((p: { paper: string; fold: string }) =>
+    new URLSearchParams(p.fold).get('design') === 'umbrella' ? [p.paper, 'slate-grain'] : [p.paper]))].sort(), 'Each piece is in its recipe paper');
 
   const { width, height } = BOARD_FORMATS[board.format!];
   const groups = new Map<string, THREE.Group>(), named = new Map<string, string>();
   const decor = new BoardDecor();
   decor.sync(board, groups, width, height, false);
   board.items.forEach((item, index) => {
-    const group = shape(item.snapshot); group.position.set(item.x, item.y, 0); group.rotation.z = -item.tilt * Math.PI / 180; group.updateMatrixWorld(true);
+    const group = shape(item.snapshot); group.userData.handheld = item.foldRecipe?.design === 'umbrella';
+    group.position.set(item.x, item.y, 0); group.rotation.z = -item.tilt * Math.PI / 180; group.updateMatrixWorld(true);
     groups.set(item.id, group); named.set(item.id, recipe.pieces[index].name);
     assert.equal(item.id, `${recipe.id}:${recipe.pieces[index].name}`); assert.equal(item.paperSize?.sideCm, recipe.pieces[index].square);
+    assert.equal(item.tilt, recipe.pieces[index].tilt ?? 0, 'A piece keeps its authored tilt');
     // A named print placement is the paper's own suggestion for that design, on every face of the piece.
     const placement = recipe.pieces[index].placement as string | undefined;
     if (placement) {

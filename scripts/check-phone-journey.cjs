@@ -85,7 +85,7 @@ async function paperVisible(page) {
         }
         return swipes;
       };
-      await page.goto(base); await settle();
+      await page.goto(new URL('?studio=1', base).href); await settle();
       const journey={width,height,swipes:0,hands:[],exports:[]};
       for(const hand of ['left','right']) {
         await page.getByLabel('Garment design').selectOption('mitten-'+hand); await settle(); assert.equal(await step(),0);
@@ -140,7 +140,7 @@ async function paperVisible(page) {
     // animation frames. CPU slowdown is a sensitivity test, not a phone model.
     for(const rate of [1,4]) for(const paper of ['Crease bloom','Marbled endpaper']) {
       const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
-      const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>window.paperCouture);
+      const page=await context.newPage();await page.goto(new URL('?studio=1', base).href);await page.waitForFunction(()=>window.paperCouture);
       const cdp=await context.newCDPSession(page);await cdp.send('Emulation.setCPUThrottlingRate',{rate});
       const radio=page.getByRole('radio',{name:paper,exact:true});await radio.scrollIntoViewIfNeeded();
       for(const warm of [false,true]) {

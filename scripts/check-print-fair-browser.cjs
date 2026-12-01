@@ -87,7 +87,7 @@ async function play(page) {
     await photograph(page, name, 'Save photograph');
     await button('Back to arranging').click();
   }
-  await page.goto(process.env.BASE_URL || 'http://127.0.0.1:4173');
+  await page.goto(new URL('?studio=1', process.env.BASE_URL || 'http://127.0.0.1:4173').href);
   await page.getByRole('button', {name: /^View board/}).click();
   await button('Open At the Print Fair').click();
   await page.waitForFunction(() => paperCouture.pinboard.state.items.length === 3);

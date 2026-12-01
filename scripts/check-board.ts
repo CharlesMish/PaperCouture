@@ -17,11 +17,17 @@ for (const {id} of GARMENTS) {
   for (const options of choices) {
     const pattern = refoldPattern(id, options);
     const board = copyBoard(sample), item = board.items[0];
-    item.paperSize = {sideCm:18}; item[patternField(pattern)] = pattern;
+    item.paperSize = id === 'umbrella' ? {sideCm:18,companionCm:[14.4]} : {sideCm:18}; item[patternField(pattern)] = pattern;
     assert.deepEqual(parseBoard(JSON.stringify(board),paperIds),board);
     const loaded = optionsFromParams(new URLSearchParams(pattern));
     assert.deepEqual(refoldPattern(id,loaded),pattern);
   }
+}
+for (const companionCm of [undefined, [], [14], [14.4, 14.4]]) {
+  const board = copyBoard(sample), item = board.items[0];
+  item.paperSize = {sideCm:18, ...(companionCm ? {companionCm} : {})};
+  item.foldRecipe = {design:'umbrella', umbrella:'closed'};
+  assert.throws(() => parseBoard(JSON.stringify(board),paperIds),/Invalid umbrella handle square/);
 }
 for (const foldRecipe of [{design:'missing'}, {design:'coat-dress'}, {design:'coat-dress',coat:'wrong'}, {design:'camp-shirt',coat:'reverse'}]) {
   assert.throws(() => parseBoard(JSON.stringify({...sample,items:[{...sample.items[0],paperSize:{sideCm:18},foldRecipe}]}),paperIds),/Invalid refold pattern/);

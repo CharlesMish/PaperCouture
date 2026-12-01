@@ -9,8 +9,24 @@ at http://127.0.0.1:8734/ so your browser can use your saved board.
 When a previous launcher is still running, close its terminal window or
 press Ctrl+C in it. Then press Enter in the new launcher to start it.
 
+Choose a scene
+The workshop opens with six photographed scenes. Choose one to begin.
+Continue my board returns to your saved arrangement. Fold a piece opens
+the folding table. Scenes in the studio brings the photographs back.
+A new scene asks before replacing an arrangement; Undo brings it back
+until you leave or reload the page.
+
+A Little Rain
+Open this scene, then choose Open umbrella. Its handle stays in her
+raised hand. Pick her up by the head or her other hand and walk across
+the newspaper puddle. Choose Close umbrella to fold it again. Select it
+and use Refold this paper umbrella to choose another canopy paper.
+Move away from the edge if the canopy needs more room to open.
+The umbrella has two folded arrangements and a separately folded handle.
+It switches between them; it does not animate a physical opening mechanism.
+
 Before the Recital
-Open View board, then Before the Recital. Choose "Try the coat on".
+Open Before the Recital. Choose "Try the coat on".
 The gown shows through the open fronts. Grab a lapel to lift the coat.
 Select the coat, then choose "Refold this coat-dress". Pick a paper
 swatch, or change Coat colour under "Change a fold…". Choose "Fold and
@@ -26,7 +42,9 @@ choose Apply paper size. You can also type an exact size.
 First Tracks
 Open First Tracks and slide the loose mitten from the snow onto the
 doll's bare hand. Pick her up by her head to walk in both boots and
-mittens. The snow stays on the board.
+mittens. The snow stays on the board. The back of the coat sits behind
+the doll and its fronts show the quiet Oat top underneath. Reopen the
+scene to receive that top if your saved winter board predates this version.
 
 At the Print Fair
 Dress the maker, select her apron and choose Refold this apron. Under

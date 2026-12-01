@@ -15,7 +15,7 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:4173';
     const coatOf = state => state.items.find(item => item.title.startsWith('Coat-dress'));
     const errors = [];
     page.on('pageerror', error => errors.push(String(error)));
-    await page.goto(base);
+    await page.goto(new URL('?studio=1', base).href);
     await openBoard();
     await button(page,'Open Before the Recital').click();
     await button(page,'Try the coat on').click();

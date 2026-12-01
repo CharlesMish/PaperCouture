@@ -12,7 +12,6 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:5199';
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
     const state = () => page.evaluate(() => JSON.parse(JSON.stringify(paperCouture.pinboard.state)));
-    const openBoard = () => page.getByRole('button', { name: /^View board/ }).click();
     async function drag(from, to) {
       const canvas = await page.locator('.pinboard-canvas').boundingBox();
       const { width, height } = await page.evaluate(() => {
@@ -24,9 +23,8 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:5199';
       await page.mouse.move(...screen(to), { steps: 5 }); await page.mouse.up();
     }
     await page.goto(base);
-    await openBoard();
-    await button('Open First Tracks').click();
-    await page.waitForFunction(() => paperCouture.pinboard.state.items.length === 6);
+    await page.locator('.scene-entrance').getByRole('button', { name: 'Open First Tracks', exact: true }).click();
+    await page.waitForFunction(() => paperCouture.pinboard.state.items.length === 7);
     const start = await state();
     const outfit = await page.evaluate(() => {
       const b = paperCouture.pinboard;
@@ -37,11 +35,11 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:5199';
         from: { x: (bounds.min.x+bounds.max.x)/2, y:(bounds.min.y+bounds.max.y)/2 },
         hand: { x: hand.x, y: hand.y }, doll: b.decor.guideInfo('one').pose };
     });
-    assert.equal(outfit.held.length, 5);
+    assert.equal(outfit.held.length, 6);
     assert(!outfit.held.includes(outfit.mitten));
     await drag(outfit.from, outfit.hand);
     const dressed = await state();
-    assert.equal(await page.evaluate(() => paperCouture.pinboard.dollCarry('one').items.length), 6);
+    assert.equal(await page.evaluate(() => paperCouture.pinboard.dollCarry('one').items.length), 7);
     assert.deepEqual(dressed.items.filter(i => i.id !== outfit.mitten), start.items.filter(i => i.id !== outfit.mitten));
     await drag({ x: outfit.doll.x, y: outfit.doll.y + 1.36 }, { x: outfit.doll.x + .55, y: outfit.doll.y + 1.36 });
     const walking = await state();
@@ -56,9 +54,9 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:5199';
     await button('Undo').click();
     assert.deepEqual((await state()).items, start.items);
     await page.reload();
-    await openBoard();
+    await button('Continue my board').click();
     assert.deepEqual((await state()).items, start.items);
     assert.deepEqual(errors, []);
-    console.log('First Tracks: pick the mitten up from the snow and fit it to the bare hand. Both boots, mittens, skirt and coat travel with her. The snow stays on the board; both drags undo and the opening outfits survive reload.');
+    console.log('First Tracks: pick the mitten up from the snow and fit it to the bare hand. Both boots, mittens, top, skirt and coat travel with her. The snow stays on the board; both drags undo and the opening outfits survive reload.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

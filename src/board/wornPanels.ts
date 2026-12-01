@@ -2,16 +2,18 @@ import * as THREE from 'three';
 import { DEFAULT_COAT_DRESS } from '../fold/coatDress';
 import { WRAP_TOP_FOLDS } from '../fold/outfitCollection';
 import { CAPELET_FOLDS } from '../fold/companionFolds';
+import { SWING_COAT_FOLDS } from '../fold/swingCoat';
 import type { BoardItem } from './model';
 
 interface Neck { x: number; y: number; scale: number; wrapDepth: number; shirtDepth: number }
-type Cut = 'shirt' | 'coat' | 'wrap' | 'capelet';
+type Cut = 'shirt' | 'coat' | 'wrap' | 'capelet' | 'swing';
 
 function cutOf(title: string): Cut | undefined {
   const design = title.split(' · ', 1)[0];
   if (design === 'Cross-wrap top') return 'wrap';
   if (design === 'Open-front capelet') return 'capelet';
   if (design === 'Camp-collar shirt') return 'shirt';
+  if (design === 'Swing coat') return 'swing';
   if (design === 'Coat-dress' || design === 'Coat-dress, printed') return 'coat';
 }
 
@@ -21,10 +23,10 @@ function cutOf(title: string): Cut | undefined {
  * The shirt's raised lower body and both sets of collar points stay in front. */
 function isBacking(cut: Cut, x: number, y: number) {
   if (cut === 'shirt') return Math.abs(x) < .5 && y > -.21;
-  if (cut === 'wrap' || cut === 'capelet') {
+  if (cut === 'wrap' || cut === 'capelet' || cut === 'swing') {
     // The original middle panel runs between two sloping gate folds.
     // The folded-up hem also belongs behind the doll and her underlayers.
-    const fold = cut === 'wrap' ? WRAP_TOP_FOLDS : CAPELET_FOLDS;
+    const fold = cut === 'wrap' ? WRAP_TOP_FOLDS : cut === 'swing' ? SWING_COAT_FOLDS : CAPELET_FOLDS;
     const panelX = THREE.MathUtils.lerp(fold.panelAtBottom, fold.panelAtTop, (y + 1) / 2);
     return Math.abs(x) < panelX || y < fold.hem;
   }
@@ -129,7 +131,7 @@ export class WornPanels {
   }
 
   outerLayer(selected: string | null) {
-    const layers = [...this.pairs.values()].filter(pair => pair.cut === 'coat' || pair.cut === 'capelet');
+    const layers = [...this.pairs.values()].filter(pair => pair.cut === 'coat' || pair.cut === 'capelet' || pair.cut === 'swing');
     return layers.length === 1 ? layers[0] : layers.find(pair => pair.garment.userData.boardId === selected);
   }
 

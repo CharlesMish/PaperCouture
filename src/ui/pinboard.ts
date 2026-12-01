@@ -2,11 +2,12 @@ import { openRefoldTable, refoldName } from './refoldTable';
 import * as THREE from 'three';
 import { PAPERS } from '../papers';
 import { rotationCheckPaper } from '../papers/rotationCheck';
-import { BACKGROUNDS, Background, BoardAppearance, RefoldPattern, patternField, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind, visibleSurface } from '../board/model';
+import { BACKGROUNDS, Background, BoardAppearance, BoardItem, RefoldPattern, patternField, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind, visibleSurface } from '../board/model';
 import { SCENERY_NAMES, SCENERY_WORDS } from '../board/scenery';
 import { PAPER_FIGURE_DEFAULT_ARM, PAPER_FIGURE_NECK } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
 import { takenBy } from '../board/carry';
+import { captureUmbrella, umbrellaGrip } from '../board/umbrella';
 import { Scene, SCENES } from '../scenes';
 import { createCorkTexture } from '../board/surfaces';
 import { capture, resizeSnapshot, restore } from '../board/snapshot';
@@ -90,6 +91,7 @@ export class Pinboard {
   private chosenSizes = new Map<string, number>();
   private fittedSquare = document.createElement('input');
   private tryLayer = this.button('Try the coat on', () => this.fitOuterLayer());
+  private umbrellaToggle = this.button('Open umbrella', () => this.toggleUmbrella());
   private fitPaperForm = document.createElement('form');
   private savedSize = document.createElement('p');
   private refold: HTMLButtonElement;
@@ -97,6 +99,8 @@ export class Pinboard {
   private status = document.createElement('p');
   private sceneAsk = document.createElement('div');
   private sceneWaiting?: Scene;
+  private sceneRequest = 0;
+  private sceneLoading = false;
   private sceneButtons: HTMLButtonElement[] = [];
   private sceneList = document.createElement('details');
   private welcome = document.createElement('div');
@@ -210,8 +214,19 @@ export class Pinboard {
       const item = this.selected();
       const pattern = item?.refold ?? item?.foldRecipe;
       if (!item || !pattern) return;
+      this.cancelSceneLoad();
       openRefoldTable(item, pattern, (title, snapshot, updated) => {
-        this.mutate(() => { item.title = title; item.snapshot = snapshot; item[patternField(updated)] = updated; });
+        const grip = umbrellaGrip(item);
+        const nextGrip = umbrellaGrip({ ...item, snapshot, [patternField(updated)]: updated });
+        const localShift = grip && nextGrip ? { x: grip.x - nextGrip.x, y: grip.y - nextGrip.y } : { x: 0, y: 0 };
+        const offset = new THREE.Vector3(localShift.x, localShift.y, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), -item.tilt * Math.PI / 180);
+        if (grip && nextGrip && !this.replacementFits(item, snapshot, offset))
+          return 'This fold needs more room. Cancel refold, move the umbrella away from the board edge, and try again.';
+        this.mutate(() => {
+          item.title = title; item.snapshot = snapshot; item[patternField(updated)] = updated;
+          item.x += offset.x; item.y += offset.y;
+          if (item.pin) item.pin = { x: item.pin.x - localShift.x, y: item.pin.y - localShift.y };
+        });
         this.status.textContent = 'Refolded piece returned to its place. Undo restores the previous fold.';
       });
     });
@@ -422,7 +437,7 @@ export class Pinboard {
     this.sceneryPanel.addEventListener('toggle', () => { this.refresh(); this.render(); });
     finishBody.append(this.sceneryPanel);
     finish.append(summary, finishBody);
-    tools.append(this.tryLayer, this.refold, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
+    tools.append(this.tryLayer, this.umbrellaToggle, this.refold, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
     const photoBar = document.createElement('div'); photoBar.className = 'board-photo-bar';
     this.photoSave = this.button('Save photograph', () => { void this.exportPNG(); }); this.photoSave.classList.add('btn-primary');
     photoBar.append(this.button('Back to arranging', () => this.setPhotoMode(false)), this.photoSave);
@@ -436,7 +451,7 @@ export class Pinboard {
       else if (this.movingGuide) { e.preventDefault(); this.finishDrag(false); this.movingGuide = false; this.refresh(); this.render(); }
       else if (this.placingPin) { e.preventDefault(); this.placingPin = false; this.refresh(); this.render(); }
     });
-    this.dialog.addEventListener('close', () => { this.finishDrag(false); this.finishTilt(); this.finishGuideSize(); this.setPhotoMode(false); });
+    this.dialog.addEventListener('close', () => { if (!this.dialog.open) this.cancelSceneLoad(); this.finishDrag(false); this.finishTilt(); this.finishGuideSize(); this.setPhotoMode(false); });
     window.addEventListener('beforeunload', e => { if (this.unsaved) e.preventDefault(); });
     new ResizeObserver(() => { if (this.dialog.open && !this.exporting) this.render(); }).observe(this.canvas);
     this.canvas.addEventListener('pointerdown', e => {
@@ -631,6 +646,7 @@ export class Pinboard {
     this.mutate(() => { this.state.appearance = { ...(this.state.appearance ?? defaultAppearance()), [key]: value }; this.placingPin = false; });
   }
   private setPhotoMode(enabled: boolean) {
+    if (enabled) this.cancelSceneLoad();
     this.finishDrag(true); this.finishTilt(); this.finishGuideSize(); this.placingPin = false; this.movingGuide = false; this.photoMode = enabled;
     this.dialog.classList.toggle('board-photograph', enabled);
     this.canvas.tabIndex = enabled ? -1 : 0;
@@ -671,17 +687,37 @@ export class Pinboard {
   /** Put a prepared scene on the board as one change. It is read under the saved board's own rules, and its pieces get ids of their own. */
   private async openScene(scene: Scene) {
     if (this.exporting) return;
-    this.sceneButtons.forEach(button => button.disabled = true);
+    const request = ++this.sceneRequest;
+    this.sceneLoading = true; this.sceneWaiting = undefined;
+    this.status.textContent = `Opening ${scene.title}…`;
+    this.refresh();
     try {
-      const next = this.store.parse(await scene.board());
+      const raw = await scene.board();
+      if (request !== this.sceneRequest || !this.dialog.open) return;
+      // A slow download must not replace work started while it was loading,
+      // including an unfinished drag or slider change that is not saved yet.
+      if (this.drag?.moved || this.tiltBefore || this.guideBefore) {
+        this.cancelSceneLoad();
+        this.status.textContent = 'Scene opening cancelled. Your board changes are kept.';
+        return;
+      }
+      const next = this.store.parse(raw);
       next.items = next.items.map(item => ({ ...item, id: newBoardId() })); next.selected = null;
       if (next.appearance?.scenery) next.appearance.scenery = next.appearance.scenery.map(piece => ({ ...piece, id: newBoardId() }));
       const replaced = isArrangement(this.state);
+      this.sceneLoading = false;
       this.focusPaper(); this.moveParts.value = 'outfit'; this.mutate(() => { this.state = next; });
       this.status.textContent = `${scene.title} is open. ${scene.story} ${scene.hint}`
         + (replaced ? ' Undo brings your board back.' : '');
-    } catch { this.status.textContent = 'This scene could not be opened. Your board is unchanged.'; }
-    this.sceneWaiting = undefined; this.refresh();
+    } catch {
+      if (request === this.sceneRequest) this.status.textContent = 'This scene could not be opened. Your board is unchanged.';
+    } finally {
+      if (request === this.sceneRequest) { this.sceneLoading = false; this.sceneWaiting = undefined; this.refresh(); }
+    }
+  }
+  private cancelSceneLoad() {
+    if (!this.sceneLoading) return;
+    ++this.sceneRequest; this.sceneLoading = false; this.refresh();
   }
   private checkpoint(before: BoardState) { this.history.push(before); if (this.history.length > 20) this.history.shift(); }
   private mutate(action: () => void, keepGuideMode = false) {
@@ -691,6 +727,10 @@ export class Pinboard {
     this.reconcile(); this.persist(); this.refresh(); this.render();
   }
   private persist() {
+    if (this.sceneLoading) {
+      this.cancelSceneLoad();
+      this.status.textContent = 'Scene opening cancelled. Your board changes are kept.';
+    }
     try { this.store.save(this.state); this.unsaved = false; this.saveWarning = ''; }
     catch (e) { this.unsaved = true; this.saveWarning = `Board changes are only in this tab. ${e instanceof Error ? e.message : 'Storage is unavailable.'} Keep this tab open; retry saving or save a PNG.`; }
   }
@@ -753,6 +793,20 @@ export class Pinboard {
       if (this.dialog.open) this.refresh();
     } catch { /* Frozen pieces remain usable if the authored scene cannot be loaded. */ }
   }
+  hasArrangement(): boolean { return isArrangement(this.state); }
+
+  chooseScene(scene: Scene): void {
+    this.cancelSceneLoad();
+    this.open();
+    if (!isArrangement(this.state)) { void this.openScene(scene); return; }
+    this.sceneWaiting = scene;
+    this.sceneList.open = true;
+    this.refresh();
+    const replace = this.sceneAsk.querySelector('button');
+    replace?.focus();
+    this.sceneAsk.scrollIntoView({ block: 'nearest' });
+  }
+
   open(): void {
     if (this.dialog.open) return;
     this.init(); this.reconcile(); this.setBackground();
@@ -765,7 +819,7 @@ export class Pinboard {
     this.title.focus({ preventScroll: true }); this.dialog.scrollTop = 0; this.render();
   }
   private refresh() {
-    this.sceneAsk.hidden = !this.sceneWaiting; this.sceneButtons.forEach(button => button.disabled = this.exporting);
+    this.sceneAsk.hidden = !this.sceneWaiting; this.sceneButtons.forEach(button => button.disabled = this.exporting || this.sceneLoading);
     // One entry at a time: on the board while it is fresh, in the tools once something is arranged.
     const arranged = isArrangement(this.state);
     this.welcome.hidden = arranged || this.photoMode; this.sceneList.hidden = !arranged;
@@ -796,6 +850,9 @@ export class Pinboard {
     const pattern = saved?.refold ?? saved?.foldRecipe;
     this.refold.hidden = !pattern;
     if (pattern) this.refold.textContent = `Refold this ${refoldName(pattern.design)}`;
+    const umbrella = this.chosenUmbrella();
+    this.umbrellaToggle.hidden = !umbrella;
+    this.umbrellaToggle.textContent = umbrella?.foldRecipe?.umbrella === 'closed' ? 'Open umbrella' : 'Close umbrella';
     this.savedSize.textContent = saved ? saved.paperSize ? `Pinned with ${describePaperSize(saved.paperSize)}.` : 'Earlier capture: kept at its saved size; starting square was not recorded.' : '';
     this.fitPaperForm.hidden = !saved?.paperSize || !!saved.paperSize.companionCm?.length;
     if (saved?.paperSize) this.fittedSquare.value = String(saved.paperSize.sideCm);
@@ -821,7 +878,7 @@ export class Pinboard {
     const guideId = this.activeGuide(), info = this.decor.guideInfo(guideId);
     const outer = this.decor.wornPanels.outerLayer(this.state.selected);
     this.tryLayer.hidden = !paperFigure || appearance?.guide !== 'one' || !outer;
-    if (outer) this.tryLayer.textContent = `Try the ${outer.cut} on`;
+    if (outer) this.tryLayer.textContent = `Try the ${outer.cut === 'swing' ? 'coat' : outer.cut} on`;
     this.guideAdjust.hidden = !info;
     const ids: GuideId[] = appearance?.guide === 'one' ? ['one'] : ['left', 'right'];
     this.guideTarget.replaceChildren(...ids.map(id => new Option(paperFigure ? (id === 'one' ? 'Doll' : id === 'left' ? 'Doll 1' : 'Doll 2')
@@ -910,6 +967,7 @@ export class Pinboard {
     }
     for (const item of this.state.items) if (!this.groups.has(item.id)) {
       const group = restore(item.snapshot); group.userData.boardId = item.id; group.userData.snapshot = item.snapshot; this.groups.set(item.id, group); this.arrangement.add(group);
+      group.userData.handheld = item.foldRecipe?.design === 'umbrella';
     }
     this.position(); this.setBackground(); this.renderer?.renderLists.dispose();
   }
@@ -945,8 +1003,44 @@ export class Pinboard {
       this.constrain(garment.id);
     });
     this.status.textContent = pair.back.visible
-      ? `The ${pair.cut} is on. Pick it up by a front panel, or use Undo to put it back.`
+      ? `The ${pair.cut === 'swing' ? 'coat' : pair.cut} is on. Pick it up by a front panel, or use Undo to put it back.`
       : 'The board edge limits the fit. Move the doll toward the centre and try again.';
+  }
+
+  private chosenUmbrella() {
+    const umbrellas = this.state.items.filter(item => item.foldRecipe?.design === 'umbrella');
+    return umbrellas.find(item => item.id === this.state.selected) ?? (umbrellas.length === 1 ? umbrellas[0] : undefined);
+  }
+
+  private replacementFits(item: BoardItem, snapshot: BoardItem['snapshot'], shift: THREE.Vector3) {
+    const preview = restore(snapshot);
+    preview.position.set(item.x + shift.x, item.y + shift.y, 0);
+    preview.rotation.z = -item.tilt * Math.PI / 180; preview.updateMatrixWorld(true);
+    const correction = this.boardCorrection(new THREE.Box3().setFromObject(preview, true));
+    preview.userData.dispose();
+    return Math.abs(correction.x) + Math.abs(correction.y) <= .001;
+  }
+
+  private toggleUmbrella() {
+    const item = this.chosenUmbrella(), grip = item && umbrellaGrip(item);
+    const paper = item?.snapshot.materials.find(material => material.paper?.side === 'front')?.paper;
+    if (!item?.paperSize || !item.foldRecipe || !grip || !paper) return;
+    const state = item.foldRecipe.umbrella === 'closed' ? 'open' : 'closed';
+    const folded = captureUmbrella(paper, item.paperSize.sideCm, state);
+    const shift = new THREE.Vector3(grip.x - folded.grip.x, grip.y - folded.grip.y, 0)
+      .applyAxisAngle(new THREE.Vector3(0, 0, 1), -item.tilt * Math.PI / 180);
+    if (!this.replacementFits(item, folded.snapshot, shift)) {
+      this.status.textContent = `Move the umbrella farther from the board edge to ${state === 'open' ? 'open' : 'close'} it here.`;
+      return;
+    }
+    this.focusPaper();
+    this.mutate(() => {
+      item.snapshot = folded.snapshot; item.foldRecipe = { ...item.foldRecipe!, umbrella: state };
+      item.x += shift.x; item.y += shift.y;
+      if (item.pin) item.pin = { x: item.pin.x - grip.x + folded.grip.x, y: item.pin.y - grip.y + folded.grip.y };
+      this.state.selected = item.id;
+    });
+    this.status.textContent = state === 'open' ? 'The umbrella is open. Its handle stays in the same place.' : 'The umbrella is folded for carrying. Undo opens it again.';
   }
 
   private resizeSelectedSquare() {
@@ -1054,6 +1148,7 @@ export class Pinboard {
 
   private async exportPNG() {
     if (!this.renderer || this.exporting) return;
+    this.cancelSceneLoad();
     const focusBefore = document.activeElement;
     this.finishDrag(true); this.finishTilt(); this.finishGuideSize(); this.selection.visible = false; this.syncDecor(true); this.exporting = true;
     this.dialog.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>('button,input,select').forEach(e => e.disabled = true);

@@ -66,7 +66,7 @@ fs.mkdirSync(out, { recursive: true });
 
   try {
     // --- Registered as an experiment, selectable from its swatch.
-    assert((await page.goto(base + '/')).ok()); await settle();
+    assert((await page.goto(new URL('?studio=1', base).href)).ok()); await settle();
     const swatch = page.getByRole('radio', { name: 'Twice folded', exact: true });
     assert.match(await swatch.getAttribute('title'), /^Experimental · Twice folded: /);
     const row = await page.locator('.swatches > *').evaluateAll(nodes => nodes.map(e => e.classList.contains('paper-group-label') ? '#' + e.textContent : e.getAttribute('aria-label')));

@@ -34,7 +34,7 @@ export interface FigureLook {
   right?: number;
 }
 /** Cut card scenery pinned behind the dolls. It stays where it is pinned: no doll wears, holds or carries it. */
-export const SCENERY_KINDS = ['crate', 'stall', 'bunting', 'fish', 'ticket', 'twig', 'snowbank', 'proof-line', 'upper-proof', 'lower-proof'] as const;
+export const SCENERY_KINDS = ['crate', 'stall', 'bunting', 'fish', 'ticket', 'twig', 'snowbank', 'puddle', 'proof-line', 'upper-proof', 'lower-proof'] as const;
 export type SceneryKind = typeof SCENERY_KINDS[number];
 export interface SceneryPiece { id: string; kind: SceneryKind; x: number; y: number }
 export const MAX_SCENERY = 8;
@@ -137,9 +137,14 @@ export function parseBoard(raw: string, paperIds: readonly string[]): BoardState
     for (const field of ['refold', 'foldRecipe'] as const) {
       const pattern = item[field];
       if (pattern === undefined) continue;
-      if (!record(pattern) || typeof pattern.design !== 'string' || !record(item.paperSize)
-        || (Array.isArray(item.paperSize.companionCm) && item.paperSize.companionCm.length))
+      if (!record(pattern) || typeof pattern.design !== 'string' || !record(item.paperSize))
         throw new Error('Invalid refold pattern');
+      const companions = item.paperSize.companionCm;
+      if (pattern.design === 'umbrella') {
+        if (!Array.isArray(companions) || companions.length !== 1
+          || Math.abs(Number(companions[0]) - Math.round(Number(item.paperSize.sideCm) * .8 * 100) / 100) > 1e-8)
+          throw new Error('Invalid umbrella handle square');
+      } else if (Array.isArray(companions) && companions.length) throw new Error('Invalid refold pattern');
       const design = garmentIdFrom(pattern.design);
       if (design !== pattern.design || patternField({design}) !== field || !validFoldChoices(design, pattern))
         throw new Error('Invalid refold pattern');

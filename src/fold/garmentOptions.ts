@@ -11,6 +11,7 @@ import type { GownSide } from './gown';
 import type { KimonoSide } from './kimono';
 import type { ZoriSide } from './zori';
 import type { SensuSide } from './sensu';
+import type { UmbrellaState } from './umbrella';
 
 export interface GarmentOptions {
   broochShape: BroochShape;
@@ -28,12 +29,13 @@ export interface GarmentOptions {
   kimonoSide: KimonoSide;
   zoriSide: ZoriSide;
   sensuSide: SensuSide;
+  umbrellaState: UmbrellaState;
 }
 export const DEFAULT_OPTIONS: GarmentOptions = {
   broochShape: 'square', silhouette: 'classic', sleeves: 'classic', jacketLength: 'cropped',
   wrap: 'original', band: 'double', vestLength: 'short',
   pleatDepth: 'classic', cuffs: 'plain', skirtLength: 'classic', coatSide: 'reverse', gownSide: 'print', kimonoSide: 'print',
-  zoriSide: 'print', sensuSide: 'print',
+  zoriSide: 'print', sensuSide: 'print', umbrellaState: 'open',
 };
 export type DecisionId = keyof GarmentOptions;
 export interface FoldChoice { id: string; name: string }
@@ -45,6 +47,7 @@ export interface FoldDecision {
   choices: FoldChoice[];
 }
 const DECISIONS: Record<string, FoldDecision[]> = {
+  umbrella: [{ id: 'umbrellaState', label: 'Umbrella', title: 'Choose the umbrella arrangement', before: 'umbrella-half', choices: [{id:'open',name:'Open canopy'}, {id:'closed',name:'Closed canopy'}] }],
   'framed-brooch': [{ id: 'broochShape', label: 'Frame shape', title: 'Choose the folded frame', before: 'frame-top', choices: [
     { id: 'square', name: 'Square' }, { id: 'rectangle', name: 'Rectangle' },
   ] }],
@@ -136,7 +139,7 @@ export function sharedFoldPrefix(a: Construction, b: Construction): number {
   while (i < a.ops.length && i < b.ops.length && signature(a.ops[i]) === signature(b.ops[i])) i++;
   return i;
 }
-const keys: Record<DecisionId, string> = { broochShape: 'broochShape', silhouette: 'shape', sleeves: 'sleeves', jacketLength: 'jacketLength', wrap: 'wrap', band: 'band', vestLength: 'vestLength', pleatDepth: 'pleats', cuffs: 'cuffs', skirtLength: 'skirtLength', coatSide: 'coat', gownSide: 'gown', kimonoSide: 'kimono', zoriSide: 'zori', sensuSide: 'sensu' };
+const keys: Record<DecisionId, string> = { broochShape: 'broochShape', silhouette: 'shape', sleeves: 'sleeves', jacketLength: 'jacketLength', wrap: 'wrap', band: 'band', vestLength: 'vestLength', pleatDepth: 'pleats', cuffs: 'cuffs', skirtLength: 'skirtLength', coatSide: 'coat', gownSide: 'gown', kimonoSide: 'kimono', zoriSide: 'zori', sensuSide: 'sensu', umbrellaState: 'umbrella' };
 /** Board captures keep only decisions used by this construction. The keys also
  * form the workshop URL, so returning to a piece follows the same loading path. */
 export interface RefoldPattern { design: GarmentId; [parameter: string]: string }

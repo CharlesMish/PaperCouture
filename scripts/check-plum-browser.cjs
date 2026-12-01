@@ -31,7 +31,7 @@ const recipe = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'sce
  const walk = async dx => { const before=await look(), from=await head(); await drag(from,{x:from.x+dx,y:from.y}); const after=await look(), went=after.doll.x-before.doll.x; assert(Math.abs(went-dx)<.03,`She walked ${went}`);
    return {moved:['top','skirt','capelet'].filter(n=>Math.abs(after[n].x-before[n].x-went)<1e-9).sort(),stayed:['top','skirt','capelet'].filter(n=>after[n].x===before[n].x&&after[n].y===before[n].y).sort(),scenery:after.scenery,text:await status()}; };
  try {
-  await page.goto(base+'/'); await settle(); await page.getByRole('button',{name:/^View board \(0\//}).click();
+  await page.goto(new URL('?studio=1', base).href); await settle(); await page.getByRole('button',{name:/^View board \(0\//}).click();
   const welcome = page.locator('.board-welcome'); assert(await welcome.getByText('Where do you want the eye to find the flower?',{exact:true}).isVisible());
   await btn(`Open ${recipe.title}`).click(); await page.waitForFunction(()=>paperCouture.pinboard.state.items.length===3);
   let state = await board(), s = await look(); const opened = state;

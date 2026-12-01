@@ -67,7 +67,11 @@ export function sensuGeometry(p: SensuParams = DEFAULT_SENSU) {
 
 /** Pleat k: on each side, a wedge folds over along its inner crease and the rest of the side folds back along the next. */
 export function sensuPleatSpec(p: SensuParams, k: number): CollapseSpec {
-  const g = sensuGeometry(p);
+  return radialPleatSpec(sensuGeometry(p), k);
+}
+
+/** A rigid radial pleat shared by fans and umbrella canopies. */
+export function radialPleatSpec(g: ReturnType<typeof sensuGeometry>, k: number): CollapseSpec {
   const A = g.inner[k], d = g.tuck, L = (x: number) => Math.PI - x;
   return {
     base: 'base',

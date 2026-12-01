@@ -21,7 +21,7 @@ export function refoldName(design: GarmentId) {
   return GARMENTS.find(g => g.id === design)!.name.toLowerCase();
 }
 
-export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: (title: string, snapshot: FrozenPiece, pattern: RefoldPattern) => void) {
+export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: (title: string, snapshot: FrozenPiece, pattern: RefoldPattern) => string | void) {
   const paper = item.snapshot.materials.find(m => m.paper?.side === 'front')?.paper;
   if (!paper || !item.paperSize) return;
   const url = new URL(location.pathname, location.origin);
@@ -46,9 +46,12 @@ export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: 
   cancel.onclick = () => dialog.close();
   const frame: RefoldFrame = document.createElement('iframe');
   frame.title = title.textContent;
+  const notice = document.createElement('p');
+  notice.className = 'editor-readout'; notice.setAttribute('role', 'status'); notice.hidden = true;
   frame.finishRefold = (name, snapshot, updated) => {
     if (!dialog.open) return;
-    apply(name, structuredClone(snapshot), structuredClone(updated));
+    const problem = apply(name, structuredClone(snapshot), structuredClone(updated));
+    if (problem) { notice.textContent = problem; notice.hidden = false; return; }
     dialog.close();
   };
   const finish = document.createElement('button');
@@ -72,7 +75,7 @@ export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: 
   header.append(title);
   if (decisions.length) header.append(choices);
   header.append(finish, cancel);
-  dialog.append(header, frame);
+  dialog.append(header, notice, frame);
   dialog.addEventListener('close', () => {
     delete frame.finishRefold; delete frame.tableReady;
     finish.onclick = choices.onchange = null;

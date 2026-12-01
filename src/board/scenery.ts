@@ -14,7 +14,7 @@ import type { SceneryKind } from './model';
 type Point = [number, number];
 export interface SceneryShape { minX: number; maxX: number; minY: number; maxY: number; pin: Point }
 
-export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', snowbank: 'Snow with bootprints', 'proof-line': 'Drying line', 'upper-proof': `Proof · ${APRON_WAVE_STARTS.bib.name}`, 'lower-proof': `Proof · ${APRON_WAVE_STARTS.lower.name}` };
+export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', snowbank: 'Snow with bootprints', puddle: 'Newspaper puddle', 'proof-line': 'Drying line', 'upper-proof': `Proof · ${APRON_WAVE_STARTS.bib.name}`, 'lower-proof': `Proof · ${APRON_WAVE_STARTS.lower.name}` };
 
 /**
  * A small ticket, torn down its right edge and pinned a little askew. Its outline
@@ -72,6 +72,7 @@ export const SCENERY_SHAPES: Record<SceneryKind, SceneryShape> = {
   ticket: ticketExtent(),
   twig: twigExtent(),
   snowbank: { minX: -1.7, maxX: 1.7, minY: -.35, maxY: .30, pin: [-1.53, -.025] },
+  puddle: { minX: -1.6, maxX: 1.6, minY: -.32, maxY: .32, pin: [-1.35, -.02] },
   'proof-line': { minX: -1.69, maxX: 1.69, minY: -.092, maxY: .034, pin: [-1.66, 0] },
   'upper-proof': { minX: -.32, maxX: .32, minY: -.32, maxY: .41, pin: [0, .368] },
   'lower-proof': { minX: -.32, maxX: .32, minY: -.32, maxY: .41, pin: [0, .368] },
@@ -125,6 +126,34 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
     for (const y of [-.31, -.1, .11]) add(rect(-.48, y, .48, y + .17), WOOD, y === -.31);
     layer++;
     for (const x of [-.39, .39]) add(rect(x - .05, -.31, x + .05, .28), DARK_WOOD, false);
+  } else if (kind === 'puddle') {
+    const outline: Point[] = [[-1.6,-.03],[-1.37,.16],[-.98,.13],[-.67,.28],[-.28,.22],[.12,.32],[.65,.17],[1.13,.24],[1.6,.05],[1.37,-.17],[.91,-.22],[.43,-.18],[.02,-.32],[-.46,-.22],[-.91,-.26],[-1.32,-.15]];
+    add(polygon(outline), '#c7d4d0', true, 'puddle');
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#c7d4d0'; ctx.fillRect(0, 0, 1024, 256);
+        // Fragments of three newspaper columns, visible through a pale blue wash.
+        ctx.fillStyle = '#899b98';
+        for (let column = 0; column < 4; column++) {
+          const left = 22 + column * 258;
+          ctx.fillRect(left, 20, 170, 8); ctx.fillRect(left, 33, 210, 5);
+          for (let row = 0; row < 22; row++) {
+            const end = row % 7 === 6 ? 112 : 216;
+            for (let word = 0; word < end; word += 27) ctx.fillRect(left + word, 49 + row * 9, 18 + (row + word) % 5, 2);
+          }
+        }
+        const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+        const sheet = group.children[0] as THREE.Mesh<THREE.ShapeGeometry, THREE.MeshStandardMaterial>;
+        const { position, uv } = sheet.geometry.attributes;
+        for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / 3.2 + .5, position.getY(i) / .64 + .5);
+        sheet.material.map = texture; sheet.material.color.set('#ffffff');
+      }
+    }
+    // Two scraps suggest reflected light on the surface.
+    add(polygon([[-.82,-.15],[-.30,-.13],[-.17,-.10],[-.69,-.11]]), '#e9eeea');
+    add(polygon([[.52,.12],[1.06,.10],[1.18,.14],[.65,.16]]), '#e9eeea');
   } else if (kind === 'snowbank') {
     const bank = new THREE.Shape();
     bank.moveTo(-1.7, -.15);

@@ -28,7 +28,7 @@ const key = 'paper-couture.pinboard.v1';
  const openScenes = () => page.locator('.board-scenes').evaluate(e=>e.open=true);
  try {
   // An empty board opens the scene in one click.
-  await page.goto(base+'/'); await settle(); await page.getByRole('button',{name:/^View board \(0\//}).click();
+  await page.goto(new URL('?studio=1', base).href); await settle(); await page.getByRole('button',{name:/^View board \(0\//}).click();
   assert.equal((await board()).items.length,0);
   // A fresh board offers the scene on the board itself, in view without opening anything.
   const welcome = page.locator('.board-welcome'); assert(await welcome.isVisible()); assert(await page.locator('.board-scenes').isHidden());

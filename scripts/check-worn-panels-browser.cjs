@@ -14,7 +14,7 @@ const evidence = process.env.CAPTURE_DIR;
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
       const page = await context.newPage();
       const button = name => page.getByRole('button', { name, exact: true });
-      await page.goto(base,{waitUntil:'domcontentloaded'});
+      await page.goto(new URL('?studio=1', base).href,{waitUntil:'domcontentloaded'});
       await page.getByRole('button', { name: /^View board/ }).click();
       await button(kind === 'shirt' ? 'Open Fish Market Saturday' : 'Open Before the Recital').click();
       await page.waitForFunction(() => paperCouture.pinboard.state.items.length > 0);

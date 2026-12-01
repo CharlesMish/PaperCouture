@@ -16,6 +16,7 @@ import { buildCampShirt } from './campShirt';
 import { buildSwingCoat } from './swingCoat';
 import { buildFitFlare } from './fitFlare';
 import { buildMitten } from './mitten';
+import { buildUmbrellaCanopy } from './umbrella';
 
 import { buildCoatDress, DEFAULT_COAT_DRESS } from './coatDress';
 import { buildGown, DEFAULT_GOWN } from './gown';
@@ -23,7 +24,7 @@ import { buildKimono, DEFAULT_KIMONO, kimonoAnchors } from './kimono';
 import { buildZori, DEFAULT_ZORI } from './zori';
 import { buildSensu, DEFAULT_SENSU } from './sensu';
 
-export type GarmentId = 'dress' | 'jacket' | 'skirt' | 'vest' | 'pleats' | 'apron' | 'clutch' | 'tunic' | 'tabard' | 'boat-top' | 'wrap-top' | 'hat' | 'capelet' | 'boot-left' | 'boot-right' | 'framed-brooch' | 'necktie' | 'camp-shirt' | 'fit-flare' | 'swing-coat' | 'coat-dress' | 'gown' | 'kimono' | 'zori' | 'sensu' | 'mitten-left' | 'mitten-right';
+export type GarmentId = 'dress' | 'jacket' | 'skirt' | 'vest' | 'pleats' | 'apron' | 'clutch' | 'tunic' | 'tabard' | 'boat-top' | 'wrap-top' | 'hat' | 'capelet' | 'boot-left' | 'boot-right' | 'framed-brooch' | 'necktie' | 'camp-shirt' | 'fit-flare' | 'swing-coat' | 'coat-dress' | 'gown' | 'kimono' | 'zori' | 'sensu' | 'mitten-left' | 'mitten-right' | 'umbrella';
 export type AttachmentPosition = 'neckline' | 'chest-left' | 'chest-right' | 'waist-left' | 'waist' | 'waist-right'
   // Positions the newer silhouettes add. Each names the accessories it accepts (`only`):
   // a collar, shoulder or clasp takes the pin; a hip takes the pin or the patch pocket.
@@ -59,6 +60,7 @@ export const GARMENTS: { id: GarmentId; name: string; experiment?: string }[] = 
   { id: 'framed-brooch', name: 'Framed brooch', experiment: 'Small intact square · printed centre and folded border, no opening or fastening' },
   { id: 'mitten-left', name: 'Left mitten', experiment: 'Small intact square · flat ornament with a low wrist-root thumb, no hand opening; pin each hand separately for a pair' },
   { id: 'mitten-right', name: 'Right mitten', experiment: 'Small intact square · flat ornament with a low wrist-root thumb, no hand opening; pin each hand separately for a pair' },
+  { id: 'umbrella', name: 'Paper umbrella', experiment: 'Two squares · radial pleats form the canopy; a smaller folded square forms the hooked handle. Open and closed are two folded arrangements.' },
 ];
 export function garmentExperiment(id: GarmentId) { return GARMENTS.find(g => g.id === id)?.experiment; }
 export function garmentDisplayAngle(id: GarmentId) { return id === 'clutch' ? -Math.PI / 4 : id === 'necktie' ? Math.PI / 4 : 0; }
@@ -68,6 +70,7 @@ export function garmentIdFrom(value: string | null): GarmentId {
 export function buildGarment(id: GarmentId, selection: SilhouetteId | GarmentOptions = DEFAULT_OPTIONS) {
   const options = typeof selection === 'string' ? { ...DEFAULT_OPTIONS, silhouette: selection } : selection;
   switch (id) {
+    case 'umbrella': return buildUmbrellaCanopy(options.umbrellaState);
     case 'mitten-left': return buildMitten('left');
     case 'mitten-right': return buildMitten('right');
     case 'coat-dress': return buildCoatDress({ ...DEFAULT_COAT_DRESS, coat: options.coatSide });

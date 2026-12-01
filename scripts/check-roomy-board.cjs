@@ -37,7 +37,7 @@ fs.mkdirSync(out, { recursive: true });
  try {
   // Existing record must load without writing or inventing a board format.
   const legacy=fs.readFileSync(path.join(__dirname,'../docs/companion-studies/fixtures/pr24-five-piece.json'),'utf8');
-  await page.goto(base);await settle();await page.evaluate(({key,legacy})=>localStorage.setItem(key,legacy),{key,legacy});await page.reload();await settle();await open();
+  await page.goto(new URL('?studio=1', base).href);await settle();await page.evaluate(({key,legacy})=>localStorage.setItem(key,legacy),{key,legacy});await page.reload();await settle();await open();
   assert.equal(await raw(),legacy);assert.deepEqual(await state(),JSON.parse(legacy));
   const oldPNG=await png('legacy-standard');
   await page.getByLabel('Board size',{exact:true}).selectOption('roomy');

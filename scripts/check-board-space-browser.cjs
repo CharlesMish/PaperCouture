@@ -37,7 +37,7 @@ fs.mkdirSync(out, { recursive: true });
         } else {
           const raw = fs.readFileSync(file, 'utf8');
           await context.addInitScript(({key,raw}) => { if (localStorage.getItem(key) === null) localStorage.setItem(key,raw); }, {key,raw});
-          await load(''); await open();
+          await load('studio=1'); await open();
           assert.deepEqual(await state(), JSON.parse(raw), 'Published v1 poses/papers/offsets/order must load unchanged');
           assert.equal(await page.evaluate(key => localStorage.getItem(key), key), raw, 'Opening must not rewrite a legacy save');
         }

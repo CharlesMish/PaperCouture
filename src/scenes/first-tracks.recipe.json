@@ -21,6 +21,15 @@
   },
   "pieces": [
     {
+      "name": "top",
+      "fold": "design=wrap-top",
+      "paper": "oat-linen",
+      "turn": 0,
+      "square": 18,
+      "on": "one",
+      "y": 0.37
+    },
+    {
       "name": "skirt",
       "fold": "design=pleats",
       "paper": "midnight-orchard",

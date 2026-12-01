@@ -1,5 +1,21 @@
 # Paper doll workshop
 
+## Choose a scene
+
+A fresh visit opens six photographed scenes with one invitation each. **Continue my board** resumes a saved arrangement. **Fold a piece** opens the folding table; explicit garment and refold links still go directly there. The whole chooser page scrolls on a phone. Choosing a different scene asks before replacing an arrangement and creates one Undo step.
+
+![Six scenes at the entrance](scene-entrance.jpg)
+
+## A Little Rain
+
+Open **A Little Rain**, then choose **Open umbrella**. The canopy unfolds above the doll while its handle keeps the same point in her raised hand. Pick her up by her head or her bare hand. Her shirt, skirt, boots and umbrella travel together, and the newspaper puddle stays on the board. **Close umbrella** gives her the narrow folded arrangement again.
+
+Select the umbrella and choose **Refold this paper umbrella** to try another paper or arrangement. A return keeps its grip, tilt and layer, and Undo restores the previous fold. At an edge, opening is declined with a message so the canopy stays on the board and the grip stays put. Refold reports the same limit without discarding your work on its table.
+
+![Folded and open umbrella in A Little Rain](a-little-rain.jpg)
+
+The [umbrella construction notes](../umbrella/NOTES.md) distinguish the two authored folded arrangements from a continuous opening mechanism. The canopy and handle are two intact squares, assembled without a demonstrated locking joint. The studio teaches the canopy and adds its prepared handle at completion. This remains a digital folding study awaiting a physical trial.
+
 ## Fit an outfit on the board
 
 In **Before the Recital**, choose **Try the coat on** at the top of the board controls. The loose coat moves onto the doll who is wearing the gown. Undo puts the coat back. To fit it by hand from the opening arrangement, slide the loose coat straight left until its pin lines up with the doll’s face. The gown shows between the open fronts. Drag the coat off and the whole folded sheet is visible again. Try the same at the camp collar in **Fish Market Saturday**.
@@ -38,7 +54,7 @@ Open **View board → At the Print Fair**. Dress the maker in the apron beside h
 
 ## First Tracks
 
-The doll is ready for a snowy walk in a houndstooth swing coat, a printed pleated skirt and two folded ankle boots. She has one red Asanoha mitten on. The matching mitten lies beside the bootprints. Slide it by its palm onto her bare hand, then pick her up by the head and walk her along the track. Undo the walk to bring her back, or undo again to put the mitten down.
+The doll is ready for a snowy walk in a houndstooth swing coat, a quiet Oat top, a printed pleated skirt and two folded ankle boots. The coat’s back now goes behind her neck and body, with its fronts over her top. Lift a front to take off the complete folded coat. Older saved winter boards gain the new fitted rendering; reopen the scene to receive the added top. She has one red Asanoha mitten on. The matching mitten lies beside the bootprints. Slide it by its palm onto her bare hand, then pick her up by the head and walk her along the track. Undo the walk to bring her back, or undo again to put the mitten down.
 
 ![First Tracks opens with one mitten beside the bootprints](first-tracks.jpg)
 
@@ -52,8 +68,18 @@ Choose **Bookmark doll** in the studio. The study opens in a separate tab. Try c
 
 ![Bookmark doll with indigo blossom sleeves and the fan in her left-side hand](bookmark.jpg)
 
+## Eri and the festival direction
+
+The [Eri reference](eri-reference.md) is the Anesama doll study Charlie remembered. It shows the back of the doll, with an exposed nape, hair controls and a wide patterned obi whose dimensions can be changed. A later festival scene can use a quiet robe, a patterned obi and its rear bow, with a parasol using this umbrella. No festival scene or new obi fold is included in this pass.
+
 ## For Fable’s review
 
 - Does placing the flower on the folding table give you the result you expected at the doll's hip? Does returning feel like handling the same piece?
 - At the print fair, can you predict where each proof’s band will land on the apron? Compare it with the finished garment when you put it back.
 - On the bookmark, can you see where the sleeves meet the body when you use different papers? Try handing the fan across using a finger. The folded body and sleeve sizes are digital studies awaiting a physical paper trial.
+
+## Scenes and umbrella verification
+
+The focused browser checks cover the scene chooser and delayed loads, the winter coat’s split layers, and the rain scene’s grip, carrying, refolding, Undo and saved arrangement. Scene loads that finish after someone leaves or starts editing cannot overwrite their newer work. The umbrella is held at a hand rather than classified as clothing when its canopy overlaps a body.
+
+The recipe builder measures the actual drawn pieces and rebuilds each scene through the app’s folding and pinning buttons. The rain recipe records its tilted umbrella and hand alignment. Checks run in Chromium; phone and tablet sizes are emulated. A real iPad/Pencil, Safari and physical folded paper remain untested.
