@@ -2,7 +2,7 @@
 
 ## Fit an outfit on the board
 
-In **Before the Recital**, lay the coat on the gown and bring its collar to the doll’s neck. The gown shows between the open fronts. Drag the coat off and the whole folded sheet is visible again. Try the same at the camp collar in **Fish Market Saturday**.
+In **Before the Recital**, choose **Try the coat on** at the top of the board controls. The loose coat moves onto the doll who is wearing the gown. Undo puts the coat back. To fit it by hand from the opening arrangement, slide the loose coat straight left until its pin lines up with the doll’s face. The gown shows between the open fronts. Drag the coat off and the whole folded sheet is visible again. Try the same at the camp collar in **Fish Market Saturday**.
 
 In **Finish & photograph → Adjust dolls**, set **Move** to **Doll only** to slide her under the outfit. Try **Size** at 129%. Choose **Doll and outfit** when you want to pick them up together.
 

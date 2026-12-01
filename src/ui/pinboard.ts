@@ -4,7 +4,7 @@ import { PAPERS } from '../papers';
 import { rotationCheckPaper } from '../papers/rotationCheck';
 import { BACKGROUNDS, Background, BoardAppearance, RefoldPattern, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind, visibleSurface } from '../board/model';
 import { SCENERY_NAMES, SCENERY_WORDS } from '../board/scenery';
-import { PAPER_FIGURE_DEFAULT_ARM } from '../board/decor';
+import { PAPER_FIGURE_DEFAULT_ARM, PAPER_FIGURE_NECK } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
 import { takenBy } from '../board/carry';
 import { Scene, SCENES } from '../scenes';
@@ -89,6 +89,7 @@ export class Pinboard {
   private sizeNote = document.createElement('p');
   private chosenSizes = new Map<string, number>();
   private fittedSquare = document.createElement('input');
+  private tryCoat = this.button('Try the coat on', () => this.fitCoat());
   private fitPaperForm = document.createElement('form');
   private savedSize = document.createElement('p');
   private refold: HTMLButtonElement;
@@ -406,7 +407,7 @@ export class Pinboard {
     this.sceneryPanel.addEventListener('toggle', () => { this.refresh(); this.render(); });
     finishBody.append(this.sceneryPanel);
     finish.append(summary, finishBody);
-    tools.append(sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, this.refold, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
+    tools.append(this.tryCoat, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, this.refold, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
     const photoBar = document.createElement('div'); photoBar.className = 'board-photo-bar';
     this.photoSave = this.button('Save photograph', () => { void this.exportPNG(); }); this.photoSave.classList.add('btn-primary');
     photoBar.append(this.button('Back to arranging', () => this.setPhotoMode(false)), this.photoSave);
@@ -802,6 +803,7 @@ export class Pinboard {
     this.canvas.classList.toggle('placing-pin', this.placingPin);
     this.syncDecor();
     const guideId = this.activeGuide(), info = this.decor.guideInfo(guideId);
+    this.tryCoat.hidden = !paperFigure || appearance?.guide !== 'one' || !this.decor.wornPanels.singleCoat();
     this.guideAdjust.hidden = !info;
     const ids: GuideId[] = appearance?.guide === 'one' ? ['one'] : ['left', 'right'];
     this.guideTarget.replaceChildren(...ids.map(id => new Option(paperFigure ? (id === 'one' ? 'Doll' : id === 'left' ? 'Doll 1' : 'Doll 2')
@@ -909,6 +911,26 @@ export class Pinboard {
       g.updateMatrixWorld(true);
     }
   }
+  private fitCoat() {
+    const pair = this.decor.wornPanels.singleCoat(), doll = this.decor.guideInfo('one');
+    const coat = this.state.items.find(item => item.id === pair?.garment.userData.boardId);
+    if (!this.paperFigure || !doll || !pair || !coat) return;
+    const neckY = doll.pose.y + PAPER_FIGURE_NECK.y * doll.baseScale * doll.pose.scale;
+    const fit = pair.uprightPosition(doll.pose.x, neckY);
+    this.focusPaper();
+    this.mutate(() => {
+      Object.assign(coat, fit, { tilt: 0 });
+      this.state.items = this.state.items.filter(item => item !== coat);
+      this.state.items.push(coat);
+      this.state.selected = coat.id;
+      this.position();
+      this.constrain(coat.id);
+    });
+    this.status.textContent = pair.back.visible
+      ? 'The coat is on. Pick it up by a lapel, or use Undo to put it back.'
+      : 'The board edge limits the fit. Move the doll toward the centre and try again.';
+  }
+
   private resizeSelectedSquare() {
     const item = this.selected(), size = item?.paperSize;
     const side = this.fittedSquare.valueAsNumber;

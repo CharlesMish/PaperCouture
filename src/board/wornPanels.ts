@@ -36,7 +36,7 @@ class PanelPair {
   private readonly collar: THREE.Vector3;
   private worn = false;
 
-  constructor(readonly garment: THREE.Group, readonly sheet: THREE.Mesh, private readonly cut: Cut) {
+  constructor(readonly garment: THREE.Group, readonly sheet: THREE.Mesh, readonly cut: Cut) {
     this.flat = sheet.geometry;
     this.meshes = garment.children.filter((part): part is THREE.Mesh => part instanceof THREE.Mesh && part.geometry === this.flat);
     const uv = this.flat.getAttribute('uv'), front: number[] = [], back: number[] = [];
@@ -56,6 +56,11 @@ class PanelPair {
     }
     this.back.userData.boardId = garment.userData.boardId;
     this.back.name = 'Worn garment backing'; this.back.visible = false;
+  }
+
+  uprightPosition(neckX: number, neckY: number) {
+    const offset = this.garment.worldToLocal(this.sheet.localToWorld(this.collar.clone()));
+    return { x: neckX - offset.x, y: neckY - offset.y };
   }
 
   place(necks: readonly Neck[], index: number): boolean {
@@ -109,6 +114,11 @@ export class WornPanels {
       }
       if (pair?.place(necks, index)) anchors.delete(item.id);
     });
+  }
+
+  singleCoat() {
+    const coats = [...this.pairs.values()].filter(pair => pair.cut === 'coat');
+    return coats.length === 1 ? coats[0] : undefined;
   }
 
   /** Paper visible through a gap in the card still belongs to the coat. */

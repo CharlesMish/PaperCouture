@@ -40,6 +40,11 @@ const evidence = process.env.CAPTURE_DIR;
       if (kind === 'coat') {
         assert(!d.worn, 'The loose coat has its complete backing');
         const full = d.count;
+        const original = await page.evaluate(() => JSON.stringify(paperCouture.pinboard.state));
+        await button('Try the coat on').click();
+        assert((await details()).worn, 'One click fits the loose coat with no selection or drag');
+        await button('Undo').click();
+        assert.equal(await page.evaluate(() => JSON.stringify(paperCouture.pinboard.state)), original);
         await drag(d.x-.34, d.y-.25, d.doll.x-d.x, 0);
         d = await details(); assert(d.worn); assert(d.count < full);
         const layers = await page.evaluate(() => {
