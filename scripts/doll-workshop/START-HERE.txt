@@ -9,6 +9,18 @@ at http://127.0.0.1:8734/ so your browser can use your saved board.
 When a previous launcher is still running, close its terminal window or
 press Ctrl+C in it. Then press Enter in the new launcher to start it.
 
+Play on your iPad over Wi-Fi
+Close any earlier Play.py, then start this copy with Wi-Fi enabled:
+Windows: py Play.py --wifi
+macOS or Linux: python3 Play.py --wifi
+Keep the iPad and computer on the same Wi-Fi. Open the computer's address
+printed by the launcher in Safari. If no address is printed, find its IPv4
+address in network settings and use http://<computer-IP>:8734/.
+Allow Python on your private network if the firewall asks. Other devices on
+that network can access the workshop while this launcher is running.
+Ctrl+C stops it. Without --wifi, only this computer can access the workshop.
+The iPad and computer each keep their own saved board.
+
 Choose a scene
 The workshop opens with six photographed scenes. Choose one to begin.
 Continue my board returns to your saved arrangement. Fold a piece opens
@@ -24,6 +36,9 @@ and use Refold this paper umbrella to choose another canopy paper.
 Move away from the edge if the canopy needs more room to open.
 The umbrella has two folded arrangements and a separately folded handle.
 It switches between them; it does not animate a physical opening mechanism.
+This is still an umbrella study: the open canopy needs more shaping and the
+thick handle bends need a paper trial. Find it in this scene and Refold;
+it is not currently offered among the general designs.
 
 Before the Recital
 Open Before the Recital. Choose "Try the coat on".
