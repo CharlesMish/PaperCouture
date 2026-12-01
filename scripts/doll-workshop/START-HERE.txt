@@ -1,0 +1,43 @@
+Paper Couture — paper doll workshop
+
+Extract the whole ZIP and run Play.py with Python 3.
+Windows: py Play.py
+macOS or Linux: python3 Play.py
+
+Keep the launcher open while playing. The printed URL opens this build
+at http://127.0.0.1:8734/ so your browser can use your saved board.
+When a previous launcher is still running, close its terminal window or
+press Ctrl+C in it. Then press Enter in the new launcher to start it.
+
+Before the Recital
+Open View board, then Before the Recital. Choose "Try the coat on".
+The gown shows through the open fronts. Grab a lapel to lift the coat.
+Select the coat, then choose "Refold this coat-dress". Pick a paper
+swatch, or change Coat colour under "Change a fold…". Choose "Fold and
+return" to wear your version in the same place. Undo restores the
+previous coat.
+
+Fitting
+Open Finish & photograph → Adjust dolls and set Move to Doll only.
+Try Size at 129% and slide the doll under the outfit. To resize a
+garment, select it, use −1 cm or +1 cm beside Paper square (cm), then
+choose Apply paper size. You can also type an exact size.
+
+First Tracks
+Open First Tracks and slide the loose mitten from the snow onto the
+doll's bare hand. Pick her up by her head to walk in both boots and
+mittens. The snow stays on the board.
+
+At the Print Fair
+Dress the maker, select her apron and choose Refold this apron. Under
+Position print, use Waves on the bib or Waves above the hem. Fold it and
+put it back, then slide the matching proof along the drying line.
+
+The First Plum Blossom
+Put the capelet on her, select the skirt and choose Refold this skirt.
+Position print → As drawn removes the hip blossom. Fold it, put it back,
+and try Undo.
+
+Bookmark doll
+Open Bookmark doll in the studio. Change the sleeve paper and try passing
+the fan from hand to hand. The three placement buttons also work by keyboard.

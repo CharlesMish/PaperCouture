@@ -14,7 +14,7 @@ import type { SceneryKind } from './model';
 type Point = [number, number];
 export interface SceneryShape { minX: number; maxX: number; minY: number; maxY: number; pin: Point }
 
-export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', 'proof-line': 'Drying line', 'upper-proof': `Proof · ${APRON_WAVE_STARTS.bib.name}`, 'lower-proof': `Proof · ${APRON_WAVE_STARTS.lower.name}` };
+export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', snowbank: 'Snow with bootprints', 'proof-line': 'Drying line', 'upper-proof': `Proof · ${APRON_WAVE_STARTS.bib.name}`, 'lower-proof': `Proof · ${APRON_WAVE_STARTS.lower.name}` };
 
 /**
  * A small ticket, torn down its right edge and pinned a little askew. Its outline
@@ -71,6 +71,7 @@ export const SCENERY_SHAPES: Record<SceneryKind, SceneryShape> = {
   fish: { minX: -.27, maxX: .27, minY: -.11, maxY: .11, pin: [-.02, 0] },
   ticket: ticketExtent(),
   twig: twigExtent(),
+  snowbank: { minX: -1.7, maxX: 1.7, minY: -.35, maxY: .30, pin: [-1.53, -.025] },
   'proof-line': { minX: -1.69, maxX: 1.69, minY: -.092, maxY: .034, pin: [-1.66, 0] },
   'upper-proof': { minX: -.32, maxX: .32, minY: -.32, maxY: .41, pin: [0, .368] },
   'lower-proof': { minX: -.32, maxX: .32, minY: -.32, maxY: .41, pin: [0, .368] },
@@ -124,6 +125,23 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
     for (const y of [-.31, -.1, .11]) add(rect(-.48, y, .48, y + .17), WOOD, y === -.31);
     layer++;
     for (const x of [-.39, .39]) add(rect(x - .05, -.31, x + .05, .28), DARK_WOOD, false);
+  } else if (kind === 'snowbank') {
+    const bank = new THREE.Shape();
+    bank.moveTo(-1.7, -.15);
+    bank.quadraticCurveTo(-1.37, .22, -.91, .18);
+    bank.quadraticCurveTo(-.35, .12, .18, .27);
+    bank.quadraticCurveTo(.88, .38, 1.70, .04);
+    bank.lineTo(1.56, -.20); bank.lineTo(.94, -.24); bank.lineTo(.36, -.35);
+    bank.lineTo(-.51, -.30); bank.lineTo(-1.21, -.35); bank.closePath();
+    add(bank, '#edf1ed');
+    // Each impression has a separate sole and heel cut from blue-grey paper.
+    layer++;
+    for (const [x,y,angle] of [[.22,-.10,-.18],[.60,.10,.03],[.98,-.10,-.27],[1.32,.08,-.07]]) {
+      const sole = new THREE.Shape();
+      sole.absellipse(x, y, .10, .048, 0, 2*Math.PI, false, angle);
+      add(sole, '#acbcc2', false);
+      add(polygon([[x-.16, y-.033],[x-.12,y-.038],[x-.12,y+.03],[x-.16,y+.027]]), '#a2b4bf', false);
+    }
   } else if (kind === 'stall') {
     // Two poles, a counter at waist height and a striped awning. Open underneath, so the board still shows between the friends.
     for (const x of [-1.32, 1.32]) add(rect(x - .035, -2.15, x + .035, 1.3), DARK_WOOD, x < 0, 'post');

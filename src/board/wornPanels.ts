@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { DEFAULT_COAT_DRESS } from '../fold/coatDress';
+import { WRAP_TOP_FOLDS } from '../fold/outfitCollection';
+import { CAPELET_FOLDS } from '../fold/companionFolds';
 import type { BoardItem } from './model';
 
-interface Neck { x: number; y: number; scale: number; shirtDepth: number }
-type Cut = 'shirt' | 'coat';
+interface Neck { x: number; y: number; scale: number; wrapDepth: number; shirtDepth: number }
+type Cut = 'shirt' | 'coat' | 'wrap' | 'capelet';
 
 function cutOf(title: string): Cut | undefined {
   const design = title.split(' · ', 1)[0];
+  if (design === 'Cross-wrap top') return 'wrap';
+  if (design === 'Open-front capelet') return 'capelet';
   if (design === 'Camp-collar shirt') return 'shirt';
   if (design === 'Coat-dress' || design === 'Coat-dress, printed') return 'coat';
 }
@@ -17,6 +21,13 @@ function cutOf(title: string): Cut | undefined {
  * The shirt's raised lower body and both sets of collar points stay in front. */
 function isBacking(cut: Cut, x: number, y: number) {
   if (cut === 'shirt') return Math.abs(x) < .5 && y > -.21;
+  if (cut === 'wrap' || cut === 'capelet') {
+    // The original middle panel runs between two sloping gate folds.
+    // The folded-up hem also belongs behind the doll and her underlayers.
+    const fold = cut === 'wrap' ? WRAP_TOP_FOLDS : CAPELET_FOLDS;
+    const panelX = THREE.MathUtils.lerp(fold.panelAtBottom, fold.panelAtTop, (y + 1) / 2);
+    return Math.abs(x) < panelX || y < fold.hem;
+  }
   const { hinge, shoulder, flare } = DEFAULT_COAT_DRESS;
   return Math.abs(x) < hinge + Math.max(0, shoulder - y) * Math.tan(THREE.MathUtils.degToRad(flare));
 }
@@ -79,10 +90,11 @@ class PanelPair {
       this.worn = worn; this.back.visible = worn;
     }
     if (neck) {
-      // The shirt's uninterrupted placket lies over the chest, with only the cut
-      // neck strip tucked ahead of it. The coat's back lies behind the *whole*
-      // doll, including the gown. Keep the depth order within each panel.
-      const z = this.cut === 'shirt' ? neck.shirtDepth : -.14 + .00032 * index;
+      // An inner top keeps its lining over the torso and tucks beneath the
+      // corresponding neck or chest tab. An outer layer wraps behind both.
+      let z = -.14 + .00032 * index;
+      if (this.cut === 'shirt') z = neck.shirtDepth;
+      if (this.cut === 'wrap') z = neck.wrapDepth;
       this.back.position.set(this.garment.position.x, this.garment.position.y, z);
       this.back.rotation.copy(this.garment.rotation); this.back.scale.z = .001;
       this.back.updateMatrixWorld(true);
@@ -116,9 +128,9 @@ export class WornPanels {
     });
   }
 
-  singleCoat() {
-    const coats = [...this.pairs.values()].filter(pair => pair.cut === 'coat');
-    return coats.length === 1 ? coats[0] : undefined;
+  outerLayer(selected: string | null) {
+    const layers = [...this.pairs.values()].filter(pair => pair.cut === 'coat' || pair.cut === 'capelet');
+    return layers.length === 1 ? layers[0] : layers.find(pair => pair.garment.userData.boardId === selected);
   }
 
   /** Paper visible through a gap in the card still belongs to the coat. */

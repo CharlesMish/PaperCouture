@@ -1,9 +1,12 @@
 import './refoldTable.css';
 import type { BoardItem, FrozenPiece, RefoldPattern } from '../board/model';
+import { garmentDecisions, type DecisionId } from '../fold/garmentOptions';
+import { GARMENTS, type GarmentId } from '../fold/garments';
 import { positionToParams } from '../papers/printPosition';
 
 interface RefoldFrame extends HTMLIFrameElement {
-  finishRefold?(title: string, snapshot: FrozenPiece): void;
+  finishRefold?(title: string, snapshot: FrozenPiece, pattern: RefoldPattern): void;
+  tableReady?(jump: (id: DecisionId) => void, finish: () => void): void;
 }
 
 /** The table in this frame can finish one replacement without navigating the board
@@ -13,7 +16,12 @@ export function activeRefoldFrame(): RefoldFrame | undefined {
   return frame?.finishRefold ? frame : undefined;
 }
 
-export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: (title: string, snapshot: FrozenPiece) => void) {
+export function refoldName(design: GarmentId) {
+  if (design === 'apron' || design === 'skirt') return design;
+  return GARMENTS.find(g => g.id === design)!.name.toLowerCase();
+}
+
+export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: (title: string, snapshot: FrozenPiece, pattern: RefoldPattern) => void) {
   const paper = item.snapshot.materials.find(m => m.paper?.side === 'front')?.paper;
   if (!paper || !item.paperSize) return;
   const url = new URL(location.pathname, location.origin);
@@ -29,7 +37,7 @@ export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: 
   const header = document.createElement('header');
   const title = document.createElement('strong');
   title.id = 'refold-title';
-  title.textContent = `Refold this ${pattern.design}`;
+  title.textContent = `Refold this ${refoldName(pattern.design)}`;
   dialog.setAttribute('aria-labelledby', title.id);
   const cancel = document.createElement('button');
   cancel.type = 'button';
@@ -38,16 +46,36 @@ export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: 
   cancel.onclick = () => dialog.close();
   const frame: RefoldFrame = document.createElement('iframe');
   frame.title = title.textContent;
-  frame.finishRefold = (name, snapshot) => {
+  frame.finishRefold = (name, snapshot, updated) => {
     if (!dialog.open) return;
-    apply(name, structuredClone(snapshot));
+    apply(name, structuredClone(snapshot), structuredClone(updated));
     dialog.close();
   };
+  const finish = document.createElement('button');
+  finish.type = 'button'; finish.className = 'btn btn-primary'; finish.textContent = 'Fold and return'; finish.disabled = true;
+  const choices = document.createElement('select');
+  choices.setAttribute('aria-label', 'Jump to a fold choice');
+  choices.add(new Option('Change a fold…', ''));
+  const decisions = garmentDecisions(pattern.design);
+  for (const decision of decisions) choices.add(new Option(decision.label, decision.id));
+  choices.disabled = true;
+  frame.tableReady = (jump, complete) => {
+    finish.disabled = choices.disabled = false;
+    finish.onclick = complete;
+    choices.onchange = () => {
+      const decision = decisions.find(d => d.id === choices.value);
+      if (decision) jump(decision.id);
+      choices.value = '';
+    };
+  };
   frame.src = url.href;
-  header.append(title, cancel);
+  header.append(title);
+  if (decisions.length) header.append(choices);
+  header.append(finish, cancel);
   dialog.append(header, frame);
   dialog.addEventListener('close', () => {
-    delete frame.finishRefold;
+    delete frame.finishRefold; delete frame.tableReady;
+    finish.onclick = choices.onchange = null;
     dialog.remove();
   }, { once: true });
   document.body.append(dialog);

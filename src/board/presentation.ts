@@ -182,7 +182,8 @@ export class BoardDecor {
     const necks = paper && this.guide?.visible ? [...this.guides.values()].map(slot => {
       const scale = slot.baseScale * slot.pose.scale;
       return { x: slot.pose.x, y: slot.pose.y + PAPER_FIGURE_NECK.y * scale, scale,
-        shirtDepth: this.guide!.position.z + (PAPER_FIGURE_NECK.bodyDepth + PAPER_FIGURE_NECK.neckDepth) / 2 * scale };
+        wrapDepth: this.guide!.position.z + (PAPER_FIGURE_NECK.bodyDepth + PAPER_FIGURE_NECK.chestDepth) / 2 * scale,
+        shirtDepth: this.guide!.position.z + (PAPER_FIGURE_NECK.chestDepth + PAPER_FIGURE_NECK.neckDepth) / 2 * scale };
     }) : [];
     this.wornPanels.sync(state.items, groups, necks, this.anchors);
     // A paper figure is pinned to the board too: one pin at the crown of her head,

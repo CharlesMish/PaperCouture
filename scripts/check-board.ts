@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { BOARD_KEY, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, MAX_PIECES, parseBoard } from '../src/board/model';
+import { GARMENTS } from '../src/fold/garments';
+import { DEFAULT_OPTIONS, garmentDecisions, optionsFromParams, refoldPattern, selectOption } from '../src/fold/garmentOptions';
+import { BOARD_KEY, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, MAX_PIECES, parseBoard, patternField } from '../src/board/model';
 
 const paperIds = ['stripe-disc'];
 const sample: BoardState = { ...emptyBoard(), selected: 'a', items: [{ id: 'a', title: 'A pinned piece', x: 0, y: 0, tilt: 0, snapshot: {
@@ -9,6 +11,21 @@ const sample: BoardState = { ...emptyBoard(), selected: 'a', items: [{ id: 'a', 
   parts: [{ geometry: 0, material: 0, kind: 'mesh', matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }],
 } }] };
 assert.deepEqual(parseBoard(JSON.stringify(sample), paperIds), sample);
+// Every refold choice round-trips through the same URL used by the table.
+for (const {id} of GARMENTS) {
+  const choices = [DEFAULT_OPTIONS, ...garmentDecisions(id).flatMap(d => d.choices.map(c => selectOption(DEFAULT_OPTIONS,d,c.id)))];
+  for (const options of choices) {
+    const pattern = refoldPattern(id, options);
+    const board = copyBoard(sample), item = board.items[0];
+    item.paperSize = {sideCm:18}; item[patternField(pattern)] = pattern;
+    assert.deepEqual(parseBoard(JSON.stringify(board),paperIds),board);
+    const loaded = optionsFromParams(new URLSearchParams(pattern));
+    assert.deepEqual(refoldPattern(id,loaded),pattern);
+  }
+}
+for (const foldRecipe of [{design:'missing'}, {design:'coat-dress'}, {design:'coat-dress',coat:'wrong'}, {design:'camp-shirt',coat:'reverse'}]) {
+  assert.throws(() => parseBoard(JSON.stringify({...sample,items:[{...sample.items[0],paperSize:{sideCm:18},foldRecipe}]}),paperIds),/Invalid refold pattern/);
+}
 const full: BoardState = { ...sample, items: Array.from({ length: MAX_PIECES }, (_, n) => ({ ...sample.items[0], id: `piece-${n}` })), selected: 'piece-0' };
 assert.equal(MAX_PIECES, 12);
 assert.deepEqual(parseBoard(JSON.stringify(full), paperIds), full);

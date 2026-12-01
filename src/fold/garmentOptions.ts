@@ -137,6 +137,21 @@ export function sharedFoldPrefix(a: Construction, b: Construction): number {
   return i;
 }
 const keys: Record<DecisionId, string> = { broochShape: 'broochShape', silhouette: 'shape', sleeves: 'sleeves', jacketLength: 'jacketLength', wrap: 'wrap', band: 'band', vestLength: 'vestLength', pleatDepth: 'pleats', cuffs: 'cuffs', skirtLength: 'skirtLength', coatSide: 'coat', gownSide: 'gown', kimonoSide: 'kimono', zoriSide: 'zori', sensuSide: 'sensu' };
+/** Board captures keep only decisions used by this construction. The keys also
+ * form the workshop URL, so returning to a piece follows the same loading path. */
+export interface RefoldPattern { design: GarmentId; [parameter: string]: string }
+export function refoldPattern(design: GarmentId, options: GarmentOptions): RefoldPattern {
+  const pattern: RefoldPattern = { design };
+  for (const { id } of garmentDecisions(design)) pattern[keys[id]] = options[id];
+  return pattern;
+}
+
+export function validFoldChoices(design: GarmentId, pattern: Record<string, unknown>) {
+  const decisions = garmentDecisions(design);
+  return Object.keys(pattern).length === 1 + decisions.length &&
+    decisions.every(({ id, choices }) => choices.some(choice => choice.id === pattern[keys[id]]));
+}
+
 export function optionsToParams(options: GarmentOptions, params: URLSearchParams): void {
   for (const id of Object.keys(keys) as DecisionId[]) {
     if (options[id] === DEFAULT_OPTIONS[id]) params.delete(keys[id]);

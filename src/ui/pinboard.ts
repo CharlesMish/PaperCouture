@@ -1,8 +1,8 @@
-import { openRefoldTable } from './refoldTable';
+import { openRefoldTable, refoldName } from './refoldTable';
 import * as THREE from 'three';
 import { PAPERS } from '../papers';
 import { rotationCheckPaper } from '../papers/rotationCheck';
-import { BACKGROUNDS, Background, BoardAppearance, RefoldPattern, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind, visibleSurface } from '../board/model';
+import { BACKGROUNDS, Background, BoardAppearance, RefoldPattern, patternField, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind, visibleSurface } from '../board/model';
 import { SCENERY_NAMES, SCENERY_WORDS } from '../board/scenery';
 import { PAPER_FIGURE_DEFAULT_ARM, PAPER_FIGURE_NECK } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
@@ -89,7 +89,7 @@ export class Pinboard {
   private sizeNote = document.createElement('p');
   private chosenSizes = new Map<string, number>();
   private fittedSquare = document.createElement('input');
-  private tryCoat = this.button('Try the coat on', () => this.fitCoat());
+  private tryLayer = this.button('Try the coat on', () => this.fitOuterLayer());
   private fitPaperForm = document.createElement('form');
   private savedSize = document.createElement('p');
   private refold: HTMLButtonElement;
@@ -165,8 +165,22 @@ export class Pinboard {
     this.savedSize.className = 'editor-readout';
     this.fittedSquare.type = 'number'; this.fittedSquare.min = '1'; this.fittedSquare.max = '30'; this.fittedSquare.step = '0.01';
     const fitLabel = this.label('Paper square (cm)', this.fittedSquare, 'Selected piece paper square in centimetres');
+    const nudgeSize = (delta: number) => {
+      const current = Number.isFinite(this.fittedSquare.valueAsNumber)
+        ? this.fittedSquare.valueAsNumber : this.selected()?.paperSize?.sideCm;
+      if (current === undefined) return;
+      const cm = Math.max(1, Math.min(30, current + delta));
+      this.fittedSquare.value = String(Math.round(cm * 100) / 100);
+    };
+    this.fittedSquare.onkeydown = event => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault(); nudgeSize(event.key === 'ArrowUp' ? 1 : -1);
+    };
+    const less = this.button('−1 cm', () => nudgeSize(-1));
+    const more = this.button('+1 cm', () => nudgeSize(1));
+    less.type = more.type = 'button';
     const applySquare = document.createElement('button'); applySquare.className = 'btn btn-quiet'; applySquare.textContent = 'Apply paper size';
-    this.fitPaperForm.className = 'board-fit-square'; this.fitPaperForm.append(fitLabel, applySquare);
+    this.fitPaperForm.className = 'board-fit-square'; this.fitPaperForm.append(fitLabel, less, more, applySquare);
     this.fitPaperForm.onsubmit = event => { event.preventDefault(); this.resizeSelectedSquare(); };
     this.add = this.button('Pin current piece', () => this.pin()); this.add.classList.add('btn-primary');
     // Scenes: a prepared board to open and change. An empty board opens one at once;
@@ -194,9 +208,10 @@ export class Pinboard {
     this.pieces.onchange = () => { this.focusPaper(); this.placingPin = false; this.finishDrag(false); this.state.selected = this.pieces.value; this.refresh(); this.render(); };
     this.refold = this.button('Refold', () => {
       const item = this.selected();
-      if (!item?.refold) return;
-      openRefoldTable(item, item.refold, (title, snapshot) => {
-        this.mutate(() => { item.title = title; item.snapshot = snapshot; });
+      const pattern = item?.refold ?? item?.foldRecipe;
+      if (!item || !pattern) return;
+      openRefoldTable(item, pattern, (title, snapshot, updated) => {
+        this.mutate(() => { item.title = title; item.snapshot = snapshot; item[patternField(updated)] = updated; });
         this.status.textContent = 'Refolded piece returned to its place. Undo restores the previous fold.';
       });
     });
@@ -407,7 +422,7 @@ export class Pinboard {
     this.sceneryPanel.addEventListener('toggle', () => { this.refresh(); this.render(); });
     finishBody.append(this.sceneryPanel);
     finish.append(summary, finishBody);
-    tools.append(this.tryCoat, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, this.refold, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
+    tools.append(this.tryLayer, this.refold, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
     const photoBar = document.createElement('div'); photoBar.className = 'board-photo-bar';
     this.photoSave = this.button('Save photograph', () => { void this.exportPNG(); }); this.photoSave.classList.add('btn-primary');
     photoBar.append(this.button('Back to arranging', () => this.setPhotoMode(false)), this.photoSave);
@@ -715,33 +730,33 @@ export class Pinboard {
       const paperSize = startingPaperSize(sizing, side);
       this.mutate(() => {
         const id = newBoardId(), offset = this.state.items.length * .16;
-        this.state.items.push({ id, title: source.title, snapshot, paperSize, ...(source.refold ? { refold: source.refold } : {}), x: offset, y: -offset, tilt: 0 }); this.state.selected = id;
+        this.state.items.push({ id, title: source.title, snapshot, paperSize, ...(source.refold ? { [patternField(source.refold)]: source.refold } : {}), x: offset, y: -offset, tilt: 0 }); this.state.selected = id;
       });
       this.constrain(this.state.selected!); this.persist(); this.refresh(); this.render();
       this.status.textContent = 'Piece pinned. Return to folding to make another; this capture will stay as it is.';
     } catch { this.status.textContent = 'This piece could not be pinned. Your existing board is unchanged.'; }
   }
-  /** Older copies of Plum Blossom got random item IDs. Recover the pattern only
-   * when the complete frozen capture and size match the authored skirt. */
-  private async recoverPlumPattern() {
-    const candidates = this.state.items.filter(item => !item.refold && item.title === 'Wrap skirt · Plum scatter'
-      && item.paperSize?.sideCm === 20 && !item.paperSize.companionCm?.length);
+  /** Old scene pieces have random ids. Match the authored fold by geometry,
+   * which is unchanged by a board move, a new paper size or a different pin. */
+  private async recoverScenePatterns() {
+    const candidates = this.state.items.filter(item => !item.refold && !item.foldRecipe && item.paperSize && !item.paperSize.companionCm?.length);
     if (!candidates.length) return;
     try {
-      const file = await import('../scenes/the-first-plum-blossom.board.json?raw');
-      const original = this.store.parse(file.default).items.find(i => i.id === 'the-first-plum-blossom:skirt');
-      if (!original?.refold) return;
-      const frozen = JSON.stringify(original.snapshot);
+      const originals = (await Promise.all(SCENES.map(scene => scene.board().then(raw => this.store.parse(raw).items)))).flat();
       for (const item of candidates) {
-        if (JSON.stringify(item.snapshot) === frozen) item.refold = original.refold;
+        const geometry = JSON.stringify(item.snapshot.geometries);
+        const original = originals.find(other => (other.refold || other.foldRecipe) && other.title === item.title
+          && other.snapshot.parts.length === item.snapshot.parts.length && JSON.stringify(other.snapshot.geometries) === geometry);
+        const recipe = original?.refold ?? original?.foldRecipe;
+        if (recipe) item[patternField(recipe)] = recipe;
       }
       if (this.dialog.open) this.refresh();
-    } catch { /* Offline or an earlier build: frozen pieces remain usable. */ }
+    } catch { /* Frozen pieces remain usable if the authored scene cannot be loaded. */ }
   }
   open(): void {
     if (this.dialog.open) return;
     this.init(); this.reconcile(); this.setBackground();
-    void this.recoverPlumPattern();
+    void this.recoverScenePatterns();
     this.source.replaceChildren();
     this.handlers.sources().forEach((s, i) => this.source.add(new Option(s.title, String(i))));
     if (!this.source.length) this.source.add(new Option('Finish a piece to pin it', ''));
@@ -778,8 +793,9 @@ export class Pinboard {
     if (!this.state.items.length) this.pieces.add(new Option('No pinned pieces yet', ''));
     this.pieces.value = this.state.selected ?? '';
     const saved = this.selected();
-    this.refold.hidden = !saved?.refold;
-    if (saved?.refold) this.refold.textContent = `Refold this ${saved.refold.design}`;
+    const pattern = saved?.refold ?? saved?.foldRecipe;
+    this.refold.hidden = !pattern;
+    if (pattern) this.refold.textContent = `Refold this ${refoldName(pattern.design)}`;
     this.savedSize.textContent = saved ? saved.paperSize ? `Pinned with ${describePaperSize(saved.paperSize)}.` : 'Earlier capture: kept at its saved size; starting square was not recorded.' : '';
     this.fitPaperForm.hidden = !saved?.paperSize || !!saved.paperSize.companionCm?.length;
     if (saved?.paperSize) this.fittedSquare.value = String(saved.paperSize.sideCm);
@@ -803,7 +819,9 @@ export class Pinboard {
     this.canvas.classList.toggle('placing-pin', this.placingPin);
     this.syncDecor();
     const guideId = this.activeGuide(), info = this.decor.guideInfo(guideId);
-    this.tryCoat.hidden = !paperFigure || appearance?.guide !== 'one' || !this.decor.wornPanels.singleCoat();
+    const outer = this.decor.wornPanels.outerLayer(this.state.selected);
+    this.tryLayer.hidden = !paperFigure || appearance?.guide !== 'one' || !outer;
+    if (outer) this.tryLayer.textContent = `Try the ${outer.cut} on`;
     this.guideAdjust.hidden = !info;
     const ids: GuideId[] = appearance?.guide === 'one' ? ['one'] : ['left', 'right'];
     this.guideTarget.replaceChildren(...ids.map(id => new Option(paperFigure ? (id === 'one' ? 'Doll' : id === 'left' ? 'Doll 1' : 'Doll 2')
@@ -911,23 +929,23 @@ export class Pinboard {
       g.updateMatrixWorld(true);
     }
   }
-  private fitCoat() {
-    const pair = this.decor.wornPanels.singleCoat(), doll = this.decor.guideInfo('one');
-    const coat = this.state.items.find(item => item.id === pair?.garment.userData.boardId);
-    if (!this.paperFigure || !doll || !pair || !coat) return;
+  private fitOuterLayer() {
+    const pair = this.decor.wornPanels.outerLayer(this.state.selected), doll = this.decor.guideInfo('one');
+    const garment = this.state.items.find(item => item.id === pair?.garment.userData.boardId);
+    if (!this.paperFigure || !doll || !pair || !garment) return;
     const neckY = doll.pose.y + PAPER_FIGURE_NECK.y * doll.baseScale * doll.pose.scale;
     const fit = pair.uprightPosition(doll.pose.x, neckY);
     this.focusPaper();
     this.mutate(() => {
-      Object.assign(coat, fit, { tilt: 0 });
-      this.state.items = this.state.items.filter(item => item !== coat);
-      this.state.items.push(coat);
-      this.state.selected = coat.id;
+      Object.assign(garment, fit, { tilt: 0 });
+      this.state.items = this.state.items.filter(item => item !== garment);
+      this.state.items.push(garment);
+      this.state.selected = garment.id;
       this.position();
-      this.constrain(coat.id);
+      this.constrain(garment.id);
     });
     this.status.textContent = pair.back.visible
-      ? 'The coat is on. Pick it up by a lapel, or use Undo to put it back.'
+      ? `The ${pair.cut} is on. Pick it up by a front panel, or use Undo to put it back.`
       : 'The board edge limits the fit. Move the doll toward the centre and try again.';
   }
 

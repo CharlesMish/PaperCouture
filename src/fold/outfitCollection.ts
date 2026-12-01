@@ -24,17 +24,19 @@ export function buildBoatNeckTop(): Construction {
   ] };
 }
 
+export const WRAP_TOP_FOLDS = { panelAtTop: 0.6, panelAtBottom: 0.36, hem: -0.25 } as const;
+
 /** Two sequential diagonal panels leave a V of the backing visible. This is
  * a flat crossed-front silhouette, not a sewn blouse or a locking closure. */
 export function buildCrossWrapTop(): Construction {
   return { name: 'Cross-wrap top', meta: meta(1), ops: [
     turn('wrap-reverse', 'Turn over for the front panels', 'The reverse faces you. The next folds bring the print back as overlapping panels.'),
-    fold('wrap-panel-left', 'Cross the first front panel', 'Bring the side over on the sloping crease. The diagonal edge leaves a V of the backing visible.', [-.60, 1], [-.36, -1], [-1, 0]),
-    fold('wrap-panel-right', 'Cross the second front panel', 'Lay this panel over the first. The lower panels overlap; they are not a cut or a slit.', [.60, 1], [.36, -1], [1, 0]),
+    fold('wrap-panel-left', 'Cross the first front panel', 'Bring the side over on the sloping crease. The diagonal edge leaves a V of the backing visible.', [-WRAP_TOP_FOLDS.panelAtTop, 1], [-WRAP_TOP_FOLDS.panelAtBottom, -1], [-1, 0]),
+    fold('wrap-panel-right', 'Cross the second front panel', 'Lay this panel over the first. The lower panels overlap; they are not a cut or a slit.', [WRAP_TOP_FOLDS.panelAtTop, 1], [WRAP_TOP_FOLDS.panelAtBottom, -1], [1, 0]),
     turn('wrap-back', 'Turn over to shorten the top', 'Keep the crossed panels underneath while you fold the hem.'),
     fold('wrap-shoulder-left', 'Soften the first shoulder', 'Turn the little outer corner behind the front to form a sloped shoulder.', [-.60, .68], [-.43, 1], [-.6, 1]),
     fold('wrap-shoulder-right', 'Soften the other shoulder', 'Make the matching shoulder corner.', [.60, .68], [.43, 1], [.6, 1]),
-    fold('wrap-hem', 'Lift the lower panel', 'Fold the lower panel onto the back for a short top that can sit above a skirt.', [-1.5, -.25], [1.5, -.25], [0, -1]),
+    fold('wrap-hem', 'Lift the lower panel', 'Fold the lower panel onto the back for a short top that can sit above a skirt.', [-1.5, WRAP_TOP_FOLDS.hem], [1.5, WRAP_TOP_FOLDS.hem], [0, -1]),
     turn('wrap-front', 'Reveal the crossed front', 'Two printed panels over a continuous backing. No neck opening, ties or locked closure.'),
   ] };
 }

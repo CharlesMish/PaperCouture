@@ -56,6 +56,8 @@ for (const scene of SCENES) {
 
   const { width, height } = BOARD_FORMATS[board.format!];
   const groups = new Map<string, THREE.Group>(), named = new Map<string, string>();
+  const decor = new BoardDecor();
+  decor.sync(board, groups, width, height, false);
   board.items.forEach((item, index) => {
     const group = shape(item.snapshot); group.position.set(item.x, item.y, 0); group.rotation.z = -item.tilt * Math.PI / 180; group.updateMatrixWorld(true);
     groups.set(item.id, group); named.set(item.id, recipe.pieces[index].name);
@@ -70,17 +72,23 @@ for (const scene of SCENES) {
     }
     const box = new THREE.Box3().setFromObject(group, true);
     assert.ok(box.min.x >= -width / 2 + BOARD_MARGIN - 1e-6 && box.max.x <= width / 2 - BOARD_MARGIN + 1e-6 && box.min.y >= -height / 2 + BOARD_MARGIN - 1e-6 && box.max.y <= height / 2 - BOARD_MARGIN + 1e-6, `${named.get(item.id)} is on the board`);
-    // On her, its middle is on her centre line. Laid out, its middle is where the recipe lays it, at the height she would wear it.
-    const { on, laid, y } = recipe.pieces[index] as { on?: GuideId; laid?: { x: number }; y?: number };
+    const { on, hand, laid, x = 0, y = 0 } = recipe.pieces[index] as {
+      on?: GuideId; hand?: number; laid?: { x: number; y?: number }; x?: number; y?: number;
+    };
     if (on) {
-      assert.ok(Math.abs((box.min.x + box.max.x) / 2 - (laid ? laid.x : recipe.dolls[on].x)) < 1e-6, `${named.get(item.id)} is centred where the recipe puts it`);
-      assert.ok(Math.abs((box.min.y + box.max.y) / 2 - (recipe.dolls[on].y + y!)) < 1e-6, `${named.get(item.id)} is at the height the recipe gives`);
+      const anchor = hand === undefined ? recipe.dolls[on] : decor.guideHands(on)[hand];
+      const centre = box.getCenter(new THREE.Vector3());
+      assert.ok(Math.abs(centre.x - (laid?.x ?? anchor.x + x)) < 1e-6, `${named.get(item.id)} is centred where the recipe puts it`);
+      assert.ok(Math.abs(centre.y - (laid?.y ?? anchor.y + y)) < 1e-6, `${named.get(item.id)} is at the height the recipe gives`);
     }
   });
-  const decor = new BoardDecor();
   const taken = (state: BoardState, side: GuideId) => { decor.sync(state, groups, width, height, false); return takenBy(decor, side, groups).map(t => named.get(t.id) + (t.held ? ' (held)' : '')).sort(); };
-  const expected = (side: string, holding: boolean) => [...recipe.pieces.filter((p: { on?: string; laid?: unknown }) => p.on === side && !p.laid).map((p: { name: string }) => p.name),
-    ...(holding ? recipe.pieces.filter((p: { between?: string[] }) => p.between?.includes(side)).map((p: { name: string }) => `${p.name} (held)`) : [])].sort();
+  type Piece = { name: string; on?: string; hand?: number; between?: string[]; laid?: { x: number; y?: number } };
+  const expected = (side: string, holding: boolean) => recipe.pieces.flatMap((p: Piece) => {
+    if (p.laid) return [];
+    if (p.on === side) return [p.hand === undefined ? p.name : p.name + ' (held)'];
+    return holding && p.between?.includes(side) ? [p.name + ' (held)'] : [];
+  }).sort();
   // As it opens: each wears her own, what is between two friends is in both their hands, and what is laid out is nobody's.
   for (const side of sides) assert.deepEqual(taken(board, side), expected(side, true), `${side} doll as the scene opens`);
   // Either can go home with it. She steps away; her friend lets go and keeps her own clothes.

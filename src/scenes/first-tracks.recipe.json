@@ -1,0 +1,91 @@
+{
+  "id": "first-tracks",
+  "title": "First Tracks",
+  "story": "One mitten is still in the snow. Can she put it on before she follows the tracks?",
+  "hint": "Slide the spare mitten onto her bare hand. Pick her up by the head and walk her along the bootprints.",
+  "board": {
+    "format": "roomy",
+    "surface": "slate",
+    "pins": "brass",
+    "lighting": "soft"
+  },
+  "dolls": {
+    "one": {
+      "x": -0.54,
+      "y": -0.1,
+      "hair": "bun",
+      "head": 8,
+      "left": 161,
+      "right": 148
+    }
+  },
+  "pieces": [
+    {
+      "name": "skirt",
+      "fold": "design=pleats",
+      "paper": "midnight-orchard",
+      "turn": 0,
+      "square": 20,
+      "on": "one",
+      "y": -0.56
+    },
+    {
+      "name": "coat",
+      "fold": "design=swing-coat",
+      "paper": "houndstooth",
+      "turn": 0,
+      "square": 20,
+      "on": "one",
+      "y": 0.12
+    },
+    {
+      "name": "left-boot",
+      "fold": "design=boot-left",
+      "paper": "slate-grain",
+      "turn": 0,
+      "square": 8,
+      "on": "one",
+      "x": -0.3,
+      "y": -1.6
+    },
+    {
+      "name": "right-boot",
+      "fold": "design=boot-right",
+      "paper": "slate-grain",
+      "turn": 0,
+      "square": 8,
+      "on": "one",
+      "x": 0.3,
+      "y": -1.6
+    },
+    {
+      "name": "left-mitten",
+      "fold": "design=mitten-left",
+      "paper": "asanoha",
+      "turn": 0,
+      "square": 6,
+      "on": "one",
+      "hand": 0
+    },
+    {
+      "name": "right-mitten",
+      "fold": "design=mitten-right",
+      "paper": "asanoha",
+      "turn": 0,
+      "square": 6,
+      "on": "one",
+      "hand": 1,
+      "laid": {
+        "x": 1.3,
+        "y": -1.6
+      }
+    }
+  ],
+  "scenery": [
+    {
+      "kind": "snowbank",
+      "x": 0.02,
+      "y": -1.87
+    }
+  ]
+}

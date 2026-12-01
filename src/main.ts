@@ -1,6 +1,6 @@
 import './styles.css';
 import * as THREE from 'three';
-import { garmentDecisions, optionsFromParams, optionsToParams, decisionStep, selectOption, sharedFoldPrefix, DecisionId, DEFAULT_OPTIONS } from './fold/garmentOptions';
+import { garmentDecisions, optionsFromParams, optionsToParams, decisionStep, selectOption, sharedFoldPrefix, refoldPattern, DecisionId, DEFAULT_OPTIONS } from './fold/garmentOptions';
 import { buildBowCentre } from './fold/bowCentre';
 import { centroid } from './fold/geometry';
 import { FoldHandles, FoldTarget, dragVector } from './ui/foldHandles';
@@ -27,7 +27,7 @@ import { DisplayPanel } from './ui/displayPanel';
 import { PaperPicker } from './ui/paperPicker';
 import { PrintPositionPanel } from './ui/printPositionPanel';
 import { BoardSource, Pinboard } from './ui/pinboard';
-import { activeRefoldFrame } from './ui/refoldTable';
+import { activeRefoldFrame, refoldName } from './ui/refoldTable';
 import { capture } from './board/snapshot';
 import { recommendedSquareCm, REFERENCE_SQUARE_CM } from './fold/paperSize';
 import { normalizePosition, ORIGINAL, positionFromParams, positionToParams } from './papers/printPosition';
@@ -316,10 +316,7 @@ const pinboard = new Pinboard(app, {
       return [{ title: `${construction.name} · ${paper.name}`, objects: [sheet.group, studySeams], angle: editingCentre ? 0 : accessory.pieces[0].angle,
         paperSize: { key: `accessory:${accessoryId}:${editingCentre ? 'centre' : garmentId}`, referenceCm: REFERENCE_SQUARE_CM, recommendedCm: Math.round(suggested * 100) / 100 } }];
     }
-    const refold: BoardSource['refold'] = accessoryRoot.visible ? undefined
-      : garmentId === 'apron' ? { design: 'apron' }
-      : garmentId === 'skirt' ? { design: 'skirt', wrap: garmentOptions.wrap, band: garmentOptions.band, skirtLength: garmentOptions.skirtLength }
-      : undefined;
+    const refold = accessoryRoot.visible ? undefined : refoldPattern(garmentId, garmentOptions);
     const sources: BoardSource[] = [{ refold, title: `${construction.name} · ${garmentPaper.name}`, objects: [sheet.group, lapelEdges.lines, accessoryRoot], angle: garmentDisplayAngle(garmentId),
       paperSize: { key: `garment:${garmentId}`, referenceCm: REFERENCE_SQUARE_CM, recommendedCm: recommendedSquareCm(garmentId),
         ...(accessoryRoot.visible ? { companionCm: accessorySquares } : {}) } }];
@@ -354,15 +351,19 @@ const picker = new PaperPicker(app, PAPERS, {
   },
 });
 
+function finishRefold() {
+  if (!refoldFrame) return;
+  cancelDrag(); controller.jumpTo(ops.length); draw();
+  const snapshot = capture([sheet.group, lapelEdges.lines], garmentDisplayAngle(garmentId), square / REFERENCE_SQUARE_CM);
+  refoldFrame.finishRefold?.(`${construction.name} · ${garmentPaper.name}`, snapshot, refoldPattern(garmentId, garmentOptions));
+}
+
 const workshopPanel = new WorkshopPanel(app, {
   onBack: () => controller.prev(),
   onFold: () => {
     if (!controller.finished) controller.next();
-    else if (refoldFrame) {
-      draw();
-      const snapshot = capture([sheet.group, lapelEdges.lines], garmentDisplayAngle(garmentId), square / REFERENCE_SQUARE_CM);
-      refoldFrame.finishRefold?.(`${construction.name} · ${garmentPaper.name}`, snapshot);
-    } else if (accessoryMode) finishPin();
+    else if (refoldFrame) finishRefold();
+    else if (accessoryMode) finishPin();
     else enterDisplay();
   },
   onReset: () => { cancelDrag(); controller.reset(); },
@@ -388,7 +389,7 @@ function refreshWorkshopPanel() {
   const bowReady = accessoryId === 'bow' && bowWing === 1 && savedPinStep === pinTimeline.ops.length;
   studio.renderCentre(!accessoryMode && controller.finished && bowReady && available.includes('bow'), savedCentreStep === centreTimeline.ops.length, centreAttached, editingCentre);
   const decision = !accessoryMode && !controller.moving ? decisions.find(d => decisionStep(construction, d) === controller.step) : undefined;
-  shapeChoices.render(refoldFrame ? undefined : decision, garmentOptions, value => buildGarment(garmentId, selectOption(garmentOptions, decision!, value)));
+  shapeChoices.render(decision, garmentOptions, value => buildGarment(garmentId, selectOption(garmentOptions, decision!, value)));
   const a = controller.activeOp;
   const op = a === null ? null : ops[a].op;
   workshopPanel.render({
@@ -397,7 +398,7 @@ function refreshWorkshopPanel() {
     active: a,
     title: op ? op.title : `${construction.name} is folded`,
     hint: op ? op.hint : refoldFrame ? 'Return this fold to the same place on the pinboard.' : accessoryMode ? editingCentre ? 'Both wings are kept. Add this separate folded centre to make a three-piece bow.' : accessoryId === 'bow' && bowWing === 0 ? 'One wing is ready. Fold a second square in the same paper to complete the bow.' : 'Place the folded accessory on your garment, or return without adding it. Placement is a styling step.' : available.length ? 'Put it on display, or fold an optional paper accessory.' : 'Put it on display to inspect the front, back and edges.',
-    foldLabel: controller.finished && refoldFrame ? `Put ${garmentId} back` : controller.finished ? accessoryMode ? editingCentre ? 'Attach centre' : accessoryId === 'bow' && bowWing === 0 ? 'Second wing' : 'Attach' : 'Display' : op?.kind === 'turn' ? 'Turn over' : 'Fold',
+    foldLabel: controller.finished && refoldFrame ? `Put ${refoldName(garmentId)} back` : controller.finished ? accessoryMode ? editingCentre ? 'Attach centre' : accessoryId === 'bow' && bowWing === 0 ? 'Second wing' : 'Attach' : 'Display' : op?.kind === 'turn' ? 'Turn over' : 'Fold',
     canBack: controller.step > 0 || controller.moving,
     canFold: true,
     moving: controller.moving,
@@ -760,6 +761,14 @@ if (params.get('view') === 'display' && controller.finished) {
   displayCam.setEnabled(true);
 }
 ready = true;
+refoldFrame?.tableReady?.(id => {
+  const decision = garmentDecisions(garmentId).find(d => d.id === id);
+  if (!decision) return;
+  const at = decisionStep(construction, decision);
+  if (at < 0) return;
+  cancelDrag(); controller.jumpTo(at); layout();
+  shapeChoices.focusChoice(garmentOptions[id]);
+}, finishRefold);
 syncUrl();
 if (params.get('gallery') === 'guests') studio.guestPapers.open();
 

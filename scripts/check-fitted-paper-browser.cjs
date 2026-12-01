@@ -49,6 +49,15 @@ async function recital(page) {
   const coat = await openScene(page, 'Before the Recital', 'Coat-dress');
   const start = await board(page), original = await bounds(page, coat.id);
   assert.equal(Number(await sizeInput(page).inputValue()), 24);
+  await sizeInput(page).fill('21.6');
+  await button(page, '+1 cm').click();
+  near(Number(await sizeInput(page).inputValue()), 22.6);
+  await sizeInput(page).press('ArrowUp');
+  near(Number(await sizeInput(page).inputValue()), 23.6);
+  await sizeInput(page).press('ArrowDown');
+  await button(page, '−1 cm').click();
+  near(Number(await sizeInput(page).inputValue()), 21.6);
+  assert.deepEqual(await board(page), start, 'Draft nudges leave the board untouched until applied');
   await resize(page, 20);
   const smaller = await bounds(page, coat.id), fitted = await board(page);
   near(smaller.width, original.width * 20/24);

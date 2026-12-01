@@ -245,7 +245,7 @@ export function makeFigureGuides(count: 1 | 2, width: number, height: number, to
 /** The paper figure's own measures, in the outline guide's units: origin near the waist, +y up. */
 const DOLL = { head: [0, 1.36] as Point, r: .26, shoulderY: .98, shoulder: [.32, .84] as Point, elbow: [.58, .37] as Point, forearm: .72, limb: .135 };
 /** Card strata used when a shirt collar slips behind the cut neck. */
-export const PAPER_FIGURE_NECK = { y: DOLL.shoulderY, bodyDepth: .0012, neckDepth: .0021 };
+export const PAPER_FIGURE_NECK = { y: DOLL.shoulderY, bodyDepth: .0012, chestDepth: .00165, neckDepth: .0021 };
 export const PAPER_FIGURE_DEFAULT_ARM = 8;
 /** Shoulders to hips, head to feet: what a piece must sit on to be worn. Narrower than the envelope, which reaches the elbows. */
 export const PAPER_FIGURE_BODY = { minX: -.46, maxX: .46, minY: -1.72, maxY: 1.88 };
@@ -322,6 +322,10 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
     body.splineThru(half.slice(0, -1).reverse().map(([x, y]) => new THREE.Vector2(-x, y)));
     body.closePath();
     figure.add(cardMesh(body, card, PAPER_FIGURE_NECK.bodyDepth));
+    // A shallow V of the existing card torso can sit ahead of a wrap lining.
+    // Its upper corners stay inside the shoulder outline at every head tilt.
+    const chest = polygon([[-.08, 1], [.08, 1], [.17, .9], [.145, .84], [0, .69], [-.145, .84], [-.17, .9]]);
+    figure.add(cardMesh(chest, card, PAPER_FIGURE_NECK.chestDepth));
 
     const hands: Point[] = [];
     for (const side of [-1, 1]) {

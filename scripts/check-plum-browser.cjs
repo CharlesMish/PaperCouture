@@ -24,6 +24,9 @@ const recipe = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'sce
  const names = {'Cross-wrap top':'top','Wrap skirt':'skirt','Open-front capelet':'capelet'};
  const look = () => page.evaluate(names=>{const b=paperCouture.pinboard,out={};for(const i of b.state.items){const x=b.selection.box.clone().setFromObject(b.groups.get(i.id),true);out[names[i.title.split(' · ')[0]]]={id:i.id,x:i.x,y:i.y,midX:(x.min.x+x.max.x)/2,midY:(x.min.y+x.max.y)/2};}
    out.wears=b.dollCarry('one').items.map(c=>names[b.state.items.find(i=>i.id===c.id).title.split(' · ')[0]]).sort();out.doll={...b.decor.guideInfo('one').pose};out.scenery=b.state.appearance.scenery.map(({kind,x,y})=>({kind,x,y}));return out;},names);
+ const hasPaper = (id,x,y) => page.evaluate(({id,x,y})=>{
+   const b=paperCouture.pinboard; return b.decor.paperOver(x,y,b.groups.get(id));
+ },{id,x,y});
  const head = async () => { const d=(await look()).doll; return {x:d.x,y:d.y+1.36}; };
  const walk = async dx => { const before=await look(), from=await head(); await drag(from,{x:from.x+dx,y:from.y}); const after=await look(), went=after.doll.x-before.doll.x; assert(Math.abs(went-dx)<.03,`She walked ${went}`);
    return {moved:['top','skirt','capelet'].filter(n=>Math.abs(after[n].x-before[n].x-went)<1e-9).sort(),stayed:['top','skirt','capelet'].filter(n=>after[n].x===before[n].x&&after[n].y===before[n].y).sort(),scenery:after.scenery,text:await status()}; };
@@ -51,11 +54,33 @@ const recipe = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'sce
   await canvas().screenshot({path:path.join(out,'opened.png')});
   note('The First Plum Blossom opens asking "Where do you want the eye to find the flower?": one doll in the Oat linen top tucked into the Plum scatter skirt, the capelet laid beside her, and a bare twig on her other side.');
 
+  await btn('Try the capelet on').click();
+  assert.deepEqual((await look()).wears,['capelet','skirt','top']);
+  assert.deepEqual((await board()).items.slice(0,2),opened.items.slice(0,2),'One-click fitting preserves the tuck and skirt position');
+  assert.equal(await hasPaper(s.capelet.id,.09,.35),false);
+  assert.equal(await hasPaper(s.capelet.id,.22,.35),true,'The capelet fronts lie on either side of the top');
+  await btn('Undo').click(); assert.deepEqual(await board(),opened);
   // As it opens, she carries the top and the skirt. The capelet and the twig stay.
   let w = await walk(.25); assert.deepEqual(w.moved,['skirt','top']); assert.deepEqual(w.stayed,['capelet']); assert.deepEqual(w.scenery,recipe.scenery,'The twig stayed pinned');
   assert.match(w.text,/She moved with the 2 pieces she is wearing/); await btn('Undo').click(); assert.deepEqual(await board(),opened);
+  // The wrap fronts expose card in the V. Moving the top aside restores the lining.
+  assert.equal(await hasPaper(s.top.id,0,.65),false);
+  assert.deepEqual(await page.evaluate(()=>{
+    const d=paperCouture.pinboard.decor;
+    const neck=d.guideAt(0,.72)==='one' && !d.visibleBackAt(d.ray);
+    d.guideAt(0,.49);
+    return [neck,d.visibleBackAt(d.ray)?.object.parent.userData.boardId];
+  }),[true,s.top.id],'The card neck shows above the wrap lining, which stays visible on the chest');
+  assert.equal(await hasPaper(s.top.id,-.22,.65),true);
+  await drag({x:-.22,y:.65},{x:-1.22,y:.65});
+  assert.equal(await hasPaper(s.top.id,-1,.65),true,'The flat wrap shows the middle of the same sheet again');
+  await btn('Undo').click(); assert.deepEqual((await board()).items,opened.items);
+
   // Try the capelet on. She carries all three, and the twig still stays.
   s = await look(); await drag({x:s.capelet.midX,y:s.capelet.midY},{x:recipe.dolls.one.x,y:s.capelet.midY}); s = await look(); assert.deepEqual(s.wears,['capelet','skirt','top']);
+  assert.equal(await hasPaper(s.capelet.id,.09,.35),false);
+  assert.equal(await hasPaper(s.top.id,.09,.35),true,'The underlying top shows between the pink fronts');
+  assert.equal(await hasPaper(s.capelet.id,.22,.35),true);
   await canvas().screenshot({path:path.join(out,'capelet-on.png')});
   w = await walk(.25); assert.deepEqual(w.moved,['capelet','skirt','top']); assert.deepEqual(w.stayed,[]); assert.deepEqual(w.scenery,recipe.scenery);
   assert.match(w.text,/She moved with the 3 pieces she is wearing/); await btn('Undo').click();
@@ -67,8 +92,8 @@ const recipe = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'sce
   assert.deepEqual((await board()).appearance.scenery.map(p=>p.kind),['twig'],'Nothing was added to the twig by dressing her');
   const kept = await board(); await page.keyboard.press('Escape'); await page.reload(); await settle(); await page.getByRole('button',{name:/^View board/}).click();
   assert.deepEqual(await board(),JSON.parse(JSON.stringify(kept))); assert.deepEqual((await look()).wears,['capelet','skirt','top']);
-  // Take the capelet off again by its collar and lay it back.
-  s = await look(); await drag({x:s.capelet.midX,y:s.capelet.midY+.3},{x:recipe.pieces[2].laid.x,y:s.capelet.midY+.3}); s = await look(); assert.deepEqual(s.wears,['skirt','top']);
+  // Pick up the pink front; the open centre belongs to the layer underneath.
+  s = await look(); await drag({x:s.capelet.midX+.24,y:s.capelet.midY},{x:recipe.pieces[2].laid.x+.24,y:s.capelet.midY}); s = await look(); assert.deepEqual(s.wears,['skirt','top']);
   for (const width of [390,320]) { await page.setViewportSize({width,height:width===390?844:568}); assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width); }
   note('She carried the top and skirt as it opened, and all three pieces once the capelet was dragged on. The twig did not move and nothing was added to it. The saved photograph matched the screen byte for byte, a reload kept her dressed, and the capelet came off again. No sideways scroll at 390 or 320 px. No real phone.');
   assert.deepEqual(result.errors,[]); result.passed = true;

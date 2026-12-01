@@ -10,7 +10,8 @@
 // lays it out instead, with its middle at laid.x and at the height she would wear
 // it, so it opens beside her. A piece "between" two dolls sits midway between their
 // near hands. A piece with "placement" takes that named starting point for its print
-// from the Position print dialog, in place of a "turn".
+// from the Position print dialog, in place of a "turn". An optional x offsets a worn
+// piece from the centre line. A hand index places a mitten on the posed hand.
 // "scenery" lists cut card pinned behind them: { kind, x, y }, in pinning order.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
@@ -52,10 +53,14 @@ const target = path.join(folder, `${name}.board.json`), key = 'paper-couture.pin
       b.state.selected = null; b.reconcile(); b.syncDecor();
       const stood = Object.fromEntries(sides.map(s => [s, { ...b.decor.guideInfo(s).pose }]));
       const hands = sides.length === 2 ? { left: b.decor.guideHands('left')[1], right: b.decor.guideHands('right')[0] } : {};
+      function target(piece) {
+        if (piece.between) return { x: (hands[piece.between[0]].x + hands[piece.between[1]].x) / 2, y: (hands[piece.between[0]].y + hands[piece.between[1]].y) / 2 };
+        const anchor = piece.hand === undefined ? recipe.dolls[piece.on] : b.decor.guideHands(piece.on)[piece.hand];
+        return { x: piece.laid?.x ?? anchor.x + (piece.x ?? 0), y: piece.laid?.y ?? anchor.y + (piece.y ?? 0) };
+      }
       recipe.pieces.forEach((piece, index) => {
         const item = b.state.items[index], at = middle(item);
-        const to = piece.on ? { x: piece.laid ? piece.laid.x : recipe.dolls[piece.on].x, y: recipe.dolls[piece.on].y + piece.y }
-          : { x: (hands[piece.between[0]].x + hands[piece.between[1]].x) / 2, y: (hands[piece.between[0]].y + hands[piece.between[1]].y) / 2 };
+        const to = target(piece);
         item.x += to.x - at.x; item.y += to.y - at.y; b.position();
       });
       b.persist(); b.render();
@@ -65,7 +70,7 @@ const target = path.join(folder, `${name}.board.json`), key = 'paper-couture.pin
         scenery: (b.state.appearance.scenery ?? []).map(piece => { const at = b.decor.sceneryInfo(piece.id); return { kind: piece.kind, x: at.x, y: at.y }; }),
         carries: Object.fromEntries(sides.map(s => [s, b.dollCarry(s).items.map(i => names[i.id] + (i.held ? ' (held)' : ''))])),
         onBoard: b.state.items.every(item => { const x = box(item); return x.min.x >= -width / 2 + margin - 1e-6 && x.max.x <= width / 2 - margin + 1e-6 && x.min.y >= -height / 2 + margin - 1e-6 && x.max.y <= height / 2 - margin + 1e-6; }),
-        offCentre: Object.fromEntries(recipe.pieces.filter(p => p.on).map(p => [p.name, middle(b.state.items[recipe.pieces.indexOf(p)]).x - (p.laid ? p.laid.x : recipe.dolls[p.on].x)])) };
+        offCentre: Object.fromEntries(recipe.pieces.filter(p => p.on).map(p => [p.name, middle(b.state.items[recipe.pieces.indexOf(p)]).x - target(p).x])) };
     }, recipe);
     // The scene must open as its recipe describes it.
     assert.equal(report.saveWarning, '', 'The board saved like any other');
@@ -76,7 +81,7 @@ const target = path.join(folder, `${name}.board.json`), key = 'paper-couture.pin
     for (const [piece, off] of Object.entries(report.offCentre)) assert(Math.abs(off) < 1e-6, `${piece} is centred where the recipe puts it (${off})`);
     for (const side of sides) {
       // A piece laid out beside her is not on her, so she must not take it when she is picked up.
-      const wears = recipe.pieces.filter(p => p.on === side && !p.laid).map(p => p.name), holds = recipe.pieces.filter(p => p.between?.includes(side)).map(p => `${p.name} (held)`);
+      const wears = recipe.pieces.filter(p => p.on === side && p.hand === undefined && !p.laid).map(p => p.name), holds = recipe.pieces.filter(p => p.between?.includes(side) || (p.on === side && p.hand !== undefined && !p.laid)).map(p => `${p.name} (held)`);
       assert.deepEqual([...report.carries[side]].sort(), [...wears, ...holds].sort(), `The ${side} doll wears and holds what the recipe gives her`);
     }
     assert.deepEqual(errors, []);

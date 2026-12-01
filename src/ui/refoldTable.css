@@ -11,5 +11,6 @@
   color: var(--ink);
 }
 .refold-table[open] { display: flex; flex-direction: column; }
-.refold-table header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .4rem 1rem; }
+.refold-table header { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .65rem; padding: .4rem 1rem; }
+.refold-table header strong { margin-right: auto; }
 .refold-table iframe { width: 100%; flex: 1; min-height: 0; border: 0; }

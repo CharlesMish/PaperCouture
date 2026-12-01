@@ -35,7 +35,7 @@ const key = 'paper-couture.pinboard.v1';
   // A fresh board offers every scene on the board itself.
   await page.goto(base+'/'); await settle(); await page.getByRole('button',{name:/^View board \(0\//}).click();
   const welcome = page.locator('.board-welcome'); assert(await welcome.isVisible());
-  for (const title of ['Fish Market Saturday',recipe.title,'The First Plum Blossom','At the Print Fair']) { const b=await btn(`Open ${title}`).boundingBox(); assert(b&&b.y+b.height<=900&&b.height>=36,`${title} can be opened from the board`); }
+  for (const title of ['Fish Market Saturday',recipe.title,'The First Plum Blossom','At the Print Fair','First Tracks']) { const b=await btn(`Open ${title}`).boundingBox(); assert(b&&b.y+b.height<=900&&b.height>=36,`${title} can be opened from the board`); }
   assert(await welcome.getByText('What will she wear tonight?',{exact:true}).isVisible());
   await btn(`Open ${recipe.title}`).click(); await page.waitForFunction(()=>paperCouture.pinboard.state.items.length===2);
   let state = await board(), s = await look();
@@ -120,11 +120,11 @@ const key = 'paper-couture.pinboard.v1';
   await small.goto(base+'/'); await small.waitForFunction(()=>window.paperCouture&&!paperCouture.controller.moving); await small.getByRole('button',{name:/^View board \(0\//}).click();
   const stage = await small.locator('.pinboard-canvas').boundingBox(), card = await small.locator('.board-welcome').boundingBox();
   assert(card.y>=stage.y&&card.y+card.height<=stage.y+stage.height&&card.x>=stage.x&&card.x+card.width<=stage.x+stage.width,'The entry stays on the board at 320 px');
-  for (const title of ['Fish Market Saturday',recipe.title,'The First Plum Blossom','At the Print Fair']) { const b=await small.getByRole('button',{name:`Open ${title}`,exact:true}).boundingBox(); assert(b&&b.height>=36&&b.y>=card.y&&b.y+b.height<=card.y+card.height); }
+  for (const title of ['Fish Market Saturday',recipe.title,'The First Plum Blossom','At the Print Fair','First Tracks']) { const b=await small.getByRole('button',{name:`Open ${title}`,exact:true}).boundingBox(); assert(b&&b.height>=36&&b.y>=card.y&&b.y+b.height<=card.y+card.height); }
   await small.screenshot({path:path.join(out,'fresh-320.png')});
   await small.getByRole('button',{name:`Open ${recipe.title}`,exact:true}).tap(); await small.waitForFunction(()=>paperCouture.pinboard.state.items.length===2);
   assert.equal(await small.evaluate(()=>document.documentElement.scrollWidth),320); await phone.close();
-  note('At 320 px wide a fresh board shows all four scenes inside the board with buttons large enough to press, and a tap opens the recital. Emulated touch only; no real phone.');
+  note('At 320 px wide a fresh board shows all five scenes inside the board with buttons large enough to press, and a tap opens the recital. Emulated touch only; no real phone.');
   assert.deepEqual(result.errors,[]); result.passed = true;
  } catch (error) { result.failure = String(error && error.stack || error); process.exitCode = 1; }
  finally { fs.writeFileSync(path.join(out,'result.json'),JSON.stringify(result,null,2)); console.log(JSON.stringify({passed:!!result.passed,failure:result.failure,errors:result.errors},null,2)); await browser.close(); }
