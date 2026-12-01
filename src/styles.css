@@ -591,3 +591,7 @@ button:focus-visible {
   .guest-grid h3 { margin-top: 0; }
   .guest-looks a { min-height: 44px; }
 }
+
+.board-fit-square { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.board-fit-square[hidden] { display: none; }
+.board-fit-square input { width: 5rem; font: inherit; }

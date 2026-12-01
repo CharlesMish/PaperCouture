@@ -32,6 +32,13 @@ export class BoardDecor {
     return this.ray.intersectObjects(groups, true).find(h => h.object instanceof THREE.Mesh);
   }
 
+  /** A refold or a size change can replace a capture without changing its ID. */
+  forgetPiece(id: string) {
+    this.anchors.delete(id); this.bounds.delete(id);
+    const pin = this.pins.get(id);
+    if (pin) { disposeDecor(pin); pin.removeFromParent(); this.pins.delete(id); }
+  }
+
   guideInfo(id: GuideId) { return this.guides.get(id); }
 
   /** A pinned scenery piece as it stands on the board now. */

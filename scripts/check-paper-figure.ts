@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { disposeDecor, makePaperFigures, PAPER_FIGURE_ENVELOPE } from '../src/board/decor';
+import { disposeDecor, makePaperFigures, PAPER_FIGURE_BODY } from '../src/board/decor';
 import { BOARD_MARGIN } from '../src/board/layout';
 import { BoardState, copyBoard, defaultAppearance, emptyBoard, FIGURE_HAIR, FigureLook, GuideId, parseBoard } from '../src/board/model';
 import { BoardDecor } from '../src/board/presentation';
@@ -14,9 +14,8 @@ for (const [width, height] of [[3.6, 4.2], [4.8, 5.6]]) for (const count of [1, 
   const figures = makePaperFigures(count, width, height, Array(count).fill(look));
   assert.equal(figures.children.length, count); assert.equal(figures.userData.paper, true);
   for (const figure of figures.children) {
-    assert.equal(figure.userData.envelope, PAPER_FIGURE_ENVELOPE, 'One envelope for every hair and pose');
     figure.updateMatrixWorld(true);
-    const inverse = figure.matrixWorld.clone().invert(), e = PAPER_FIGURE_ENVELOPE;
+    const inverse = figure.matrixWorld.clone().invert(), e = figure.userData.envelope;
     for (const part of figure.children) {
       // A forearm may wave outside the envelope; nothing else may.
       const forearm = part instanceof THREE.Group && part.children.length === 1 && Math.abs(part.position.x) > .5 && part.position.y > 0;
@@ -37,7 +36,7 @@ for (const [width, height] of [[3.6, 4.2], [4.8, 5.6]]) for (const count of [1, 
   const ids: GuideId[] = count === 1 ? ['one'] : ['left', 'right'];
   const state: BoardState = { ...emptyBoard(), appearance: { ...defaultAppearance(), pins: 'brass', guide: count === 1 ? 'one' : 'two',
     guideStyle: 'paper', figures: Object.fromEntries(ids.map(id => [id, look])) } };
-  for (const scale of [.5, 1, 1.5]) for (const x of [-4, 0, 4]) for (const y of [-4, 0, 4]) {
+  for (const scale of [.5, 1, 1.29, 1.5]) for (const x of [-4, 0, 4]) for (const y of [-4, 0, 4]) {
     state.appearance!.guideTransforms = Object.fromEntries(ids.map(id => [id, { x, y, scale }]));
     const saved = JSON.stringify(state);
     decor.sync(state, groups, width, height, false);
@@ -55,8 +54,14 @@ for (const [width, height] of [[3.6, 4.2], [4.8, 5.6]]) for (const count of [1, 
       assert.equal(decor.guideAt(region.min.x + .01, region.max.y - .01), undefined);
       const body = decor.guideBody(id)!, hands = decor.guideHands(id);
       assert.equal(hands.length, 2); assert.ok(hands.every(hand => hand.radius > 0));
-      // The body a piece must sit on to be worn is inside her bounds and narrower than them.
-      assert.ok(body.min.x > region.min.x && body.max.x < region.max.x && body.min.y === region.min.y && body.max.y === region.max.y);
+      // Ownership is independent of head tilt, hairstyle and movement margins.
+      assert.ok(body.min.x > region.min.x && body.max.x < region.max.x);
+      assert.equal(body.min.y, info.pose.y + PAPER_FIGURE_BODY.minY * s);
+      assert.equal(body.max.y, info.pose.y + PAPER_FIGURE_BODY.maxY * s);
+      // Measure the card itself, independently of the movement bounds.
+      const actual = new THREE.Box3().setFromObject(info.object, true);
+      if (y === 4) assert.ok(Math.abs(height / 2 - actual.max.y - BOARD_MARGIN) < 1e-8, 'Crown reaches the top margin');
+      if (y === -4) assert.ok(Math.abs(actual.min.y + height / 2 - BOARD_MARGIN) < 1e-8, 'Sandals reach the bottom margin');
       poses++;
     }
   }
@@ -115,4 +120,4 @@ for (const change of [
   const changed = JSON.parse(JSON.stringify(paper)); change(changed.appearance);
   assert.throws(() => parseBoard(JSON.stringify(changed), paperIds)); rejected++;
 }
-console.log(`Paper figure: ${meshes} card parts stay inside one envelope across hair and pose; ${poses} constrained placements fit both boards and are picked up by the face only; ${rejected} malformed figure records are rejected; earlier boards read unchanged.`);
+console.log(`Paper figure: ${meshes} card parts fit their envelope across hair and pose; ${poses} constrained placements fit both boards and are picked up by the face only; ${rejected} malformed figure records are rejected; earlier boards read unchanged.`);

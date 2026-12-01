@@ -536,9 +536,10 @@ in the app now, which may be the better way to choose.
 
 ## Decisions for Astra to look at
 
-1. **Her bounds leave the forearms out** (`PAPER_FIGURE_ENVELOPE` in `src/board/decor.ts`).
+1. **Her bounds leave the forearms out** (the movement bounds in `makePaperFigures`).
    Otherwise raising an arm near the edge would push her inward and leave her clothes
    behind. The cost: a waving hand can reach into the 0.08 margin or past the board.
+   The vertical edges now follow the visible crown and sandals.
    *Settled: Astra and Charlie prefer the cropped fingertip.*
 2. **Poses rebuild the card.** The guide's cache key gains the hair and pose for paper
    figures only. The outline's key and buffers are untouched.
@@ -579,7 +580,7 @@ Third pass: `src/scenes/` (recipe, board, list), `src/board/carry.ts`,
 Fourth pass: `src/board/scenery.ts`, `scripts/check-scenery.ts`.
 
 - `src/board/model.ts`: `FigureLook`, `guideStyle`, `figures`, validation, deep copy.
-- `src/board/decor.ts`: `makePaperFigures`, `PAPER_FIGURE_ENVELOPE`; the outline's layout
+- `src/board/decor.ts`: `makePaperFigures`; the outline's layout
   arithmetic moved into `figureLayout`, shared by both styles.
 - `src/board/presentation.ts`: builds either style, `guideAt`, `guideRegion`,
   `guideHands`, the figure's pin.
