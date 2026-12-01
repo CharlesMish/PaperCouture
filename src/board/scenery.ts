@@ -1,0 +1,162 @@
+import * as THREE from 'three';
+import type { SceneryKind } from './model';
+
+/**
+ * Scenery is cut card pinned behind the dolls: a crate, a stall, a string of
+ * flags. Nothing here is folded. Each piece is built about its own middle in
+ * board units and lies flat; later layers of one piece sit a hair above earlier
+ * ones so they cover cleanly.
+ */
+type Point = [number, number];
+export interface SceneryShape { minX: number; maxX: number; minY: number; maxY: number; pin: Point }
+
+export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig' };
+
+/**
+ * A small ticket, torn down its right edge and pinned a little askew. Its outline
+ * is drawn level here and turned when built, so its words stay square to the card.
+ */
+export const TICKET_WORDS = ['Evening recital', 'Admit one'] as const;
+/**
+ * What a piece says, for anyone who cannot read it off the board: the picker's
+ * description and the board's own. Made from the words that are drawn, so the two
+ * cannot drift apart.
+ */
+export const SCENERY_WORDS: Partial<Record<SceneryKind, string>> = { ticket: TICKET_WORDS.map(words => `${words}.`).join(' ') };
+const TICKET_TILT = -5 * Math.PI / 180, TICKET_WIDTH = .86, TICKET_HEIGHT = .4;
+const TICKET: readonly Point[] = [[-.43, -.2], [.415, -.2], [.39, -.17], [.42, -.13], [.38, -.08], [.43, -.03], [.39, .02], [.425, .06], [.385, .11], [.43, .15], [.4, .2], [-.43, .2]];
+const turned = ([x, y]: Point, angle: number): Point => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+function ticketExtent(): SceneryShape {
+  // The pin goes through the blank stub beside the tear, clear of the words.
+  const points = TICKET.map(point => turned(point, TICKET_TILT));
+  return { minX: Math.min(...points.map(p => p[0])), maxX: Math.max(...points.map(p => p[0])), minY: Math.min(...points.map(p => p[1])), maxY: Math.max(...points.map(p => p[1])), pin: turned([.325, .03], TICKET_TILT) };
+}
+
+/**
+ * One bare twig cut from brown card: a stem and five shoots, each a strip that
+ * narrows to its tip. No buds and no blossom; whatever flowers stands beside it.
+ */
+const TWIG: readonly { along: readonly Point[]; from: number; to: number }[] = [
+  { along: [[-.05, -1.35], [-.02, -.7], [.06, -.1], [.02, .5], [.12, 1], [.1, 1.35]], from: .075, to: .018 },
+  { along: [[-.02, -.7], [-.25, -.35], [-.38, -.05], [-.45, .2]], from: .042, to: .012 },
+  { along: [[-.25, -.35], [-.43, -.42]], from: .02, to: .008 },
+  { along: [[.06, -.1], [.3, .25], [.5, .42], [.55, .62]], from: .038, to: .012 },
+  { along: [[.02, .5], [-.15, .75], [-.22, 1]], from: .028, to: .01 },
+  { along: [[.12, 1], [.3, 1.15]], from: .02, to: .008 },
+];
+/** A strip along a path, as wide as `from` at its start and `to` at its tip. */
+function limb({ along, from, to }: typeof TWIG[number]): Point[] {
+  const left: Point[] = [], right: Point[] = [];
+  along.forEach(([x, y], i) => {
+    const [ax, ay] = along[Math.max(0, i - 1)], [bx, by] = along[Math.min(along.length - 1, i + 1)];
+    const length = Math.hypot(bx - ax, by - ay), half = (from + (to - from) * i / (along.length - 1)) / 2, nx = -(by - ay) / length * half, ny = (bx - ax) / length * half;
+    left.push([x + nx, y + ny]); right.push([x - nx, y - ny]);
+  });
+  return [...left, ...right.reverse()];
+}
+function twigExtent(): SceneryShape {
+  const points = TWIG.flatMap(limb);
+  return { minX: Math.min(...points.map(p => p[0])), maxX: Math.max(...points.map(p => p[0])), minY: Math.min(...points.map(p => p[1])), maxY: Math.max(...points.map(p => p[1])), pin: [.04, .2] };
+}
+
+/** Each piece's extent about its own middle, and where its pin goes. */
+export const SCENERY_SHAPES: Record<SceneryKind, SceneryShape> = {
+  crate: { minX: -.48, maxX: .48, minY: -.31, maxY: .52, pin: [0, .195] },
+  stall: { minX: -1.45, maxX: 1.45, minY: -2.15, maxY: 1.75, pin: [0, 1.55] },
+  bunting: { minX: -1.65, maxX: 1.65, minY: -.53, maxY: .01, pin: [0, -.2] },
+  fish: { minX: -.27, maxX: .27, minY: -.11, maxY: .11, pin: [-.02, 0] },
+  ticket: ticketExtent(),
+  twig: twigExtent(),
+};
+
+const WOOD = '#7c5634', DARK_WOOD = '#5a3c24', RED = '#9c3a2e', CREAM = '#efe4cf', INDIGO = '#2c4a63', TEAL = '#3d6b68', CORD = '#3b2a1c';
+const LAYER = .00012;
+const TICKET_CARD = '#f1e6cc';
+
+/**
+ * The ticket's printed face, drawn once per ticket. Where there is no page to draw
+ * on (the checks that run without a browser), the ticket is plain card.
+ */
+function ticketFace(): THREE.CanvasTexture | undefined {
+  if (typeof document === 'undefined') return;
+  const scale = 800, canvas = document.createElement('canvas'); canvas.width = TICKET_WIDTH * scale; canvas.height = TICKET_HEIGHT * scale;
+  const ctx = canvas.getContext('2d'); if (!ctx) return;
+  const w = canvas.width, h = canvas.height, tear = w * .8;
+  ctx.fillStyle = TICKET_CARD; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = RED; ctx.lineWidth = 5; ctx.strokeRect(22, 22, tear - 44, h - 44);
+  ctx.lineWidth = 2; ctx.strokeRect(34, 34, tear - 68, h - 68);
+  // The line it was torn along: a row of dashes just inside the tear.
+  ctx.setLineDash([10, 9]); ctx.lineWidth = 3; ctx.strokeStyle = '#8b7a66'; ctx.beginPath(); ctx.moveTo(tear + 4, 10); ctx.lineTo(tear + 4, h - 10); ctx.stroke(); ctx.setLineDash([]);
+  const middle = tear / 2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#2b2420'; ctx.font = "600 50px Georgia, 'Times New Roman', serif";
+  ctx.fillText(TICKET_WORDS[0].toUpperCase().split('').join('\u200a'), middle, h * .36, tear - 96);
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(middle, h * .53, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(middle - 150, h * .53 - 1.5, 120, 3); ctx.fillRect(middle + 30, h * .53 - 1.5, 120, 3);
+  ctx.font = "italic 600 60px Georgia, 'Times New Roman', serif"; ctx.fillText(TICKET_WORDS[1], middle, h * .71, tear - 96);
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
+  return texture;
+}
+
+export function makeScenery(kind: SceneryKind): THREE.Group {
+  const group = new THREE.Group(), materials = new Map<string, THREE.Material>();
+  const card = (color: string) => materials.get(color) ?? materials.set(color, new THREE.MeshStandardMaterial({ color, roughness: .96, metalness: 0, side: THREE.DoubleSide })).get(color)!;
+  let layer = 0;
+  /** `part` names a mesh so a check can find, say, a stall's posts. */
+  const add = (shape: THREE.Shape, color: string, raise = true, part = '') => {
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 18), card(color)); mesh.name = part;
+    if (raise) layer++;
+    mesh.position.z = layer * LAYER; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+  };
+  const polygon = (points: readonly Point[]) => new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  const rect = (x0: number, y0: number, x1: number, y1: number) => polygon([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+
+  if (kind === 'crate') {
+    // Tails of the catch show above the top board; the gaps between boards show the cork.
+    for (const [x, color] of [[-.24, INDIGO], [.02, TEAL], [.26, INDIGO]] as const)
+      add(polygon([[x - .035, .2], [x - .1, .52], [x, .44], [x + .1, .52], [x + .035, .2]]), color, false);
+    for (const y of [-.31, -.1, .11]) add(rect(-.48, y, .48, y + .17), WOOD, y === -.31);
+    layer++;
+    for (const x of [-.39, .39]) add(rect(x - .05, -.31, x + .05, .28), DARK_WOOD, false);
+  } else if (kind === 'stall') {
+    // Two poles, a counter at waist height and a striped awning. Open underneath, so the board still shows between the friends.
+    for (const x of [-1.32, 1.32]) add(rect(x - .035, -2.15, x + .035, 1.3), DARK_WOOD, x < 0, 'post');
+    add(rect(-1.4, -.85, 1.4, -.71), WOOD, true, 'counter');
+    layer++;
+    const stripes = 8, width = 2.9 / stripes;
+    for (let i = 0; i < stripes; i++) {
+      const x0 = -1.45 + i * width, stripe = new THREE.Shape();
+      stripe.moveTo(x0, 1.75); stripe.lineTo(x0, 1.25); stripe.absarc(x0 + width / 2, 1.25, width / 2, Math.PI, Math.PI * 2); stripe.lineTo(x0 + width, 1.75); stripe.closePath();
+      add(stripe, i % 2 ? CREAM : RED, false, 'awning');
+    }
+  } else if (kind === 'bunting') {
+    // A cord that sags a little, and eight flags hanging from it.
+    const half = 1.65, sag = (x: number) => -.2 * (1 - (x / half) ** 2);
+    const top: Point[] = [], bottom: Point[] = [];
+    for (let i = 0; i <= 24; i++) { const x = -half + i * half / 12; top.push([x, sag(x) + .009]); bottom.push([x, sag(x) - .009]); }
+    add(polygon([...top, ...bottom.reverse()]), CORD);
+    layer++;
+    for (let i = 0; i < 8; i++) {
+      const x = -1.47 + i * .42, y = Math.min(sag(x - .14), sag(x + .14)) + .01;
+      add(polygon([[x - .14, y], [x + .14, y], [x, y - .32]]), [RED, CREAM, INDIGO][i % 3], false);
+    }
+  } else if (kind === 'twig') {
+    layer++;
+    for (const part of TWIG) add(polygon(limb(part)), DARK_WOOD, false, 'twig');
+  } else if (kind === 'ticket') {
+    const geometry = new THREE.ShapeGeometry(polygon(TICKET)), position = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
+    for (let i = 0; i < position.count; i++) uv.setXY(i, (position.getX(i) + TICKET_WIDTH / 2) / TICKET_WIDTH, (position.getY(i) + TICKET_HEIGHT / 2) / TICKET_HEIGHT);
+    geometry.rotateZ(TICKET_TILT);
+    const face = ticketFace(), material = new THREE.MeshStandardMaterial({ color: face ? '#ffffff' : TICKET_CARD, map: face ?? null, roughness: .96, metalness: 0, side: THREE.DoubleSide });
+    materials.set('ticket', material);
+    const mesh = new THREE.Mesh(geometry, material); mesh.name = 'ticket'; mesh.position.z = ++layer * LAYER; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+  } else {
+    // One cut fish, to lay on a counter or in a crate.
+    const body = new THREE.Shape(); body.moveTo(-.27, 0); body.quadraticCurveTo(-.1, .13, .12, .04); body.lineTo(.27, .11); body.lineTo(.22, 0); body.lineTo(.27, -.11); body.lineTo(.12, -.04);
+    body.quadraticCurveTo(-.1, -.13, -.27, 0);
+    add(body, INDIGO);
+    add(new THREE.Shape().absarc(-.17, .015, .016, 0, Math.PI * 2), CREAM);
+  }
+  group.userData.decor = 'scenery'; group.userData.kind = kind; group.userData.shape = SCENERY_SHAPES[kind];
+  group.userData.materials = [...materials.values()];
+  return group;
+}

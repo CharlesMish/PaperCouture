@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { BoardState, GuideId, GuideTransform } from './model';
-import { makeFigureGuides, makePin, disposeDecor, figureGuideBounds, setFigureGuideStrokeScale } from './decor';
+import { BoardState, GuideId, GuideTransform, SceneryKind } from './model';
+import { makeScenery, SCENERY_SHAPES, SceneryShape } from './scenery';
+import { makeFigureGuides, makePaperFigures, makePin, disposeDecor, figureGuideBounds, setFigureGuideStrokeScale, PAPER_FIGURE_BODY } from './decor';
 import { BOARD_MARGIN } from './layout';
 
 interface GuideSlot {
@@ -16,6 +17,9 @@ export class BoardDecor {
   private anchors = new Map<string, THREE.Vector3>();
   private bounds = new Map<string, THREE.Box3>();
   private pinStyle = 'none';
+  private figurePins = new Map<GuideId, THREE.Group>();
+  private figurePinStyle = 'none';
+  private scenery = new Map<string, { kind: SceneryKind; object: THREE.Group; shape: SceneryShape; x: number; y: number; pin?: THREE.Group; pinStyle?: string }>();
   private guideKey = '';
   private guide?: THREE.Group;
   private guides = new Map<GuideId, GuideSlot>();
@@ -29,6 +33,72 @@ export class BoardDecor {
   }
 
   guideInfo(id: GuideId) { return this.guides.get(id); }
+
+  /** A pinned scenery piece as it stands on the board now. */
+  sceneryInfo(id: string) { return this.scenery.get(id); }
+
+  /** Keep a scenery piece wholly on the board; one too wide or tall for it is centred. */
+  constrainScenery(kind: SceneryKind, x: number, y: number): { x: number; y: number } {
+    const shape = SCENERY_SHAPES[kind];
+    const fit = (value: number, low: number, high: number) => low > high ? (low + high) / 2 : Math.max(low, Math.min(high, value));
+    return { x: fit(x, -this.width / 2 + BOARD_MARGIN - shape.minX, this.width / 2 - BOARD_MARGIN - shape.maxX),
+      y: fit(y, -this.height / 2 + BOARD_MARGIN - shape.minY, this.height / 2 - BOARD_MARGIN - shape.maxY) };
+  }
+
+  /** The scenery piece whose card is at this board point, the last pinned first. Paper and dolls are the caller's to test before it. */
+  sceneryAt(x: number, y: number): string | undefined {
+    const reach = .05;
+    for (const [id, slot] of [...this.scenery].reverse()) {
+      slot.object.updateMatrixWorld(true);
+      // Cords and poles are thin, so a touch just beside one still finds it.
+      if ([[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]].some(([ox, oy]) => this.hit(x + ox, y + oy, [slot.object]))) return id;
+    }
+  }
+
+  /** True while the guide is cut card figures rather than the outline. */
+  get paperFigures() { return !!this.guide?.userData.paper; }
+
+  /** The paper figure whose visible card is at this board point, if any. Paper pieces are the caller's to test first. */
+  guideAt(x: number, y: number): GuideId | undefined {
+    if (!this.guide?.userData.paper || !this.guide.visible) return;
+    this.ray.set(new THREE.Vector3(x, y, 8), new THREE.Vector3(0, 0, -1));
+    // Where two figures overlap, the one standing nearer the pointer is meant.
+    let found: GuideId | undefined, nearest = Infinity;
+    for (const [id, slot] of this.guides) {
+      slot.object.updateMatrixWorld(true);
+      const distance = Math.abs(x - slot.pose.x);
+      if (distance < nearest && this.ray.intersectObject(slot.object, true).length) { found = id; nearest = distance; }
+    }
+    return found;
+  }
+
+  /** Where a paper figure's hands are on the board, wherever her arms are turned. */
+  guideHands(id: GuideId): { x: number; y: number; radius: number }[] {
+    const slot = this.guides.get(id), hands = slot?.object.userData.hands as [number, number][] | undefined; if (!slot || !hands) return [];
+    const scale = slot.baseScale * slot.pose.scale, radius = (slot.object.userData.handRadius as number) * scale;
+    return hands.map(([x, y]) => ({ x: slot.pose.x + x * scale, y: slot.pose.y + y * scale, radius }));
+  }
+
+  /** Shoulders to hips, head to feet, where she stands now: a piece sitting here is worn. */
+  guideBody(id: GuideId): THREE.Box3 | undefined {
+    const slot = this.guides.get(id); if (!slot || !slot.object.userData.envelope) return;
+    const scale = slot.baseScale * slot.pose.scale;
+    return new THREE.Box3(new THREE.Vector3(slot.pose.x + PAPER_FIGURE_BODY.minX * scale, slot.pose.y + PAPER_FIGURE_BODY.minY * scale, 0),
+      new THREE.Vector3(slot.pose.x + PAPER_FIGURE_BODY.maxX * scale, slot.pose.y + PAPER_FIGURE_BODY.maxY * scale, 0));
+  }
+
+  /** True when this pinned piece's own paper, not just its bounding box, lies over a point of the board. */
+  paperOver(x: number, y: number, piece: THREE.Object3D): boolean {
+    piece.updateMatrixWorld(true);
+    return !!this.hit(x, y, [piece]);
+  }
+
+  /** The board area a figure stands in: head, body and feet at its present place and size. */
+  guideRegion(id: GuideId): THREE.Box3 | undefined {
+    const slot = this.guides.get(id); if (!slot) return;
+    const offset = new THREE.Vector3(slot.pose.x, slot.pose.y, 0);
+    return slot.fitBounds.clone().translate(offset);
+  }
 
   constrainGuide(id: GuideId, pose: GuideTransform): GuideTransform {
     const slot = this.guides.get(id); if (!slot) return pose;
@@ -46,13 +116,18 @@ export class BoardDecor {
   sync(state: BoardState, groups: Map<string, THREE.Group>, width: number, height: number, photograph: boolean) {
     this.width = width; this.height = height;
     const a = state.appearance, style = a?.pins ?? 'none';
-    const guideKey = `${a?.guide ?? 'none'}:${a?.surface}:${width}:${height}`;
+    const paper = !!a && a.guide !== 'none' && a.guideStyle === 'paper';
+    const ids: GuideId[] = a?.guide === 'one' ? ['one'] : ['left', 'right'];
+    // The outline's key is unchanged; a paper figure is rebuilt when its hair or pose changes.
+    const guideKey = `${a?.guide ?? 'none'}:${a?.surface}:${width}:${height}`
+      + (paper ? `:paper:${JSON.stringify(ids.map(id => a.figures?.[id] ?? {}))}` : '');
     if (guideKey !== this.guideKey) {
       if (this.guide) { disposeDecor(this.guide); this.guide.removeFromParent(); this.guide = undefined; }
       this.guides.clear();
       this.guideKey = guideKey;
       if (a && a.guide !== 'none') {
-        this.guide = makeFigureGuides(a.guide === 'one' ? 1 : 2, width, height, a.surface === 'slate' ? 'light' : 'dark');
+        this.guide = paper ? makePaperFigures(a.guide === 'one' ? 1 : 2, width, height, ids.map(id => a.figures?.[id] ?? {}))
+          : makeFigureGuides(a.guide === 'one' ? 1 : 2, width, height, a.surface === 'slate' ? 'light' : 'dark');
         for (const [index, figure] of this.guide.children.entries()) {
           const id: GuideId = a.guide === 'one' ? 'one' : index === 0 ? 'left' : 'right';
           const bounds = figureGuideBounds(figure, figure.scale.x, 1, new THREE.Box3());
@@ -83,6 +158,41 @@ export class BoardDecor {
       slot.object.position.set(slot.pose.x, slot.pose.y, 0);
       slot.object.scale.setScalar(slot.baseScale * slot.pose.scale);
     }
+    // A paper figure is pinned to the board too: one pin at the crown of her head,
+    // kept low so it never shows through paper laid over it.
+    const figurePinStyle = paper && style !== 'none' && this.guide?.visible ? `${style}:${guideKey}` : 'none';
+    if (figurePinStyle !== this.figurePinStyle) {
+      for (const pin of this.figurePins.values()) { disposeDecor(pin); pin.removeFromParent(); }
+      this.figurePins.clear(); this.figurePinStyle = figurePinStyle;
+    }
+    if (figurePinStyle !== 'none' && style !== 'none') for (const [id, slot] of this.guides) {
+      let pin = this.figurePins.get(id);
+      if (!pin) { pin = makePin(style, .034); pin.scale.z = .5; this.figurePins.set(id, pin); this.root.add(pin); }
+      const [px, py] = slot.object.userData.pinPoint as [number, number], scale = slot.baseScale * slot.pose.scale;
+      pin.position.set(slot.pose.x + px * scale, slot.pose.y + py * scale, -.135 + .0035 * scale);
+      pin.visible = !this.hit(pin.position.x, pin.position.y, [...groups.values()]);
+    }
+    // Scenery: cut card behind the guide and every paper piece, in pinning order.
+    // It is part of the picture, so it stays in the photograph.
+    const scenery = a?.scenery ?? [];
+    for (const [id, slot] of this.scenery) if (!scenery.some(piece => piece.id === id && piece.kind === slot.kind)) {
+      disposeDecor(slot.object); if (slot.pin) disposeDecor(slot.pin); this.scenery.delete(id);
+    }
+    scenery.forEach((piece, index) => {
+      let slot = this.scenery.get(piece.id);
+      if (!slot) {
+        const object = makeScenery(piece.kind); this.root.add(object);
+        slot = { kind: piece.kind, object, shape: SCENERY_SHAPES[piece.kind], x: 0, y: 0 }; this.scenery.set(piece.id, slot);
+      }
+      const at = this.constrainScenery(piece.kind, piece.x, piece.y);
+      slot.x = at.x; slot.y = at.y; slot.object.position.set(at.x, at.y, -.1468 + index * .0006);
+      if (slot.pin && slot.pinStyle !== style) { disposeDecor(slot.pin); slot.pin = undefined; }
+      if (style !== 'none') {
+        // Flattened so it stays under any doll standing in front of it.
+        if (!slot.pin) { slot.pin = makePin(style, .03); slot.pin.scale.z = .1; slot.pinStyle = style; this.root.add(slot.pin); }
+        slot.pin.position.set(at.x + slot.shape.pin[0], at.y + slot.shape.pin[1], slot.object.position.z + .0008);
+      }
+    });
     if (style !== this.pinStyle) {
       for (const pin of this.pins.values()) { disposeDecor(pin); pin.removeFromParent(); }
       this.pins.clear(); this.pinStyle = style;

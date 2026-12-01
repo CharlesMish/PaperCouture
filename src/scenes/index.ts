@@ -1,0 +1,25 @@
+import market from './fish-market-saturday.recipe.json';
+import recital from './before-the-recital.recipe.json';
+import plum from './the-first-plum-blossom.recipe.json';
+
+/**
+ * A scene is an ordinary saved board with a title: dolls, clothes and a small
+ * story, ready to be changed. Each is written as a readable recipe beside this
+ * file and prepared into its board by `scripts/build-scene.cjs`, which also
+ * checks that the board is what the recipe describes. The board is fetched only
+ * when someone opens the scene.
+ */
+export interface Scene {
+  id: string; title: string;
+  /** One line shown with the title, and said again when the scene opens. */
+  story: string;
+  /** What to try first, said once when the scene opens. */
+  hint: string;
+  board(): Promise<string>;
+}
+
+export const SCENES: readonly Scene[] = [
+  { id: market.id, title: market.title, story: market.story, hint: market.hint, board: () => import('./fish-market-saturday.board.json?raw').then(file => file.default) },
+  { id: recital.id, title: recital.title, story: recital.story, hint: recital.hint, board: () => import('./before-the-recital.board.json?raw').then(file => file.default) },
+  { id: plum.id, title: plum.title, story: plum.story, hint: plum.hint, board: () => import('./the-first-plum-blossom.board.json?raw').then(file => file.default) },
+];

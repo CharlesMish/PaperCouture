@@ -1,3 +1,60 @@
+# Paper Couture — a paper figure on the pinboard (Claude, 2026-11-29)
+
+Branch `claude/pinboard-figure`, stacked on `claude/figure-study` and PR #54. The
+pinboard's outfit guide has a second style, a cut card figure. Dress her with pinned
+pieces, then drag her by the head and her clothes come with her. **Astra: start with
+[docs/pinboard-figure/NOTES.md](docs/pinboard-figure/NOTES.md)**, which lists seven
+decisions to look at and exactly what was tested. The outline guide and boards saved
+before this are unchanged. CI has not run.
+
+Second pass, same day: Astra's clutch test. A piece on a doll's hand is now hers by the
+paper lying on the hand, not by overlapping rectangles; a piece in both dolls' hands goes
+with whichever is picked up; and the paper doll's controls say "doll". The notes have the
+new rule and two more decisions (8 and 9).
+
+Third pass, same day: *Fish Market Saturday* opens as a scene from the pinboard (one
+click on an empty board; Replace or Keep otherwise; one Undo). It is written as a recipe
+in `src/scenes/` and prepared into an ordinary saved board by `scripts/build-scene.cjs`.
+The doll's arms now sit inside the camp shirt's sleeves. Decisions 10 to 14 are new.
+
+Fourth pass (2026-11-30): a fresh board shows the scene on the board itself; a board of
+posed dolls with no garments counts as an arrangement; and cut card scenery (crate,
+stall, bunting, fish) can be pinned behind the dolls, where it stays when they move.
+The shipped scene has no scenery yet: three compositions are in the notes to pick from.
+
+Fifth pass (2026-11-30): Charlie chose composition A and placed the stall. The scene now
+opens with a stall and a crate behind the friends. The notes' fifth pass has the
+measurements and one call of mine: the stall is not centred, so that walking away
+reveals a post (decision 20).
+
+Before the Recital (2026-11-30): a first look only. Two photographs of one doll in the
+Kintsugi Celadon gown and coat-dress, with what was measured, are in the notes. No scene,
+recipe or ticket yet, and no app code changed.
+
+Then the scene itself: *Before the Recital* opens from the pinboard with one doll in the
+gown, the coat-dress laid out to her right and a printed ticket pinned above it, asking
+"What will she wear tonight?". Recipes can now have one doll and laid-out pieces, and the
+scenery kit has a ticket. Decisions 21 to 24 are new.
+
+After Astra settled it: the scenery piece is named "Recital ticket" and its words are
+its accessible description, in the picker and on the board. And a first comparison for
+*The First Plum Blossom* is in the notes: three looks on one doll, nothing built.
+
+Then *The First Plum Blossom* itself: a third scene, tucked top, one skirt with its
+blossom at her hip, the capelet laid beside her and a bare twig. Recipes can name a
+print placement, and the scenery kit has a twig. Decisions 25 to 28 are new.
+
+# Paper Couture — figure study (Claude, 2026-11-27)
+
+Branch `claude/figure-study`, stacked on PR #54. A sketch-lane page asking whether the
+wardrobe can dress a person: [docs/figure-study/NOTES.md](docs/figure-study/NOTES.md),
+and `docs/figure-study/study.html` opens by double-click. Nothing in the app changes.
+
+Second pass (2026-11-28), after Astra's reply: the sleeve root is tucked farther behind
+the body, a cut hand is optional, and the page has a cork board where two figures can be
+dressed, posed and moved. It opens on the plum kimono and *Fish Market Saturday* having
+just spotted each other. The notes say what moving this onto the app's pinboard would take.
+
 # Paper Couture — saved print placement and fold-choice follow-up
 
 The saved-start fix on PR #54 keeps a kimono’s saved print placement with that

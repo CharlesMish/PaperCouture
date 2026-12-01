@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { FigureLook } from './model';
 
 export type PinStyle = 'brass' | 'pearl' | 'red' | 'white' | 'black';
 
@@ -131,6 +132,14 @@ export function setFigureGuideStrokeScale(figure: THREE.Object3D, scale: number)
 export function figureGuideBounds(figure: THREE.Object3D, baseScale: number, scale: number, target: THREE.Box3): THREE.Box3 {
   target.makeEmpty();
   const worldScale = baseScale * scale;
+  const envelope = figure.userData.envelope as typeof PAPER_FIGURE_ENVELOPE | undefined;
+  if (envelope) {
+    // Cut card scales whole, and the envelope leaves the forearms out so a
+    // wave never pushes a dressed figure away from the edge of the board.
+    target.min.set(envelope.minX * worldScale, envelope.minY * worldScale, 0);
+    target.max.set(envelope.maxX * worldScale, envelope.maxY * worldScale, 0);
+    return target;
+  }
   for (const child of figure.children) {
     if (!(child instanceof THREE.Mesh)) continue;
     const stroke = guideStrokes.get(child.geometry); if (!stroke) continue;
@@ -144,6 +153,18 @@ export function figureGuideBounds(figure: THREE.Object3D, baseScale: number, sca
   }
   target.min.z = target.max.z = 0;
   return target;
+}
+
+/** Where the figures stand and how large they are. Both guide styles share it, so changing style keeps a figure in place. */
+function figureLayout(count: 1 | 2, width: number, height: number) {
+  const safeWidth = Number.isFinite(width) && width > 0 ? width : 3.6;
+  const safeHeight = Number.isFinite(height) && height > 0 ? height : 4.2;
+  const scale = Math.min(1, (safeHeight - .6) / 3.28,
+    (safeWidth - .36) / (count === 2 ? 3.52 : 1.72));
+  const fittedScale = Math.max(.05, scale);
+  const centerOffset = count === 2 ? Math.min(safeWidth * .235, 1.1) : 0;
+  const centers = count === 1 ? [0] : [-centerOffset, centerOffset];
+  return { fittedScale, centers };
 }
 
 function curve(points: readonly Point[]): Point[] {
@@ -172,13 +193,7 @@ export function makeFigureGuides(count: 1 | 2, width: number, height: number, to
   });
   // Keep the same clothing scale on both boards when space permits. Roomy adds
   // air around the figures instead of enlarging the suggested body dimensions.
-  const safeWidth = Number.isFinite(width) && width > 0 ? width : 3.6;
-  const safeHeight = Number.isFinite(height) && height > 0 ? height : 4.2;
-  const scale = Math.min(1, (safeHeight - .6) / 3.28,
-    (safeWidth - .36) / (count === 2 ? 3.52 : 1.72));
-  const fittedScale = Math.max(.05, scale);
-  const centerOffset = count === 2 ? Math.min(safeWidth * .235, 1.1) : 0;
-  const centers = count === 1 ? [0] : [-centerOffset, centerOffset];
+  const { fittedScale, centers } = figureLayout(count, width, height);
   const landmarks: { centerX: number; head: Point; shoulder: Point; waist: Point; feetY: number; scale: number }[] = [];
 
   for (const centerX of centers) {
@@ -227,6 +242,125 @@ export function makeFigureGuides(count: 1 | 2, width: number, height: number, to
   return guides;
 }
 
+/** The paper figure's own measures, in the outline guide's units: origin near the waist, +y up. */
+const DOLL = { head: [0, 1.36] as Point, r: .26, shoulderY: .98, shoulder: [.32, .84] as Point, elbow: [.58, .37] as Point, forearm: .72, limb: .135 };
+/** Head (with any hair), body, upper arms and feet. The same for every pose and hair, so bounds never jump. */
+export const PAPER_FIGURE_ENVELOPE = { minX: -.68, maxX: .68, minY: -1.72, maxY: 1.88 };
+export const PAPER_FIGURE_DEFAULT_ARM = 8;
+/** Shoulders to hips, head to feet: what a piece must sit on to be worn. Narrower than the envelope, which reaches the elbows. */
+export const PAPER_FIGURE_BODY = { minX: -.46, maxX: .46, minY: PAPER_FIGURE_ENVELOPE.minY, maxY: PAPER_FIGURE_ENVELOPE.maxY };
+
+function cardMesh(shape: THREE.Shape, material: THREE.Material, z: number): THREE.Mesh {
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), material);
+  mesh.position.z = z; mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+const polygon = (points: readonly Point[]) => new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+
+/**
+ * Cut card figures that clothes are pinned on: a second style of the dressing
+ * guide, standing where the outline stands. Only the head tilts and the
+ * forearms turn at the elbow; nothing here is folded, and no face is drawn.
+ */
+export function makePaperFigures(count: 1 | 2, width: number, height: number, looks: readonly FigureLook[]): THREE.Group {
+  const figures = new THREE.Group();
+  figures.name = count === 1 ? 'One paper figure' : 'Two paper figures';
+  const { fittedScale, centers } = figureLayout(count, width, height);
+  const paper = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: .96, metalness: 0, side: THREE.DoubleSide });
+  const card = paper('#f3ecdf'), ink = paper('#211e22'), thong = paper('#8c2f2a');
+  const [hx, hy] = DOLL.head, r = DOLL.r, w = DOLL.limb / 2;
+  const landmarks: { centerX: number; head: Point; shoulder: Point; waist: Point; feetY: number; scale: number }[] = [];
+
+  for (const [index, centerX] of centers.entries()) {
+    const look = looks[index] ?? {}, tilt = -(look.head ?? 0) * Math.PI / 180;
+    const figure = new THREE.Group();
+    figure.position.x = centerX; figure.scale.setScalar(fittedScale); figure.name = 'Paper figure';
+
+    // Hair behind everything, so long hair falls behind the shoulders.
+    const head = new THREE.Group(); head.name = 'head'; head.position.set(hx, hy, 0); head.rotation.z = tilt;
+    const back = new THREE.Shape();
+    if (look.hair === 'long') {
+      back.moveTo(-r * 1.12, r * .3); back.quadraticCurveTo(-r * 1.2, r * 1.3, 0, r * 1.28); back.quadraticCurveTo(r * 1.2, r * 1.3, r * 1.12, r * .3);
+      // Long enough to fall behind the shoulders, short enough to stay inside her bounds at a full tilt.
+      back.lineTo(r * 1.3, -r * 3.6); back.lineTo(-r * 1.3, -r * 3.6); back.closePath();
+    } else if (look.hair === 'bun') {
+      back.absellipse(0, r * .2, r * 1.5, r * 1.02, 0, Math.PI * 2);
+      head.add(cardMesh(new THREE.Shape().absellipse(0, r * 1.42, r * .62, r * .5, 0, Math.PI * 2), ink, 0));
+    } else {
+      back.moveTo(-r * 1.16, -r * 1.02); back.lineTo(-r * 1.16, r * .3); back.quadraticCurveTo(-r * 1.2, r * 1.3, 0, r * 1.3);
+      back.quadraticCurveTo(r * 1.2, r * 1.3, r * 1.16, r * .3); back.lineTo(r * 1.16, -r * 1.02); back.closePath();
+    }
+    head.add(cardMesh(back, ink, 0));
+    head.add(cardMesh(new THREE.Shape().absellipse(0, 0, r * .96, r, 0, Math.PI * 2), card, .0027));
+    const fringe = new THREE.Shape();
+    if (look.hair === 'bun') {
+      fringe.moveTo(-r, r * .28); fringe.quadraticCurveTo(-r * .5, r * 1.25, 0, r * 1.12); fringe.quadraticCurveTo(r * .5, r * 1.25, r, r * .28);
+      fringe.quadraticCurveTo(r * .45, r * .78, 0, r * .58); fringe.quadraticCurveTo(-r * .45, r * .78, -r, r * .28);
+    } else {
+      fringe.moveTo(-r, r * .22); fringe.quadraticCurveTo(-r * 1.02, r * 1.14, 0, r * 1.12); fringe.quadraticCurveTo(r * 1.02, r * 1.14, r, r * .22); fringe.closePath();
+    }
+    head.add(cardMesh(fringe, ink, .0033));
+    figure.add(head);
+
+    // The neck follows the head a little, as a strip of card would.
+    const neck = new THREE.Group(); neck.position.set(hx, hy, 0); neck.rotation.z = tilt * .35;
+    neck.add(cardMesh(polygon([[-r * .27, -r * .5], [r * .27, -r * .5], [r * .27, DOLL.shoulderY - .06 - hy], [-r * .27, DOLL.shoulderY - .06 - hy]]), card, .0021));
+    figure.add(neck);
+
+    // One piece of card from the shoulders to the ankles: the silhouette to pin clothes on.
+    const half: Point[] = [[.085, 1.04], [.11, .995], [.33, .92], [.38, .84], [.31, .60], [.27, .08], [.36, -.36], [.30, -.95], [.215, -1.50]];
+    const inner: Point[] = [[.075, -1.50], [.09, -.95], [0, -.50]];
+    const body = new THREE.Shape(); body.moveTo(...half[0]);
+    body.splineThru(half.slice(1).map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const [x, y] of inner) body.lineTo(x, y);
+    for (const [x, y] of inner.slice(0, -1).reverse()) body.lineTo(-x, y);
+    body.lineTo(-half.at(-1)![0], half.at(-1)![1]);
+    body.splineThru(half.slice(0, -1).reverse().map(([x, y]) => new THREE.Vector2(-x, y)));
+    body.closePath();
+    figure.add(cardMesh(body, card, .0012));
+
+    const hands: Point[] = [];
+    for (const side of [-1, 1]) {
+      const [sx, sy] = DOLL.shoulder, [ex, ey] = DOLL.elbow, length = Math.hypot(ex - sx, ey - sy);
+      const nx = -(ey - sy) / length * w, ny = (ex - sx) / length * w;
+      // Upper arm to a fixed elbow, both set to lie inside the camp shirt's sleeve at its
+      // usual size, so the forearm comes out of the sleeve rather than over it.
+      figure.add(cardMesh(polygon([[sx + nx, sy + ny], [sx - nx, sy - ny], [ex - nx, ey - ny], [ex + nx, ey + ny]].map(([x, y]) => [x * side, y] as Point)), card, .0009));
+      figure.add(cardMesh(new THREE.Shape().absarc(ex * side, ey, w * 1.08, 0, Math.PI * 2), card, .0009));
+      const raise = (side < 0 ? look.left : look.right) ?? PAPER_FIGURE_DEFAULT_ARM;
+      const forearm = new THREE.Group(); forearm.position.set(ex * side, ey, 0); forearm.rotation.z = side * raise * Math.PI / 180;
+      const strip = new THREE.Shape(); strip.moveTo(-w, 0); strip.lineTo(-w, -(DOLL.forearm - w)); strip.absarc(0, -(DOLL.forearm - w), w, Math.PI, Math.PI * 2); strip.lineTo(w, 0); strip.closePath();
+      forearm.add(cardMesh(strip, card, .0006));
+      figure.add(forearm);
+      const reach = DOLL.forearm - w, turn = side * raise * Math.PI / 180;
+      hands.push([ex * side + Math.sin(turn) * reach, ey - Math.cos(turn) * reach]);
+
+      const foot = new THREE.Group(); foot.name = 'foot'; foot.position.set(.18 * side, -1.44, 0); foot.rotation.z = side * 5 * Math.PI / 180;
+      const sole = new THREE.Shape(); sole.moveTo(-.097, 0); sole.lineTo(-.097, -.138); sole.quadraticCurveTo(-.097, -.234, 0, -.234); sole.quadraticCurveTo(.097, -.234, .097, -.138); sole.lineTo(.097, 0); sole.closePath();
+      foot.add(cardMesh(sole, card, .0018));
+      // The thong of a sandal, as two narrow strips.
+      for (const x of [-.069, .069]) {
+        const dx = -x, dy = -.087, n = Math.hypot(dx, dy), ox = -dy / n * .0105, oy = dx / n * .0105;
+        foot.add(cardMesh(polygon([[x + ox, -.115 + oy], [x - ox, -.115 - oy], [-ox, -.202 - oy], [ox, -.202 + oy]]), thong, .0022));
+      }
+      figure.add(foot);
+    }
+    figure.userData.envelope = PAPER_FIGURE_ENVELOPE;
+    // The middle of each hand, so a piece laid there can be told as held.
+    figure.userData.hands = hands;
+    figure.userData.handRadius = w;
+    // Where a pin goes: the crown of the head, after its tilt.
+    figure.userData.pinPoint = [hx - Math.sin(tilt) * r * .98, hy + Math.cos(tilt) * r * .98] as Point;
+    figures.add(figure);
+    landmarks.push({ centerX, head: [centerX, hy * fittedScale], shoulder: [centerX, DOLL.shoulderY * fittedScale],
+      waist: [centerX, .08 * fittedScale], feetY: -1.674 * fittedScale, scale: fittedScale });
+  }
+  figures.userData.decor = 'figure-guides';
+  figures.userData.paper = true;
+  figures.userData.landmarks = landmarks;
+  return figures;
+}
+
 /** Frees resources owned by makePin/makeFigureGuides, including shared materials once. */
 export function disposeDecor(group: THREE.Group): void {
   const geometries = new Set<THREE.BufferGeometry>();
@@ -237,7 +371,7 @@ export function disposeDecor(group: THREE.Group): void {
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material);
   });
   for (const geometry of geometries) geometry.dispose();
-  for (const material of materials) material.dispose();
+  for (const material of materials) { (material as THREE.MeshStandardMaterial).map?.dispose(); material.dispose(); }
   group.removeFromParent();
   group.clear();
 }

@@ -1,12 +1,24 @@
 import * as THREE from 'three';
 import { PAPERS } from '../papers';
 import { rotationCheckPaper } from '../papers/rotationCheck';
-import { BACKGROUNDS, Background, BoardAppearance, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, GuideId, GuideTransform, MAX_PIECES } from '../board/model';
+import { BACKGROUNDS, Background, BoardAppearance, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind } from '../board/model';
+import { SCENERY_NAMES, SCENERY_WORDS } from '../board/scenery';
+import { PAPER_FIGURE_DEFAULT_ARM } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
+import { takenBy } from '../board/carry';
+import { Scene, SCENES } from '../scenes';
 import { createCorkTexture } from '../board/surfaces';
 import { capture, restore } from '../board/snapshot';
 import { BOARD_WIDTH as WIDTH, BOARD_HEIGHT as HEIGHT, BOARD_MARGIN as MARGIN, BOARD_FORMATS, BoardFormat } from '../board/layout';
 import { describePaperSize, PaperSizeSource, REFERENCE_SQUARE_CM, squareChoices, startingPaperSize } from '../fold/paperSize';
+
+/** A paper doll picked up with what she wears and holds: where everything began, and how far the whole doll may travel. */
+interface DollCarry {
+  start: GuideTransform;
+  /** `held` marks a piece that is only in her hand, not on her. */
+  items: { id: string; x: number; y: number; held?: boolean }[];
+  limit(dx: number, dy: number): [number, number];
+}
 
 export interface BoardSource { title: string; objects: THREE.Object3D[]; angle: number; paperSize?: PaperSizeSource }
 
@@ -26,6 +38,12 @@ export class Pinboard {
   private surface = document.createElement('select');
   private pinStyle = document.createElement('select');
   private guide = document.createElement('select');
+  private guideStyle = document.createElement('select');
+  private figureTools = document.createElement('div');
+  private hair = document.createElement('select');
+  private headTilt = document.createElement('input');
+  private armLeft = document.createElement('input');
+  private armRight = document.createElement('input');
   private finish = document.createElement('details');
   private guideAdjust = document.createElement('details');
   private guideTarget = document.createElement('select');
@@ -35,6 +53,8 @@ export class Pinboard {
   private caption = document.createElement('p');
   private guideEdit: HTMLButtonElement;
   private guideTools: HTMLButtonElement[] = [];
+  /** Text that names the guide, with the everyday word used while the guide is a paper doll. */
+  private guideWords: [Node, string, string][] = [];
   private movingGuide = false;
   private guideBefore?: BoardState;
   private lighting = document.createElement('select');
@@ -62,6 +82,18 @@ export class Pinboard {
   private savedSize = document.createElement('p');
   private pieces = document.createElement('select');
   private status = document.createElement('p');
+  private sceneAsk = document.createElement('div');
+  private sceneWaiting?: Scene;
+  private sceneButtons: HTMLButtonElement[] = [];
+  private sceneList = document.createElement('details');
+  private welcome = document.createElement('div');
+  private sceneryPanel = document.createElement('details');
+  private sceneryAdd = document.createElement('select');
+  private sceneryPick = document.createElement('select');
+  private sceneryTools: HTMLButtonElement[] = [];
+  private sceneryChosen?: string;
+  private sceneryWords = document.createElement('p');
+  private boardDescribed = document.createElement('div');
   private storageStatus = document.createElement('p');
   private saveWarning = '';
   private unsaved = false;
@@ -72,7 +104,7 @@ export class Pinboard {
   private retry: HTMLButtonElement;
   private selectedTools: HTMLButtonElement[] = [];
   private drag?: { id: number; x: number; y: number; before: BoardState; moved: boolean } &
-    ({ kind: 'paper'; item: string } | { kind: 'guide'; guide: GuideId; start: GuideTransform });
+    ({ kind: 'paper'; item: string } | { kind: 'guide'; guide: GuideId; start: GuideTransform; carry?: DollCarry } | { kind: 'scenery'; piece: string; start: { x: number; y: number } });
   private tiltBefore?: BoardState;
   private selection = new THREE.Box3Helper(new THREE.Box3(), '#5c4737');
 
@@ -89,7 +121,23 @@ export class Pinboard {
     const left = document.createElement('div'); left.className = 'board-preview';
     const caption = this.caption; caption.className = 'editor-readout';
     caption.textContent = 'Select paper to move it. The outline marks your selection and stays out of the PNG.';
-    left.append(this.canvas, caption);
+    // A fresh board says what can be done with it: the scenes are offered on the board itself.
+    const stage = document.createElement('div'); stage.className = 'board-stage';
+    this.welcome.className = 'board-welcome';
+    const kicker = document.createElement('span'); kicker.className = 'board-welcome-kicker'; kicker.textContent = 'Start with a scene';
+    this.welcome.append(kicker);
+    for (const scene of SCENES) {
+      // The button carries the title, so the card stays short enough for a phone as scenes are added.
+      const story = document.createElement('span'); story.className = 'board-welcome-story'; story.textContent = scene.story;
+      const open = this.button(`Open ${scene.title}`, () => { void this.openScene(scene); }); open.className = 'btn';
+      this.sceneButtons.push(open); this.welcome.append(open, story);
+    }
+    const otherwise = document.createElement('span'); otherwise.className = 'board-welcome-kicker'; otherwise.textContent = 'Or finish a piece and pin it here.';
+    this.welcome.append(otherwise);
+    // Words drawn on the board are also said in words: the canvas is described by this text.
+    this.boardDescribed.className = 'board-described'; this.boardDescribed.id = 'pinboard-board-described';
+    stage.append(this.canvas, this.welcome, this.boardDescribed);
+    left.append(stage, caption);
     const tools = document.createElement('div'); tools.className = 'board-tools';
     const sourceLabel = this.label('Capture', this.source, 'Piece to pin');
     const sizeLabel = this.label('Starting paper', this.size, 'Starting square size');
@@ -101,6 +149,27 @@ export class Pinboard {
     };
     this.savedSize.className = 'editor-readout';
     this.add = this.button('Pin current piece', () => this.pin()); this.add.classList.add('btn-primary');
+    // Scenes: a prepared board to open and change. An empty board opens one at once;
+    // an arrangement is only replaced when the person says so, and one Undo brings it back.
+    const scenes = this.sceneList; scenes.className = 'board-scenes';
+    const scenesSummary = document.createElement('summary'); scenesSummary.textContent = 'Open a scene';
+    const scenesBody = document.createElement('div'); scenesBody.className = 'board-finish-controls';
+    for (const scene of SCENES) {
+      const story = document.createElement('p'); story.className = 'editor-readout'; story.textContent = scene.story;
+      const open = this.button(`Open ${scene.title}`, () => {
+        if (!isArrangement(this.state)) { void this.openScene(scene); return; }
+        this.sceneWaiting = scene; this.refresh(); replace.focus();
+      });
+      this.sceneButtons.push(open); scenesBody.append(story, open);
+    }
+    const sceneWarning = document.createElement('p'); sceneWarning.className = 'editor-readout';
+    sceneWarning.textContent = 'This replaces the board you have now. Undo brings it back, until you reload or leave this page.';
+    const replace = this.button('Replace current board', () => { const scene = this.sceneWaiting; this.sceneWaiting = undefined; if (scene) void this.openScene(scene); });
+    const keep = this.button('Keep my board', () => { this.sceneWaiting = undefined; this.refresh(); this.status.textContent = 'Your board is unchanged.'; });
+    const sceneChoice = document.createElement('div'); sceneChoice.className = 'editor-actions'; sceneChoice.append(replace, keep);
+    this.sceneAsk.className = 'board-scene-ask'; this.sceneAsk.setAttribute('role', 'group'); this.sceneAsk.setAttribute('aria-label', 'Replace your board with this scene?');
+    this.sceneAsk.append(sceneWarning, sceneChoice); this.sceneAsk.hidden = true; scenesBody.append(this.sceneAsk);
+    scenes.append(scenesSummary, scenesBody);
     const selectionLabel = this.label('Selected', this.pieces, 'Selected board piece');
     this.pieces.onchange = () => { this.focusPaper(); this.placingPin = false; this.finishDrag(false); this.state.selected = this.pieces.value; this.refresh(); this.render(); };
     const formatLabel = this.label('Board size', this.format, 'Board size');
@@ -157,11 +226,20 @@ export class Pinboard {
     };
     appearanceSelect(this.pinStyle, 'pins', [['none', 'No pins'], ['brass', 'Brass'], ['pearl', 'Pearl'], ['white', 'Slim white'], ['black', 'Slim black'], ['red', 'Red']]);
     appearanceSelect(this.guide, 'guide', [['none', 'Off'], ['one', 'One figure'], ['two', 'Two figures']]);
+    for (const [value, name] of [['outline', 'Outline'], ['paper', 'Paper doll']]) this.guideStyle.add(new Option(name, value));
+    this.guideStyle.onchange = () => this.mutate(() => {
+      const appearance = { ...(this.state.appearance ?? defaultAppearance()) };
+      // A cut figure is part of the picture, so she is kept in the photograph unless that is switched off again.
+      if (this.guideStyle.value === 'paper') { appearance.guideStyle = 'paper'; appearance.guideInPhoto = true; }
+      else delete appearance.guideStyle;
+      this.state.appearance = appearance; this.placingPin = false;
+    });
     appearanceSelect(this.lighting, 'lighting', [['soft', 'Soft daylight'], ['clear', 'Clear daylight'], ['warm', 'Warm afternoon']]);
     const originalLight = new Option('Original light', 'original'); originalLight.disabled = true; this.lighting.add(originalLight);
     this.guideInPhoto.type = 'checkbox';
     this.guideInPhoto.onchange = () => this.changeAppearance('guideInPhoto', this.guideInPhoto.checked);
     const guideLabel = this.label('Keep guide in photograph', this.guideInPhoto, 'Include guide in photograph'); guideLabel.className = 'board-check';
+    this.guideWords.push([guideLabel.firstChild as Text, 'Keep guide in photograph', 'Keep doll in photograph']);
     this.placePin = this.button('Place pin', () => {
       this.focusPaper(); this.finishDrag(false); this.finishTilt(); this.finishGuideSize(); this.placingPin = !this.placingPin;
       this.status.textContent = this.placingPin ? 'Tap the selected paper to place its pin. Or use Reset pin for an automatic position.' : 'Pin placement cancelled.';
@@ -171,6 +249,7 @@ export class Pinboard {
     const pinActions = document.createElement('div'); pinActions.className = 'editor-actions'; pinActions.append(this.placePin, this.resetPin);
     this.guideAdjust.className = 'board-guide-adjust';
     const guideSummary = document.createElement('summary'); guideSummary.textContent = 'Adjust guides';
+    this.guideWords.push([guideSummary, 'Adjust guides', 'Adjust dolls']);
     const guideBody = document.createElement('div'); guideBody.className = 'board-finish-controls';
     this.guideTarget.onchange = () => { this.finishDrag(false); this.finishGuideSize(); this.refresh(); this.render(); };
     this.guideSize.type = 'range'; this.guideSize.min = '50'; this.guideSize.max = '150'; this.guideSize.step = '1';
@@ -188,21 +267,60 @@ export class Pinboard {
     this.guideEdit = this.button('Move guide', () => {
       this.finishDrag(false); this.finishTilt(); this.finishGuideSize(); this.placingPin = false;
       this.movingGuide = !this.movingGuide;
-      this.status.textContent = this.movingGuide ? 'Drag anywhere on the board to move this guide. Arrow keys also move it. Clothes stay in place.' : 'Guide placement finished.';
+      this.status.textContent = !this.movingGuide ? 'Guide placement finished.' : this.paperFigure
+        ? 'Drag anywhere on the board to move this doll. Arrow keys also move her. What she wears and holds comes with her.'
+        : 'Drag anywhere on the board to move this guide. Arrow keys also move it. Clothes stay in place.';
       this.refresh(); this.render();
     });
     const guideMoves = document.createElement('div'); guideMoves.className = 'editor-actions';
     for (const [name, x, y] of [['Guide left', -1, 0], ['Guide right', 1, 0], ['Guide up', 0, 1], ['Guide down', 0, -1]] as const) {
       const button = this.button(name, () => this.nudgeGuide(x, y)); this.guideTools.push(button); guideMoves.append(button);
+      this.guideWords.push([button, name, name.replace('Guide', 'Doll')]);
     }
     const guideReset = this.button('Reset guide', () => this.mutate(() => {
-      const poses = this.state.appearance?.guideTransforms; if (!poses) return;
-      delete poses[this.activeGuide()];
-      if (!Object.keys(poses).length) delete this.state.appearance!.guideTransforms;
+      const appearance = this.state.appearance; if (!appearance?.guideTransforms) return;
+      const id = this.activeGuide(), carry = this.dollCarry(id), home = this.decor.guideInfo(id);
+      if (carry && home) {
+        // A dressed figure goes home with her clothes, as far as the board allows, at her first size.
+        const [dx, dy] = this.applyDoll(id, carry, home.baseX - carry.start.x, -carry.start.y);
+        const moved = { x: carry.start.x + dx, y: carry.start.y + dy, scale: 1 };
+        if (moved.x !== home.baseX || moved.y !== 0) { this.writeGuide(id, moved); return; }
+      }
+      const poses = appearance.guideTransforms!;
+      delete poses[id];
+      if (!Object.keys(poses).length) delete appearance.guideTransforms;
     }, true));
     this.guideTools.push(guideReset);
+    for (const hair of FIGURE_HAIR) this.hair.add(new Option(hair[0].toUpperCase() + hair.slice(1), hair));
+    this.hair.onchange = () => this.mutate(() => this.writeLook(this.activeGuide(), { hair: this.hair.value as FigureHair }), true);
+    const poseRange = (input: HTMLInputElement, min: number, max: number, field: 'head' | 'left' | 'right') => {
+      input.type = 'range'; input.min = String(min); input.max = String(max); input.step = '1';
+      input.oninput = () => {
+        if (!this.decor.guideInfo(this.activeGuide()) || this.exporting) return;
+        this.finishDrag(false); this.finishTilt(); this.placingPin = false;
+        this.guideBefore ??= copyBoard(this.state);
+        this.writeLook(this.activeGuide(), { [field]: Number(input.value) });
+        this.refresh(); this.render();
+      };
+      input.onchange = () => this.finishGuideSize(); input.onblur = () => this.finishGuideSize();
+    };
+    poseRange(this.headTilt, -FIGURE_HEAD_LIMIT, FIGURE_HEAD_LIMIT, 'head');
+    poseRange(this.armLeft, 0, FIGURE_ARM_LIMIT, 'left'); poseRange(this.armRight, 0, FIGURE_ARM_LIMIT, 'right');
+    const turn = this.button('Face the other way', () => this.mutate(() => {
+      const id = this.activeGuide(), look = this.look(id);
+      this.writeLook(id, { head: -look.head || 0, left: look.right, right: look.left });
+    }, true));
+    const stand = this.button('Stand straight', () => this.mutate(() => {
+      this.writeLook(this.activeGuide(), { head: 0, left: PAPER_FIGURE_DEFAULT_ARM, right: PAPER_FIGURE_DEFAULT_ARM });
+    }, true));
+    const poseActions = document.createElement('div'); poseActions.className = 'editor-actions'; poseActions.append(turn, stand);
+    this.guideTools.push(turn, stand);
+    this.figureTools.className = 'board-finish-controls board-figure-tools';
+    this.figureTools.append(this.label('Hair', this.hair, 'Figure hair'), this.label('Head', this.headTilt, 'Figure head tilt'),
+      this.label('Arm on your left', this.armLeft, 'Figure arm on your left'), this.label('Arm on your right', this.armRight, 'Figure arm on your right'), poseActions);
+    this.guideWords.push([guideReset, 'Reset guide', 'Reset doll']);
     guideBody.append(this.label('Adjust', this.guideTarget, 'Guide to adjust'), this.guideEdit, this.guideHint,
-      this.label('Size', this.guideSize, 'Guide size'), this.guideSizeValue, guideMoves, guideReset);
+      this.label('Size', this.guideSize, 'Guide size'), this.guideSizeValue, guideMoves, guideReset, this.figureTools);
     this.guideAdjust.append(guideSummary, guideBody);
     const updateGuideFocus = () => {
       if (this.adjustingGuide) this.placingPin = false;
@@ -223,9 +341,34 @@ export class Pinboard {
     explanation.textContent = 'A flat guide for arranging clothes. It does not resize your paper. Pins are decorative; drag the paper to move it.';
     this.photo = this.button('Photograph', () => this.setPhotoMode(true));
     finishBody.append(this.label('Surface', this.surface, 'Board surface'), this.label('Pins', this.pinStyle, 'Pin style'), pinActions,
-      this.label('Outfit guide', this.guide, 'Figure guide'), this.guideAdjust, explanation, guideLabel, this.label('Light', this.lighting, 'Board lighting'), this.photo);
+      this.label('Outfit guide', this.guide, 'Figure guide'), this.label('Guide style', this.guideStyle, 'Figure guide style'), this.guideAdjust, explanation, guideLabel, this.label('Light', this.lighting, 'Board lighting'), this.photo);
+    // Scenery: cut card pinned behind the dolls. It is added, moved and removed here or by dragging.
+    const scenerySummary = document.createElement('summary'); scenerySummary.textContent = 'Scenery';
+    const sceneryBody = document.createElement('div'); sceneryBody.className = 'board-finish-controls';
+    this.sceneryPanel.className = 'board-scenery';
+    this.sceneryAdd.add(new Option('Choose a piece…', ''));
+    for (const kind of SCENERY_KINDS) this.sceneryAdd.add(this.sceneryOption(SCENERY_NAMES[kind], kind, kind));
+    this.sceneryAdd.onchange = () => { const kind = this.sceneryAdd.value as SceneryKind | ''; if (kind) this.addScenery(kind); };
+    this.sceneryPick.onchange = () => { this.sceneryChosen = this.sceneryPick.value || undefined; this.refresh(); this.render(); };
+    const sceneryMoves = document.createElement('div'); sceneryMoves.className = 'editor-actions';
+    for (const [name, x, y] of [['Scenery left', -1, 0], ['Scenery right', 1, 0], ['Scenery up', 0, 1], ['Scenery down', 0, -1]] as const) {
+      const button = this.button(name, () => this.mutate(() => { const piece = this.chosenScenery(); if (piece) this.writeScenery(piece.id, piece.x + x*.08, piece.y + y*.08); }, true));
+      this.sceneryTools.push(button); sceneryMoves.append(button);
+    }
+    const sceneryRemove = this.button('Remove scenery', () => this.mutate(() => {
+      const a = this.state.appearance, piece = this.chosenScenery(); if (!a?.scenery || !piece) return;
+      a.scenery = a.scenery.filter(other => other.id !== piece.id); if (!a.scenery.length) delete a.scenery;
+    }, true));
+    this.sceneryTools.push(sceneryRemove);
+    const sceneryHint = document.createElement('p'); sceneryHint.className = 'editor-readout';
+    sceneryHint.textContent = 'Scenery is pinned behind the dolls and stays where you pin it. Drag it where no paper or doll covers it, or use the arrows.';
+    this.sceneryWords.className = 'editor-readout'; this.sceneryWords.id = 'pinboard-scenery-words'; this.sceneryPick.setAttribute('aria-describedby', this.sceneryWords.id);
+    sceneryBody.append(this.label('Add', this.sceneryAdd, 'Add scenery'), this.label('Piece', this.sceneryPick, 'Scenery piece'), this.sceneryWords, sceneryMoves, sceneryRemove, sceneryHint);
+    this.sceneryPanel.append(scenerySummary, sceneryBody);
+    this.sceneryPanel.addEventListener('toggle', () => { this.refresh(); this.render(); });
+    finishBody.append(this.sceneryPanel);
     finish.append(summary, finishBody);
-    tools.append(sourceLabel, sizeLabel, this.sizeNote, this.add, workshop, finish, formatLabel, selectionLabel, this.savedSize, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
+    tools.append(sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
     const photoBar = document.createElement('div'); photoBar.className = 'board-photo-bar';
     this.photoSave = this.button('Save photograph', () => { void this.exportPNG(); }); this.photoSave.classList.add('btn-primary');
     photoBar.append(this.button('Back to arranging', () => this.setPhotoMode(false)), this.photoSave);
@@ -247,14 +390,29 @@ export class Pinboard {
       this.finishTilt(); this.finishGuideSize();
       if (this.movingGuide) {
         const id = this.activeGuide(), info = this.decor.guideInfo(id); if (!info) return;
-        this.drag = { kind: 'guide', id: e.pointerId, x: e.clientX, y: e.clientY, guide: id, start: { ...info.pose }, before: copyBoard(this.state), moved: false };
+        this.drag = { kind: 'guide', id: e.pointerId, x: e.clientX, y: e.clientY, guide: id, start: { ...info.pose }, before: copyBoard(this.state), moved: false, carry: this.dollCarry(id) };
         this.canvas.setPointerCapture(e.pointerId); this.canvas.focus({ preventScroll: true }); e.preventDefault(); return;
       }
       const r = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
       ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1, 1-(e.clientY-r.top)/r.height*2), this.camera);
       this.arrangement.updateMatrixWorld(true);
       const hit = ray.intersectObjects([...this.groups.values()], true).find(h => h.object instanceof THREE.Mesh);
-      if (!hit) return;
+      if (!hit) {
+        // No paper here. Card that shows is the figure herself: pick her up with what she is wearing.
+        if (this.placingPin) return;
+        const doll = this.paperFigure ? this.decor.guideAt(ray.ray.origin.x, ray.ray.origin.y) : undefined, info = doll && this.decor.guideInfo(doll);
+        if (doll && info) {
+          if (doll !== 'one') this.guideTarget.value = doll;
+          this.drag = { kind: 'guide', id: e.pointerId, x: e.clientX, y: e.clientY, guide: doll, start: { ...info.pose }, before: copyBoard(this.state), moved: false, carry: this.dollCarry(doll) };
+        } else {
+          // Neither paper nor doll: scenery behind them can be moved from wherever it shows.
+          const piece = this.decor.sceneryAt(ray.ray.origin.x, ray.ray.origin.y), at = piece && this.decor.sceneryInfo(piece); if (!piece || !at) return;
+          this.sceneryChosen = piece;
+          this.drag = { kind: 'scenery', id: e.pointerId, x: e.clientX, y: e.clientY, piece, start: { x: at.x, y: at.y }, before: copyBoard(this.state), moved: false };
+        }
+        this.canvas.setPointerCapture(e.pointerId); this.canvas.focus({ preventScroll: true }); e.preventDefault();
+        this.refresh(); this.render(); return;
+      }
       let group = hit.object; while (group.parent !== this.arrangement && group.parent) group = group.parent;
       const id = group.userData.boardId as string;
       if (this.placingPin) {
@@ -273,8 +431,13 @@ export class Pinboard {
       if (Math.hypot(e.clientX-d.x, e.clientY-d.y) < 6 && !d.moved) return;
       d.moved = true;
       const r = this.canvas.getBoundingClientRect();
+      if (d.kind === 'scenery') {
+        this.writeScenery(d.piece, d.start.x + (e.clientX-d.x)/r.width*this.layout.width, d.start.y - (e.clientY-d.y)/r.height*this.layout.height);
+        this.refresh(); this.render(); return;
+      }
       if (d.kind === 'guide') {
-        this.writeGuide(d.guide, { ...d.start, x: d.start.x + (e.clientX-d.x)/r.width*this.layout.width,
+        if (d.carry) this.applyDoll(d.guide, d.carry, (e.clientX-d.x)/r.width*this.layout.width, -(e.clientY-d.y)/r.height*this.layout.height);
+        else this.writeGuide(d.guide, { ...d.start, x: d.start.x + (e.clientX-d.x)/r.width*this.layout.width,
           y: d.start.y - (e.clientY-d.y)/r.height*this.layout.height });
         this.refresh(); this.render(); return;
       }
@@ -301,15 +464,94 @@ export class Pinboard {
   private focusPaper() {
     // Closing the guide controls makes the outline's handoff explicit while
     // preserving every guide pose. Only Move guide changes canvas dragging.
-    this.movingGuide = false; this.guideAdjust.open = false;
+    this.movingGuide = false; this.guideAdjust.open = false; this.sceneryPanel.open = false;
   }
   private writeGuide(id: GuideId, pose: GuideTransform) {
     const appearance = this.state.appearance; if (!appearance) return;
     appearance.guideTransforms = { ...appearance.guideTransforms, [id]: this.decor.constrainGuide(id, pose) };
   }
+  /** A picker entry for a scenery piece. What the piece says is its description, so it is announced with its name. */
+  private sceneryOption(name: string, value: string, kind: SceneryKind): HTMLOptionElement {
+    const option = new Option(name, value), words = SCENERY_WORDS[kind];
+    if (words) option.title = words;
+    return option;
+  }
+  private chosenScenery() { return this.state.appearance?.scenery?.find(piece => piece.id === this.sceneryChosen); }
+  private get adjustingScenery() { return this.finish.open && this.sceneryPanel.open && !!this.chosenScenery(); }
+  /** Pin a scenery piece where the board allows. The stored place is always one it can stand at. */
+  private writeScenery(id: string, x: number, y: number) {
+    const piece = this.state.appearance?.scenery?.find(other => other.id === id); if (!piece) return;
+    this.syncDecor(); Object.assign(piece, this.decor.constrainScenery(piece.kind, x, y));
+  }
+  private addScenery(kind: SceneryKind) {
+    if (!this.state.appearance) return;
+    const id = crypto.randomUUID();
+    this.mutate(() => {
+      const a = this.state.appearance!, count = a.scenery?.length ?? 0, { height } = this.layout;
+      // The ground is where a doll's feet are when she has not been moved. A stall and a crate stand on it; flags hang near the top.
+      const y = kind === 'bunting' ? height/2 - .5 : kind === 'ticket' ? height/2 - .9 : kind === 'stall' ? .4 : kind === 'twig' ? -.42 : kind === 'fish' ? -.6 : -1.4;
+      a.scenery = [...(a.scenery ?? []), { id, kind, x: count * .12, y }];
+      this.writeScenery(id, count * .12, y);
+    }, true);
+    this.sceneryChosen = id; this.refresh(); this.render();
+    this.status.textContent = `${SCENERY_NAMES[kind]} pinned behind the dolls.${SCENERY_WORDS[kind] ? ` It reads: ${SCENERY_WORDS[kind]}` : ''} Drag it, or use the scenery arrows.`;
+  }
+  private get paperFigure() { const a = this.state.appearance; return !!a && a.guide !== 'none' && a.guideStyle === 'paper'; }
+  private look(id: GuideId): Required<FigureLook> {
+    return { hair: 'bob', head: 0, left: PAPER_FIGURE_DEFAULT_ARM, right: PAPER_FIGURE_DEFAULT_ARM, ...this.state.appearance?.figures?.[id] };
+  }
+  private writeLook(id: GuideId, change: FigureLook) {
+    const appearance = this.state.appearance; if (!appearance) return;
+    appearance.figures = { ...appearance.figures, [id]: { ...appearance.figures?.[id], ...change } };
+  }
+  /** A doll with what she wears and holds (see `takenBy`), and how far the whole doll may travel before any part meets the board's edge. */
+  private dollCarry(id: GuideId): DollCarry | undefined {
+    if (!this.paperFigure) return;
+    this.syncDecor();
+    const info = this.decor.guideInfo(id), region = this.decor.guideRegion(id); if (!info || !region) return;
+    const { width, height } = this.layout;
+    const x: [number, number] = [-width/2 + MARGIN - region.min.x, width/2 - MARGIN - region.max.x];
+    const y: [number, number] = [-height/2 + MARGIN - region.min.y, height/2 - MARGIN - region.max.y];
+    const items: DollCarry['items'] = [];
+    this.position();
+    for (const { id: piece, box, held } of takenBy(this.decor, id, this.groups)) {
+      const item = this.state.items.find(i => i.id === piece); if (!item) continue;
+      items.push({ id: item.id, x: item.x, y: item.y, ...(held ? { held } : {}) });
+      // Every part of the doll stays on the board, so she keeps her shape at the edges.
+      const lx = -width/2 + MARGIN - box.min.x, hx = width/2 - MARGIN - box.max.x, ly = -height/2 + MARGIN - box.min.y, hy = height/2 - MARGIN - box.max.y;
+      if (lx <= hx) { x[0] = Math.max(x[0], lx); x[1] = Math.min(x[1], hx); }
+      if (ly <= hy) { y[0] = Math.max(y[0], ly); y[1] = Math.min(y[1], hy); }
+    }
+    const within = ([low, high]: [number, number], d: number) => Math.max(Math.min(low, 0), Math.min(Math.max(high, 0), d));
+    return { start: { ...info.pose }, items, limit: (dx, dy) => [within(x, dx), within(y, dy)] };
+  }
+  /** What came with her, in a sentence. A piece in her hand is named, so a hand-over can be seen to have happened. */
+  private carried(carry: DollCarry): string {
+    const held = carry.items.filter(item => item.held), wearing = carry.items.length - held.length;
+    const name = (id: string) => this.state.items.find(item => item.id === id)?.title.split(' · ')[0] ?? 'piece';
+    const parts = [
+      ...(wearing ? [`the ${wearing === 1 ? 'piece' : `${wearing} pieces`} she is wearing`] : []),
+      ...(held.length === 1 ? [`the ${name(held[0].id)} in her hand`] : held.length ? [`the ${held.length} pieces in her hands`] : []),
+    ];
+    return parts.length ? `She moved with ${parts.join(' and ')}. Undo puts ${carry.items.length === 1 ? 'it' : 'them all'} back.` : 'She moved. Nothing is pinned on her yet.';
+  }
+  /** Move the figure and what she wears by one shared amount. Returns the amount the board allowed. */
+  private applyDoll(id: GuideId, carry: DollCarry, dx: number, dy: number): [number, number] {
+    const [mx, my] = carry.limit(dx, dy);
+    this.writeGuide(id, { ...carry.start, x: carry.start.x + mx, y: carry.start.y + my });
+    for (const worn of carry.items) {
+      const item = this.state.items.find(i => i.id === worn.id); if (item) { item.x = worn.x + mx; item.y = worn.y + my; }
+    }
+    this.position();
+    return [mx, my];
+  }
   private nudgeGuide(x: number, y: number) {
     const id = this.activeGuide(), info = this.decor.guideInfo(id); if (!info) return;
-    this.mutate(() => this.writeGuide(id, { ...info.pose, x: info.pose.x + x*.08, y: info.pose.y + y*.08 }), true);
+    this.mutate(() => {
+      const carry = this.dollCarry(id);
+      if (carry) this.applyDoll(id, carry, x*.08, y*.08);
+      else this.writeGuide(id, { ...info.pose, x: info.pose.x + x*.08, y: info.pose.y + y*.08 });
+    }, true);
   }
   private finishGuideSize() {
     if (!this.guideBefore) return;
@@ -356,6 +598,21 @@ export class Pinboard {
     this.size.value = String(selected);
     this.sizeNote.textContent = `${source.companionCm?.length ? `New capture: ${describePaperSize(startingPaperSize(source, selected))}. ` : ''}Workshop is a close-up; this square size applies to the next capture. Printed features stay aligned. Pinned pieces keep their size.`;
   }
+  /** Put a prepared scene on the board as one change. It is read under the saved board's own rules, and its pieces get ids of their own. */
+  private async openScene(scene: Scene) {
+    if (this.exporting) return;
+    this.sceneButtons.forEach(button => button.disabled = true);
+    try {
+      const next = this.store.parse(await scene.board());
+      next.items = next.items.map(item => ({ ...item, id: crypto.randomUUID() })); next.selected = null;
+      if (next.appearance?.scenery) next.appearance.scenery = next.appearance.scenery.map(piece => ({ ...piece, id: crypto.randomUUID() }));
+      const replaced = isArrangement(this.state);
+      this.focusPaper(); this.mutate(() => { this.state = next; });
+      this.status.textContent = `${scene.title} is open. ${scene.story} ${scene.hint}`
+        + (replaced ? ' Undo brings your board back.' : '');
+    } catch { this.status.textContent = 'This scene could not be opened. Your board is unchanged.'; }
+    this.sceneWaiting = undefined; this.refresh();
+  }
   private checkpoint(before: BoardState) { this.history.push(before); if (this.history.length > 20) this.history.shift(); }
   private mutate(action: () => void, keepGuideMode = false) {
     if (this.exporting) return;
@@ -377,6 +634,10 @@ export class Pinboard {
     if (d.moved && commit) { this.checkpoint(d.before); this.persist(); }
     else if (d.moved) this.state = d.before;
     this.position(); this.refresh(); this.render();
+    if (d.kind === 'scenery' && d.moved && commit) this.status.textContent = 'Scenery pinned. It stays here when the dolls move.';
+    if (d.kind === 'guide' && d.carry && d.moved && commit) {
+      this.status.textContent = this.carried(d.carry);
+    }
   }
   private nudge(x: number, y: number) {
     if (!this.selected()) return;
@@ -416,6 +677,25 @@ export class Pinboard {
     this.title.focus({ preventScroll: true }); this.dialog.scrollTop = 0; this.render();
   }
   private refresh() {
+    this.sceneAsk.hidden = !this.sceneWaiting; this.sceneButtons.forEach(button => button.disabled = this.exporting);
+    // One entry at a time: on the board while it is fresh, in the tools once something is arranged.
+    const arranged = isArrangement(this.state);
+    this.welcome.hidden = arranged || this.photoMode; this.sceneList.hidden = !arranged;
+    const scenery = this.state.appearance?.scenery ?? [];
+    if (!scenery.some(piece => piece.id === this.sceneryChosen)) this.sceneryChosen = scenery.at(-1)?.id;
+    const counts = new Map<SceneryKind, number>();
+    this.sceneryPick.replaceChildren(...(scenery.length ? scenery.map(piece => {
+      const n = (counts.get(piece.kind) ?? 0) + 1; counts.set(piece.kind, n);
+      return this.sceneryOption(scenery.filter(other => other.kind === piece.kind).length > 1 ? `${SCENERY_NAMES[piece.kind]} ${n}` : SCENERY_NAMES[piece.kind], piece.id, piece.kind);
+    }) : [new Option('No scenery yet', '')]));
+    this.sceneryPick.value = this.sceneryChosen ?? ''; this.sceneryPick.disabled = !scenery.length;
+    this.sceneryAdd.value = ''; this.sceneryAdd.disabled = !this.state.appearance || scenery.length >= MAX_SCENERY;
+    this.sceneryTools.forEach(button => button.disabled = !scenery.length);
+    const chosen = this.chosenScenery(), reads = chosen && SCENERY_WORDS[chosen.kind];
+    this.sceneryWords.textContent = reads ? `${SCENERY_NAMES[chosen.kind]} reads: ${reads}` : ''; this.sceneryWords.hidden = !reads;
+    this.boardDescribed.textContent = scenery.length ? `Pinned behind the dolls: ${scenery.map(piece => SCENERY_WORDS[piece.kind]
+      ? `${SCENERY_NAMES[piece.kind]}, which reads “${SCENERY_WORDS[piece.kind]}”` : `${SCENERY_NAMES[piece.kind]}.`).join(' ')}` : '';
+    if (scenery.length) this.canvas.setAttribute('aria-describedby', this.boardDescribed.id); else this.canvas.removeAttribute('aria-describedby');
     this.title.textContent = `Your pinboard · ${this.state.items.length}/${MAX_PIECES}`;
     this.format.value = this.state.format ?? 'standard';
     this.note.textContent = `${this.state.format === 'roomy' ? 'Roomy gives more arranging space; pieces appear smaller in the overview. ' : ''}PNG · ${this.layout.exportWidth} × ${this.layout.exportHeight}. Board saves on this device. Undo keeps the last 20 changes in this tab.`;
@@ -436,6 +716,9 @@ export class Pinboard {
     this.guide.value = appearance?.guide ?? 'none'; this.lighting.value = appearance?.lighting ?? 'original';
     this.pinStyle.disabled = this.guide.disabled = this.lighting.disabled = !appearance;
     this.guideInPhoto.checked = appearance?.guideInPhoto ?? false; this.guideInPhoto.disabled = !appearance || appearance.guide === 'none';
+    const paperFigure = this.paperFigure;
+    this.guideStyle.value = appearance?.guideStyle === 'paper' ? 'paper' : 'outline';
+    this.guideStyle.disabled = !appearance || appearance.guide === 'none';
     this.background.disabled = !!appearance;
     this.background.closest('label')!.hidden = !!appearance;
     this.placePin.disabled = this.resetPin.disabled = !this.selected() || !appearance || appearance.pins === 'none';
@@ -445,29 +728,44 @@ export class Pinboard {
     const guideId = this.activeGuide(), info = this.decor.guideInfo(guideId);
     this.guideAdjust.hidden = !info;
     const ids: GuideId[] = appearance?.guide === 'one' ? ['one'] : ['left', 'right'];
-    this.guideTarget.replaceChildren(...ids.map(id => new Option(id === 'one' ? 'Figure guide' : id === 'left' ? 'Guide 1' : 'Guide 2', id)));
+    this.guideTarget.replaceChildren(...ids.map(id => new Option(paperFigure ? (id === 'one' ? 'Doll' : id === 'left' ? 'Doll 1' : 'Doll 2')
+      : id === 'one' ? 'Figure guide' : id === 'left' ? 'Guide 1' : 'Guide 2', id)));
     this.guideTarget.value = guideId; this.guideTarget.disabled = ids.length === 1;
     this.guideSize.disabled = this.guideEdit.disabled = !info;
     this.guideTools.forEach(b => b.disabled = !info);
     if (!info) this.movingGuide = false;
-    this.guideEdit.textContent = this.movingGuide ? 'Done moving guide' : 'Move guide';
+    this.guideEdit.textContent = paperFigure ? (this.movingGuide ? 'Done moving doll' : 'Move doll') : this.movingGuide ? 'Done moving guide' : 'Move guide';
+    for (const [node, guide, doll] of this.guideWords) node.textContent = paperFigure ? doll : guide;
     this.guideEdit.setAttribute('aria-pressed', String(this.movingGuide));
-    const guideName = guideId === 'one' ? 'the figure guide' : guideId === 'left' ? 'Guide 1' : 'Guide 2';
-    this.guideHint.textContent = this.movingGuide ? `Drag anywhere on the board to move ${guideName}. Clothes stay in place.`
-      : `The outline marks ${guideName}. Use Size or the guide arrows; Move guide enables dragging.`;
+    const guideName = paperFigure ? (guideId === 'one' ? 'the doll' : guideId === 'left' ? 'Doll 1' : 'Doll 2')
+      : guideId === 'one' ? 'the figure guide' : guideId === 'left' ? 'Guide 1' : 'Guide 2';
+    this.guideHint.textContent = paperFigure
+      ? this.movingGuide ? `Drag anywhere on the board to move ${guideName}. What she wears and holds comes with her.`
+        : `The outline marks ${guideName}. Drag her by her head, a hand or a foot, or use Move doll. What she wears and holds comes with her.`
+      : this.movingGuide ? `Drag anywhere on the board to move ${guideName}. Clothes stay in place.`
+        : `The outline marks ${guideName}. Use Size or the guide arrows; Move guide enables dragging.`;
     this.caption.textContent = this.movingGuide ? this.guideHint.textContent : this.placingPin
       ? 'Tap visible paper on the selected piece to place its pin.'
       : this.adjustingGuide ? `${this.guideHint.textContent} Select paper to return to arranging it.`
-        : 'Select paper to move it. The outline marks your selection and stays out of the PNG.';
+        : paperFigure && info ? 'Select paper to move it. Drag a doll by her head, a hand or a foot to move her with what she wears and holds. The outline stays out of the PNG.'
+          : 'Select paper to move it. The outline marks your selection and stays out of the PNG.';
     this.canvas.classList.toggle('moving-guide', this.movingGuide);
     this.canvas.setAttribute('aria-label', this.movingGuide
-      ? 'Move selected figure guide. Drag anywhere on this board, or use arrow keys. Clothes stay in place.'
+      ? paperFigure ? 'Move selected paper doll. Drag anywhere on this board, or use arrow keys. What she wears and holds comes with her.'
+        : 'Move selected figure guide. Drag anywhere on this board, or use arrow keys. Clothes stay in place.'
       : this.adjustingGuide ? `Pinboard front view. The outline marks ${guideName}. Use the guide controls to adjust it. Select paper to return to arranging; arrow keys move the selected paper.`
-        : 'Pinboard front view. Select and drag paper. Empty space does not pan. Arrow keys move the selected piece.');
+        : paperFigure && info ? 'Pinboard front view. Select and drag paper. Drag a paper doll by her head, a hand or a foot to move her with what she wears and holds. Arrow keys move the selected piece.'
+          : 'Pinboard front view. Select and drag paper. Empty space does not pan. Arrow keys move the selected piece.');
+    this.figureTools.hidden = !paperFigure || !info;
+    const look = this.look(guideId);
+    this.hair.value = look.hair; this.headTilt.value = String(look.head); this.armLeft.value = String(look.left); this.armRight.value = String(look.right);
+    this.hair.disabled = this.headTilt.disabled = this.armLeft.disabled = this.armRight.disabled = !paperFigure || !info;
+    this.headTilt.setAttribute('aria-valuetext', `${look.head} degrees`);
+    this.armLeft.setAttribute('aria-valuetext', `${look.left} degrees`); this.armRight.setAttribute('aria-valuetext', `${look.right} degrees`);
     this.guideSize.max = String(Math.round((info?.maxScale ?? 1.5)*100));
     this.guideSize.value = String(Math.round((info?.pose.scale ?? 1)*100));
     this.guideSize.setAttribute('aria-valuetext', `${this.guideSize.value} percent`);
-    this.guideSizeValue.textContent = `${this.guideSize.value}% · guide only`;
+    this.guideSizeValue.textContent = `${this.guideSize.value}% · ${paperFigure ? 'doll only' : 'guide only'}`;
     this.add.disabled = this.state.items.length >= MAX_PIECES || !this.source.length || this.source.value === '';
     this.size.disabled = !this.source.length || this.source.value === '';
     this.add.textContent = this.state.items.length >= MAX_PIECES ? `Board full · ${MAX_PIECES} pieces` : 'Pin current piece';
@@ -543,9 +841,18 @@ export class Pinboard {
   private render() {
     if (!this.renderer || !this.dialog.open || this.exporting) return;
     this.syncDecor();
-    const group = this.adjustingGuide ? this.decor.guideInfo(this.activeGuide())?.object : this.state.selected && this.groups.get(this.state.selected);
+    const doll = this.drag?.kind === 'guide' && this.drag.carry ? this.drag : undefined;
+    const scenery = this.drag?.kind === 'scenery' ? this.drag.piece : !this.drag && !this.adjustingGuide && this.adjustingScenery ? this.sceneryChosen : undefined;
+    const group = doll ? this.decor.guideInfo(doll.guide)?.object
+      : scenery ? this.decor.sceneryInfo(scenery)?.object
+      : this.adjustingGuide ? this.decor.guideInfo(this.activeGuide())?.object : this.state.selected && this.groups.get(this.state.selected);
     this.selection.visible = !!group && !this.photoMode && !this.placingPin;
-    if (group) { this.selection.box.setFromObject(group, true); this.selection.updateMatrixWorld(true); }
+    if (group) {
+      this.selection.box.setFromObject(group, true);
+      // While she is carried, the outline takes in everything that travels with her.
+      if (doll) for (const worn of doll.carry!.items) { const paper = this.groups.get(worn.id); if (paper) this.selection.box.expandByObject(paper, true); }
+      this.selection.updateMatrixWorld(true);
+    }
     const w = Math.max(1, Math.round(this.canvas.clientWidth * Math.min(devicePixelRatio, 2)));
     this.renderer.setSize(w, Math.round(w*this.layout.height/this.layout.width), false); this.renderer.render(this.scene, this.camera);
   }
