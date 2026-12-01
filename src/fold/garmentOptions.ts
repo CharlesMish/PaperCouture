@@ -47,7 +47,7 @@ export interface FoldDecision {
   choices: FoldChoice[];
 }
 const DECISIONS: Record<string, FoldDecision[]> = {
-  umbrella: [{ id: 'umbrellaState', label: 'Umbrella', title: 'Choose the umbrella arrangement', before: 'umbrella-half', choices: [{id:'open',name:'Open canopy'}, {id:'closed',name:'Closed canopy'}] }],
+  umbrella: [{ id: 'umbrellaState', label: 'Umbrella', title: 'Choose the umbrella arrangement', before: 'umbrella-start', choices: [{id:'open',name:'Open canopy'}, {id:'closed',name:'Closed canopy'}] }],
   'framed-brooch': [{ id: 'broochShape', label: 'Frame shape', title: 'Choose the folded frame', before: 'frame-top', choices: [
     { id: 'square', name: 'Square' }, { id: 'rectangle', name: 'Rectangle' },
   ] }],

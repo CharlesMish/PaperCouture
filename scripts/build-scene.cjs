@@ -12,6 +12,7 @@
 // near hands. A piece with "placement" takes that named starting point for its print
 // from the Position print dialog, in place of a "turn". An optional x offsets a worn
 // piece from the centre line. A hand index places a mitten on the posed hand.
+// "grip": true anchors the umbrella by its handle instead of its bounding-box centre.
 // "scenery" lists cut card pinned behind them: { kind, x, y }, in pinning order.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
@@ -58,11 +59,19 @@ const target = path.join(folder, `${name}.board.json`), key = 'paper-couture.pin
         const anchor = piece.hand === undefined ? recipe.dolls[piece.on] : b.decor.guideHands(piece.on)[piece.hand];
         return { x: piece.laid?.x ?? anchor.x + (piece.x ?? 0), y: piece.laid?.y ?? anchor.y + (piece.y ?? 0) };
       }
+      function anchorPoint(piece, item) {
+        if (!piece.grip) return middle(item);
+        const part = [...item.snapshot.parts].reverse().find(part => part.kind === 'mesh' && item.snapshot.materials[part.material].paper?.id === 'slate-grain');
+        if (!part) throw new Error('Missing umbrella handle');
+        const m = part.matrix, gx = m[12] - .4 * m[4], gy = m[13] - .4 * m[5];
+        const a = -item.tilt * Math.PI / 180;
+        return { x: item.x + gx * Math.cos(a) - gy * Math.sin(a),
+          y: item.y + gx * Math.sin(a) + gy * Math.cos(a) };
+      }
       recipe.pieces.forEach((piece, index) => {
         const item = b.state.items[index];
         item.tilt = piece.tilt ?? 0; b.position();
-        const at = middle(item);
-        const to = target(piece);
+        const at = anchorPoint(piece, item), to = target(piece);
         item.x += to.x - at.x; item.y += to.y - at.y; b.position();
       });
       b.persist(); b.render();
@@ -72,7 +81,7 @@ const target = path.join(folder, `${name}.board.json`), key = 'paper-couture.pin
         scenery: (b.state.appearance.scenery ?? []).map(piece => { const at = b.decor.sceneryInfo(piece.id); return { kind: piece.kind, x: at.x, y: at.y }; }),
         carries: Object.fromEntries(sides.map(s => [s, b.dollCarry(s).items.map(i => names[i.id] + (i.held ? ' (held)' : ''))])),
         onBoard: b.state.items.every(item => { const x = box(item); return x.min.x >= -width / 2 + margin - 1e-6 && x.max.x <= width / 2 - margin + 1e-6 && x.min.y >= -height / 2 + margin - 1e-6 && x.max.y <= height / 2 - margin + 1e-6; }),
-        offCentre: Object.fromEntries(recipe.pieces.filter(p => p.on).map(p => [p.name, middle(b.state.items[recipe.pieces.indexOf(p)]).x - target(p).x])) };
+        offCentre: Object.fromEntries(recipe.pieces.filter(p => p.on).map(p => [p.name, Math.hypot(anchorPoint(p, b.state.items[recipe.pieces.indexOf(p)]).x - target(p).x, anchorPoint(p, b.state.items[recipe.pieces.indexOf(p)]).y - target(p).y)])) };
     }, recipe);
     // The scene must open as its recipe describes it.
     assert.equal(report.saveWarning, '', 'The board saved like any other');
@@ -80,7 +89,7 @@ const target = path.join(folder, `${name}.board.json`), key = 'paper-couture.pin
     for (const side of sides) assert.deepEqual(report.stood[side], { x: recipe.dolls[side].x, y: recipe.dolls[side].y, scale: 1 }, `The ${side} doll stands where the recipe puts her`);
     assert(report.onBoard, 'Every piece is on the board');
     assert.deepEqual(report.scenery, (recipe.scenery ?? []).map(({ kind, x, y }) => ({ kind, x, y })), 'Scenery stands where the recipe pins it, without being pushed in from an edge');
-    for (const [piece, off] of Object.entries(report.offCentre)) assert(Math.abs(off) < 1e-6, `${piece} is centred where the recipe puts it (${off})`);
+    for (const [piece, off] of Object.entries(report.offCentre)) assert(Math.abs(off) < 1e-6, `${piece} has its centre or grip where the recipe puts it (${off})`);
     for (const side of sides) {
       // A piece laid out beside her is not on her, so she must not take it when she is picked up.
       const wears = recipe.pieces.filter(p => p.on === side && p.hand === undefined && !p.laid).map(p => p.name), holds = recipe.pieces.filter(p => p.between?.includes(side) || (p.on === side && p.hand !== undefined && !p.laid)).map(p => `${p.name} (held)`);

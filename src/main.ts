@@ -328,12 +328,12 @@ const pinboard = new Pinboard(app, {
         paperSize: { key: `accessory:${accessoryId}:${editingCentre ? 'centre' : garmentId}`, referenceCm: REFERENCE_SQUARE_CM, recommendedCm: Math.round(suggested * 100) / 100 } }];
     }
     if (garmentId === 'umbrella' && umbrellaHandle) return [{
-      refold: refoldPattern(garmentId, garmentOptions), title: `Paper umbrella · ${garmentPaper.name}`,
+      foldRecipe: refoldPattern(garmentId, garmentOptions), title: `Paper umbrella · ${garmentPaper.name}`,
       objects: [sheet.group, umbrellaHandle], angle: 0,
       paperSize: { key: 'garment:umbrella', referenceCm: REFERENCE_SQUARE_CM, recommendedCm: 20, companionCm: [20 * UMBRELLA_HANDLE_RATIO] },
     }];
     const refold = accessoryRoot.visible ? undefined : refoldPattern(garmentId, garmentOptions);
-    const sources: BoardSource[] = [{ refold, title: `${construction.name} · ${garmentPaper.name}`, objects: [sheet.group, lapelEdges.lines, accessoryRoot], angle: garmentDisplayAngle(garmentId),
+    const sources: BoardSource[] = [{ foldRecipe: refold, title: `${construction.name} · ${garmentPaper.name}`, objects: [sheet.group, lapelEdges.lines, accessoryRoot], angle: garmentDisplayAngle(garmentId),
       paperSize: { key: `garment:${garmentId}`, referenceCm: REFERENCE_SQUARE_CM, recommendedCm: recommendedSquareCm(garmentId),
         ...(accessoryRoot.visible ? { companionCm: accessorySquares } : {}) } }];
     if (accessoryRoot.visible) sources.push({ title: `${accessory.name} only · ${pinPaper.name}`, objects: [accessoryRoot], angle: 0,

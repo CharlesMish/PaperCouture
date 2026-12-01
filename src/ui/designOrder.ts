@@ -5,7 +5,7 @@ const featured = ['kimono', 'coat-dress', 'gown', 'sensu', 'zori', 'swing-coat',
   'wrap-top', 'mitten-left', 'mitten-right', 'boot-left', 'boot-right', 'necktie',
   'framed-brooch', 'clutch', 'hat', 'tunic', 'boat-top', 'vest', 'skirt', 'dress',
   'jacket', 'apron', 'tabard'];
-export const BROWSE_GARMENTS = [...GARMENTS].sort((a, b) => {
+export const BROWSE_GARMENTS = GARMENTS.filter(garment => garment.id !== 'umbrella').sort((a, b) => {
   const rank = (id: string) => featured.includes(id) ? featured.indexOf(id) : featured.length;
   return rank(a.id) - rank(b.id);
 });

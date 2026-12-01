@@ -94,7 +94,7 @@ async function play(page) {
   const opened = await board();
   assert.deepEqual(await wears(), ['Camp-collar shirt', 'Wrap skirt']);
   const apron = opened.items.find(item => item.title.startsWith('Bib apron'));
-  assert.equal(apron.refold.design, 'apron');
+  assert.equal(apron.foldRecipe.design, 'apron');
   assert.equal(apron.snapshot.materials.find(m => m.paper?.side === 'front').paper.turns, 2);
   await capture('print-fair-opening');
   const sample = recipe.pieces.find(p => p.name === 'apron');

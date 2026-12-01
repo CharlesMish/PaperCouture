@@ -100,6 +100,11 @@ export class StudioControls {
       this.accessory.value = available[0];
     }
     this.designPicker.render(id, accessoryMode);
+    // A scene/refold can open the umbrella study without offering it as a
+    // generally ready design in the ordinary chooser.
+    const study = this.design.querySelector('option[value="umbrella"]');
+    if (id === 'umbrella' && !study) this.design.add(new Option('Paper umbrella study', 'umbrella'));
+    else if (id !== 'umbrella') study?.remove();
     this.design.value = id; this.design.disabled = accessoryMode;
     this.kept = { id: activeAccessory, attached };
     this.edit.textContent = this.actionLabel();

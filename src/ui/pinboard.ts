@@ -2,7 +2,7 @@ import { openRefoldTable, refoldName } from './refoldTable';
 import * as THREE from 'three';
 import { PAPERS } from '../papers';
 import { rotationCheckPaper } from '../papers/rotationCheck';
-import { BACKGROUNDS, Background, BoardAppearance, BoardItem, RefoldPattern, patternField, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind, visibleSurface } from '../board/model';
+import { BACKGROUNDS, Background, BoardAppearance, BoardItem, RefoldPattern, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind, visibleSurface } from '../board/model';
 import { SCENERY_NAMES, SCENERY_WORDS } from '../board/scenery';
 import { PAPER_FIGURE_DEFAULT_ARM, PAPER_FIGURE_NECK } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
@@ -29,7 +29,7 @@ interface DollCarry {
   limit(dx: number, dy: number): [number, number];
 }
 
-export interface BoardSource { refold?: RefoldPattern; title: string; objects: THREE.Object3D[]; angle: number; paperSize?: PaperSizeSource }
+export interface BoardSource { foldRecipe?: RefoldPattern; title: string; objects: THREE.Object3D[]; angle: number; paperSize?: PaperSizeSource }
 
 export class Pinboard {
   readonly dialog = document.createElement('dialog');
@@ -212,18 +212,18 @@ export class Pinboard {
     this.pieces.onchange = () => { this.focusPaper(); this.placingPin = false; this.finishDrag(false); this.state.selected = this.pieces.value; this.refresh(); this.render(); };
     this.refold = this.button('Refold', () => {
       const item = this.selected();
-      const pattern = item?.refold ?? item?.foldRecipe;
+      const pattern = item?.foldRecipe;
       if (!item || !pattern) return;
       this.cancelSceneLoad();
       openRefoldTable(item, pattern, (title, snapshot, updated) => {
         const grip = umbrellaGrip(item);
-        const nextGrip = umbrellaGrip({ ...item, snapshot, [patternField(updated)]: updated });
+        const nextGrip = umbrellaGrip({ ...item, snapshot, foldRecipe: updated });
         const localShift = grip && nextGrip ? { x: grip.x - nextGrip.x, y: grip.y - nextGrip.y } : { x: 0, y: 0 };
         const offset = new THREE.Vector3(localShift.x, localShift.y, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), -item.tilt * Math.PI / 180);
         if (grip && nextGrip && !this.replacementFits(item, snapshot, offset))
           return 'This fold needs more room. Cancel refold, move the umbrella away from the board edge, and try again.';
         this.mutate(() => {
-          item.title = title; item.snapshot = snapshot; item[patternField(updated)] = updated;
+          item.title = title; item.snapshot = snapshot; item.foldRecipe = updated;
           item.x += offset.x; item.y += offset.y;
           if (item.pin) item.pin = { x: item.pin.x - localShift.x, y: item.pin.y - localShift.y };
         });
@@ -770,7 +770,7 @@ export class Pinboard {
       const paperSize = startingPaperSize(sizing, side);
       this.mutate(() => {
         const id = newBoardId(), offset = this.state.items.length * .16;
-        this.state.items.push({ id, title: source.title, snapshot, paperSize, ...(source.refold ? { [patternField(source.refold)]: source.refold } : {}), x: offset, y: -offset, tilt: 0 }); this.state.selected = id;
+        this.state.items.push({ id, title: source.title, snapshot, paperSize, ...(source.foldRecipe ? { foldRecipe: source.foldRecipe } : {}), x: offset, y: -offset, tilt: 0 }); this.state.selected = id;
       });
       this.constrain(this.state.selected!); this.persist(); this.refresh(); this.render();
       this.status.textContent = 'Piece pinned. Return to folding to make another; this capture will stay as it is.';
@@ -779,16 +779,16 @@ export class Pinboard {
   /** Old scene pieces have random ids. Match the authored fold by geometry,
    * which is unchanged by a board move, a new paper size or a different pin. */
   private async recoverScenePatterns() {
-    const candidates = this.state.items.filter(item => !item.refold && !item.foldRecipe && item.paperSize && !item.paperSize.companionCm?.length);
+    const candidates = this.state.items.filter(item => !item.foldRecipe && item.paperSize && !item.paperSize.companionCm?.length);
     if (!candidates.length) return;
     try {
       const originals = (await Promise.all(SCENES.map(scene => scene.board().then(raw => this.store.parse(raw).items)))).flat();
       for (const item of candidates) {
         const geometry = JSON.stringify(item.snapshot.geometries);
-        const original = originals.find(other => (other.refold || other.foldRecipe) && other.title === item.title
+        const original = originals.find(other => other.foldRecipe && other.title === item.title
           && other.snapshot.parts.length === item.snapshot.parts.length && JSON.stringify(other.snapshot.geometries) === geometry);
-        const recipe = original?.refold ?? original?.foldRecipe;
-        if (recipe) item[patternField(recipe)] = recipe;
+        const recipe = original?.foldRecipe;
+        if (recipe) item.foldRecipe = recipe;
       }
       if (this.dialog.open) this.refresh();
     } catch { /* Frozen pieces remain usable if the authored scene cannot be loaded. */ }
@@ -847,7 +847,7 @@ export class Pinboard {
     if (!this.state.items.length) this.pieces.add(new Option('No pinned pieces yet', ''));
     this.pieces.value = this.state.selected ?? '';
     const saved = this.selected();
-    const pattern = saved?.refold ?? saved?.foldRecipe;
+    const pattern = saved?.foldRecipe;
     this.refold.hidden = !pattern;
     if (pattern) this.refold.textContent = `Refold this ${refoldName(pattern.design)}`;
     const umbrella = this.chosenUmbrella();

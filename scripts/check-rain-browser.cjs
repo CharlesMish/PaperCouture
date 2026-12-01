@@ -62,6 +62,8 @@ function sameGrip(actual, expected) {
     await page.waitForFunction(() => paperCouture.pinboard.state.items.length === 5);
     const closed = await read(), original = umbrellaOf(closed), originalGrip = grip(original);
     assert.equal(original.foldRecipe.umbrella, 'closed');
+    const handAtOpen = await page.evaluate(() => { const p = paperCouture.pinboard.decor.guideHands('one')[1]; return {x:p.x,y:p.y}; });
+    sameGrip(originalGrip, handAtOpen);
     assert.deepEqual(original.paperSize.companionCm, [original.paperSize.sideCm * .8]);
     await photograph('rain-closed');
     await button('Open umbrella').click();

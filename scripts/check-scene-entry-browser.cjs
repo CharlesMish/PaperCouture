@@ -62,6 +62,7 @@ const boardKey = 'paper-couture.pinboard.v1';
     await button('Continue my board').click();
     assert.equal(await saved(), dressed);
     await button('Return to piece').click();
+    await page.waitForURL(url => url.searchParams.get('design') === 'dress');
     assert.equal(new URL(page.url()).searchParams.get('design'), 'dress', 'returning from a scene restores a shareable studio URL');
     await page.getByRole('button', { name: /^View board/ }).click();
     await button('Refold this coat-dress').click();

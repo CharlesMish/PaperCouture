@@ -10,6 +10,7 @@ import type { BoardItem, FrozenPiece, PaperRecipe } from './model';
 
 export const UMBRELLA_HANDLE_RATIO = .8;
 const HANDLE_PAPER = 'slate-grain';
+// Preserve the grip in already-saved umbrellas when their construction changes.
 const HANDLE_GRIP = new THREE.Vector3(0, -.4, 0);
 
 function finishedSheet(construction: Construction, paper: PaperRecipe) {
@@ -35,7 +36,7 @@ export function makeUmbrellaHandle(): THREE.Group {
 }
 
 export function placeUmbrellaCanopy(canopy: THREE.Object3D, state: UmbrellaState) {
-  canopy.position.y = state === 'closed' ? 1.0817328362092344 : 0;
+  canopy.position.y = state === 'closed' ? .1 : 0;
 }
 
 /** Both arrangements are captures of actual folded sheets at the same scale. */

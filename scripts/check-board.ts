@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { GARMENTS } from '../src/fold/garments';
 import { DEFAULT_OPTIONS, garmentDecisions, optionsFromParams, refoldPattern, selectOption } from '../src/fold/garmentOptions';
-import { BOARD_KEY, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, MAX_PIECES, parseBoard, patternField } from '../src/board/model';
+import { BOARD_KEY, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, MAX_PIECES, parseBoard } from '../src/board/model';
 
 const paperIds = ['stripe-disc'];
 const sample: BoardState = { ...emptyBoard(), selected: 'a', items: [{ id: 'a', title: 'A pinned piece', x: 0, y: 0, tilt: 0, snapshot: {
@@ -17,7 +17,7 @@ for (const {id} of GARMENTS) {
   for (const options of choices) {
     const pattern = refoldPattern(id, options);
     const board = copyBoard(sample), item = board.items[0];
-    item.paperSize = id === 'umbrella' ? {sideCm:18,companionCm:[14.4]} : {sideCm:18}; item[patternField(pattern)] = pattern;
+    item.paperSize = id === 'umbrella' ? {sideCm:18,companionCm:[14.4]} : {sideCm:18}; item.foldRecipe = pattern;
     assert.deepEqual(parseBoard(JSON.stringify(board),paperIds),board);
     const loaded = optionsFromParams(new URLSearchParams(pattern));
     assert.deepEqual(refoldPattern(id,loaded),pattern);
@@ -31,6 +31,19 @@ for (const companionCm of [undefined, [], [14], [14.4, 14.4]]) {
 }
 for (const foldRecipe of [{design:'missing'}, {design:'coat-dress'}, {design:'coat-dress',coat:'wrong'}, {design:'camp-shirt',coat:'reverse'}]) {
   assert.throws(() => parseBoard(JSON.stringify({...sample,items:[{...sample.items[0],paperSize:{sideCm:18},foldRecipe}]}),paperIds),/Invalid refold pattern/);
+}
+// The early skirt/apron alias is admitted only at the read boundary. Geometry,
+// print, placement, ids and pins stay exact, and loading alone never writes.
+for (const design of ['skirt', 'apron'] as const) {
+  const foldRecipe = refoldPattern(design, DEFAULT_OPTIONS);
+  const canonical = {...sample, items:[{...sample.items[0], paperSize:{sideCm:18}, foldRecipe}]};
+  const legacy = {...sample, items:[{...sample.items[0], paperSize:{sideCm:18}, refold:foldRecipe}]};
+  let writes = 0;
+  const stored = JSON.stringify(legacy);
+  const legacyStore = new BoardStore(() => ({getItem:()=>stored,setItem:()=>{writes++;}}), paperIds);
+  assert.deepEqual(legacyStore.load(), canonical);
+  assert.equal(writes, 0);
+  assert.throws(() => parseBoard(JSON.stringify({...sample,items:[{...legacy.items[0],foldRecipe}]}),paperIds), /Conflicting/);
 }
 const full: BoardState = { ...sample, items: Array.from({ length: MAX_PIECES }, (_, n) => ({ ...sample.items[0], id: `piece-${n}` })), selected: 'piece-0' };
 assert.equal(MAX_PIECES, 12);

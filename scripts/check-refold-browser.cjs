@@ -157,7 +157,7 @@ async function check(page) {
 
   // Older saves have random IDs and frozen pieces without pattern metadata.
   const legacy = structuredClone(before);
-  for (const item of legacy.items) delete item.refold;
+  for (const item of legacy.items) delete item.foldRecipe;
   await page.evaluate(saved => localStorage.setItem('paper-couture.pinboard.v1', JSON.stringify(saved)), legacy);
   await page.reload();
   await settle();

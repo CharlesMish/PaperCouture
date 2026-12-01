@@ -75,13 +75,18 @@ for (const scene of SCENES) {
     }
     const box = new THREE.Box3().setFromObject(group, true);
     assert.ok(box.min.x >= -width / 2 + BOARD_MARGIN - 1e-6 && box.max.x <= width / 2 - BOARD_MARGIN + 1e-6 && box.min.y >= -height / 2 + BOARD_MARGIN - 1e-6 && box.max.y <= height / 2 - BOARD_MARGIN + 1e-6, `${named.get(item.id)} is on the board`);
-    const { on, hand, laid, x = 0, y = 0 } = recipe.pieces[index] as {
-      on?: GuideId; hand?: number; laid?: { x: number; y?: number }; x?: number; y?: number;
+    const { on, hand, laid, grip, x = 0, y = 0 } = recipe.pieces[index] as {
+      on?: GuideId; hand?: number; grip?: boolean; laid?: { x: number; y?: number }; x?: number; y?: number;
     };
     if (on) {
       const anchor = hand === undefined ? recipe.dolls[on] : decor.guideHands(on)[hand];
       const centre = box.getCenter(new THREE.Vector3());
-      assert.ok(Math.abs(centre.x - (laid?.x ?? anchor.x + x)) < 1e-6, `${named.get(item.id)} is centred where the recipe puts it`);
+      if (grip) {
+        const part = [...item.snapshot.parts].reverse().find(p => p.kind === 'mesh' && item.snapshot.materials[p.material].paper?.id === 'slate-grain');
+        assert(part, 'The umbrella has its handle');
+        centre.set(0, -.4, 0).applyMatrix4(new THREE.Matrix4().fromArray(part.matrix)).applyMatrix4(group.matrixWorld);
+      }
+      assert.ok(Math.abs(centre.x - (laid?.x ?? anchor.x + x)) < 1e-6, `${named.get(item.id)} has its centre or grip where the recipe puts it`);
       assert.ok(Math.abs(centre.y - (laid?.y ?? anchor.y + y)) < 1e-6, `${named.get(item.id)} is at the height the recipe gives`);
     }
   });

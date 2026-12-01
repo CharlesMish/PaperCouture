@@ -12,7 +12,7 @@
     { "name": "shirt", "fold": "design=camp-shirt", "paper": "slate-grain", "turn": 0, "square": 21.6, "on": "one", "y": 0.4 },
     { "name": "left-boot", "fold": "design=boot-left", "paper": "slate-grain", "turn": 0, "square": 8, "on": "one", "x": -0.3, "y": -1.6 },
     { "name": "right-boot", "fold": "design=boot-right", "paper": "slate-grain", "turn": 0, "square": 8, "on": "one", "x": 0.3, "y": -1.6 },
-    { "name": "umbrella", "fold": "design=umbrella&umbrella=closed", "paper": "asanoha", "turn": 0, "square": 20, "on": "one", "hand": 1, "x": -0.11849899396189426, "y": 0.9404832974977341, "tilt": -12 }
+    { "name": "umbrella", "fold": "design=umbrella&umbrella=closed", "paper": "asanoha", "turn": 0, "square": 20, "on": "one", "hand": 1, "grip": true, "tilt": -6 }
   ],
   "scenery": [{ "kind": "puddle", "x": -0.2, "y": -2.18 }]
 }

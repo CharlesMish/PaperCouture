@@ -16,8 +16,8 @@ for (const state of ['open','closed'] as const) {
 for (const [name,construction,levels] of [
   ['open canopy',buildUmbrellaCanopy('open'),8],
   ['closed canopy',buildUmbrellaCanopy('closed'),8],
-  // Eight layers in the stick double to sixteen at each angled elbow. These
-  // bounds measure rendered offsets, rather than the thickness of real paper.
+  // This retained-square study is explicitly outside the eight-layer simple-fold
+  // limit. Keep it out of the general chooser pending a physical paper trial.
   ['handle',buildUmbrellaHandle(),16],
 ] as const) {
   const timeline=buildTimeline(construction.ops);

@@ -22,6 +22,7 @@ const out = process.env.CAPTURE_DIR;
       const url = new URL('/', base);
       url.search = new URLSearchParams({ design: 'umbrella', umbrella: state, paper: 'asanoha', step: '99', view: 'display' });
       await page.goto(url.href);
+      assert.equal(await page.getByLabel('Garment design', {exact:true}).inputValue(), 'umbrella', 'A direct study/refold link still has a named selection');
       await page.getByRole('button', { name: 'Pinboard', exact: true }).click();
       await page.getByLabel('Starting square size', { exact: true }).selectOption('20');
       await page.getByRole('button', { name: 'Pin current piece', exact: true }).click();
