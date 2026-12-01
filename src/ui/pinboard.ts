@@ -434,7 +434,10 @@ export class Pinboard {
       const r = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
       ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1, 1-(e.clientY-r.top)/r.height*2), this.camera);
       this.arrangement.updateMatrixWorld(true);
-      const hit = ray.intersectObjects([...this.groups.values()], true).find(h => h.object instanceof THREE.Mesh);
+      let hit = ray.intersectObjects([...this.groups.values()], true).find(h => h.object instanceof THREE.Mesh);
+      // An open coat has paper behind the card. Exposed backs can still be
+      // picked up, but the neck and any undergarment get the first touch.
+      if (!hit) hit = this.decor.visibleBackAt(ray);
       if (!hit) {
         // No paper here. Card that shows is the figure herself: pick her up with what she is wearing.
         if (this.placingPin) return;
@@ -451,11 +454,11 @@ export class Pinboard {
         this.canvas.setPointerCapture(e.pointerId); this.canvas.focus({ preventScroll: true }); e.preventDefault();
         this.refresh(); this.render(); return;
       }
-      let group = hit.object; while (group.parent !== this.arrangement && group.parent) group = group.parent;
+      let group = hit.object; while (group.parent && !group.userData.boardId) group = group.parent;
       const id = group.userData.boardId as string;
       if (this.placingPin) {
         if (id !== this.state.selected) { this.status.textContent = 'Tap visible paper on the selected piece, or cancel pin placement.'; return; }
-        const local = group.worldToLocal(hit.point.clone());
+        const local = this.groups.get(id)!.worldToLocal(hit.point.clone());
         this.mutate(() => { this.selected()!.pin = { x: local.x, y: local.y }; this.placingPin = false; });
         this.status.textContent = 'Pin placed. It will stay with this piece.'; e.preventDefault(); return;
       }

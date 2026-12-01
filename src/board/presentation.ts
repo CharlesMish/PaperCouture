@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { BoardState, GuideId, GuideTransform, SceneryKind, visibleSurface } from './model';
 import { makeScenery, SCENERY_SHAPES, SceneryShape } from './scenery';
-import { makeFigureGuides, makePaperFigures, makePin, disposeDecor, figureGuideBounds, setFigureGuideStrokeScale, PAPER_FIGURE_BODY } from './decor';
+import { makeFigureGuides, makePaperFigures, makePin, disposeDecor, figureGuideBounds, setFigureGuideStrokeScale, PAPER_FIGURE_BODY, PAPER_FIGURE_NECK } from './decor';
 import { BOARD_MARGIN } from './layout';
+import { WornPanels } from './wornPanels';
 
 interface GuideSlot {
   object: THREE.Object3D; baseX: number; baseScale: number; bounds: THREE.Box3;
@@ -13,6 +14,8 @@ interface GuideSlot {
 /** Presentation objects never enter captured geometry, garment bounds, or picking. */
 export class BoardDecor {
   readonly root = new THREE.Group();
+  readonly wornPanels = new WornPanels();
+  constructor() { this.root.add(this.wornPanels.root); }
   private pins = new Map<string, THREE.Group>();
   private anchors = new Map<string, THREE.Vector3>();
   private bounds = new Map<string, THREE.Box3>();
@@ -40,6 +43,15 @@ export class BoardDecor {
   }
 
   guideInfo(id: GuideId) { return this.guides.get(id); }
+
+  /** A rear panel can show past the doll, or between the shirt's collar tips.
+   * Use the same actual card depths for picking that the photograph uses. */
+  visibleBackAt(ray: THREE.Raycaster) {
+    const back = this.wornPanels.backAt(ray);
+    if (!back) return;
+    const card = this.guide?.visible && ray.intersectObject(this.guide, true)[0];
+    return !card || card.distance > back.distance ? back : undefined;
+  }
 
   /** A pinned scenery piece as it stands on the board now. */
   sceneryInfo(id: string) { return this.scenery.get(id); }
@@ -167,6 +179,12 @@ export class BoardDecor {
       slot.object.position.set(slot.pose.x, slot.pose.y, 0);
       slot.object.scale.setScalar(slot.baseScale * slot.pose.scale);
     }
+    const necks = paper && this.guide?.visible ? [...this.guides.values()].map(slot => {
+      const scale = slot.baseScale * slot.pose.scale;
+      return { x: slot.pose.x, y: slot.pose.y + PAPER_FIGURE_NECK.y * scale, scale,
+        shirtDepth: this.guide!.position.z + (PAPER_FIGURE_NECK.bodyDepth + PAPER_FIGURE_NECK.neckDepth) / 2 * scale };
+    }) : [];
+    this.wornPanels.sync(state.items, groups, necks, this.anchors);
     // A paper figure is pinned to the board too: one pin at the crown of her head,
     // kept low so it never shows through paper laid over it.
     const figurePinStyle = paper && style !== 'none' && this.guide?.visible ? `${style}:${guideKey}` : 'none';
@@ -244,12 +262,13 @@ export class BoardDecor {
       }
       pin.visible = false;
       if (!anchor) continue;
-      const p = group.localToWorld(anchor.clone()), hit = this.hit(p.x, p.y, all);
+      const p = group.localToWorld(anchor.clone());
+      const hit = this.hit(p.x, p.y, all) ?? this.visibleBackAt(this.ray);
       if (!hit) continue;
       let owner = hit.object;
-      while (owner.parent && owner !== group && owner.parent !== group.parent) owner = owner.parent;
+      while (owner.parent && owner !== group && !owner.userData.boardId) owner = owner.parent;
       // A covered pin stays under the covering paper, rather than jumping forward.
-      if (owner !== group) continue;
+      if (owner !== group && owner.userData.boardId !== item.id) continue;
       pin.position.copy(hit.point); pin.position.z += .002; pin.rotation.z = group.rotation.z;
       pin.visible = true;
     }

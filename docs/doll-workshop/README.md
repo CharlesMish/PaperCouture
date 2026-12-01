@@ -1,5 +1,17 @@
 # Paper doll workshop
 
+## Fit an outfit on the board
+
+In **Before the Recital**, lay the coat on the gown and bring its collar to the doll’s neck. The gown shows between the open fronts. Drag the coat off and the whole folded sheet is visible again. Try the same at the camp collar in **Fish Market Saturday**.
+
+In **Finish & photograph → Adjust dolls**, set **Move** to **Doll only** to slide her under the outfit. Try **Size** at 129%. Choose **Doll and outfit** when you want to pick them up together.
+
+To change the garment’s proportions against the doll, select an individual pinned garment, enter its **Paper square (cm)**, and choose **Apply paper size**. Try the recital coat at 20 cm and 24 cm. Its upper edge holds its position, or a manually placed pin holds its spot, within the board edges. One Undo restores the previous size and placement. This control uses the recorded square of a single-sheet piece.
+
+**Original board** lets you choose a plain background and keep the dressed dolls, poses and scenery.
+
+![The card neck slips between the camp collar points, and the gown shows through the open coat](worn-layers.jpg)
+
 ## Refold the plum skirt
 
 Open **View board → The First Plum Blossom** and dress her in the capelet. Select the wrap skirt, then **Refold this skirt**. In **Position print**, choose **As drawn** to take the large blossom off her hip, or slide the print to find a placement of your own. Work through the folds and choose **Put skirt back**. The skirt returns to its place above the tucked top. One Undo brings back the previous fold. Cancel partway through to return to the board.

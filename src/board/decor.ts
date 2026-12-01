@@ -305,7 +305,10 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
 
     // The neck follows the head a little, as a strip of card would.
     const neck = new THREE.Group(); neck.position.set(hx, hy, 0); neck.rotation.z = tilt * .35;
-    neck.add(cardMesh(polygon([[-r * .27, -r * .5], [r * .27, -r * .5], [r * .27, DOLL.shoulderY - .06 - hy], [-r * .27, DOLL.shoulderY - .06 - hy]]), card, .0021));
+    // The tip slips into a camp collar. On bare card it lies over the torso.
+    const halfNeck = r * .27, neckTip = DOLL.shoulderY - .06 - hy;
+    neck.add(cardMesh(polygon([[-halfNeck, -r * .5], [halfNeck, -r * .5],
+      [halfNeck, neckTip + halfNeck], [0, neckTip], [-halfNeck, neckTip + halfNeck]]), card, PAPER_FIGURE_NECK.neckDepth));
     figure.add(neck);
 
     // One piece of card from the shoulders to the ankles: the silhouette to pin clothes on.
@@ -318,7 +321,7 @@ export function makePaperFigures(count: 1 | 2, width: number, height: number, lo
     body.lineTo(-half.at(-1)![0], half.at(-1)![1]);
     body.splineThru(half.slice(0, -1).reverse().map(([x, y]) => new THREE.Vector2(-x, y)));
     body.closePath();
-    figure.add(cardMesh(body, card, .0012));
+    figure.add(cardMesh(body, card, PAPER_FIGURE_NECK.bodyDepth));
 
     const hands: Point[] = [];
     for (const side of [-1, 1]) {
