@@ -191,7 +191,9 @@ fs.mkdirSync(out, { recursive: true });
     await control('Board surface').selectOption('natural'); await control('Pin style').selectOption('pearl');
     await control('Figure guide').selectOption('two'); await control('Board lighting').selectOption('soft');
     await control('Include guide in photograph').check();
-    const full = await state(), fullPNG = await exported('twelve-piece-presentation');
+    // Compare the durable JSON state: serialization normalizes signed zero.
+    // The following PNG equality still verifies the rendered result byte for byte.
+    const full = JSON.parse(JSON.stringify(await state())), fullPNG = await exported('twelve-piece-presentation');
     assert.equal(fullPNG.width, 2400); assert.equal(fullPNG.height, 2800);
     await page.reload(); await settle(); await open(); assert.deepEqual(await state(), full);
     assert.deepEqual(await exported('twelve-piece-reloaded'), fullPNG);
@@ -218,7 +220,12 @@ fs.mkdirSync(out, { recursive: true });
         return { overflow: document.documentElement.scrollWidth > innerWidth,
           sizeVisible: size.top >= tools.top && size.bottom <= tools.bottom + 1 && size.height >= 44 };
       });
-      assert(!initial.overflow && initial.sizeVisible, `Essential capture controls remain reachable at ${width}px`);
+      assert(!initial.overflow, `No page overflow at ${width}px`);
+      // As in the Roomy check, contextual Refold may put capture sizing below
+      // the first viewport. Verify the actual 44px control is reachable and usable.
+      const sizing = await accessibleControl(control('Starting square size'));
+      assert(sizing.box[3] >= 44, `Starting square touch target at ${width}px`);
+      await control('Starting square size').selectOption(await control('Starting square size').inputValue());
       await finishTools(); const controls = [];
       for (const name of ['Board surface', 'Pin style', 'Figure guide', 'Board lighting', 'Include guide in photograph'])
         controls.push(await accessibleControl(control(name)));
@@ -230,7 +237,7 @@ fs.mkdirSync(out, { recursive: true });
       await btn('Back to arranging').tap(); assert.deepEqual(await state(), preserved);
       result.layouts.push({ width, height, initial, controls });
     }
-    result.checks.push('390/320px: essential size control stays initially visible; finishing controls and clean-photo actions fit and have unobscured centres. Browser auto-scroll establishes reachability, not natural touch discovery.');
+    result.checks.push('390/320px: 44px size control is reachable beneath contextual Refold; finishing controls and clean-photo actions fit and have unobscured centres. Browser auto-scroll establishes reachability, not natural touch discovery.');
     assert.deepEqual(result.errors, []); assert.deepEqual(result.sourceRequests, []); result.passed = true;
   } catch (error) {
     result.failure = String(error); await page.screenshot({ path: path.join(out, 'failure.png') }).catch(() => {}); throw error;

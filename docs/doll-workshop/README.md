@@ -14,7 +14,15 @@ Select the umbrella and choose **Refold this paper umbrella** to try another pap
 
 ![Folded and open umbrella in A Little Rain](a-little-rain.jpg)
 
-The [umbrella construction notes](../umbrella/NOTES.md) distinguish the two authored folded arrangements from a continuous opening mechanism. The canopy and handle are two intact squares, assembled without a demonstrated locking joint. The studio teaches the canopy and adds its prepared handle at completion. This remains a digital folding study awaiting a physical trial.
+The [umbrella construction notes](../umbrella/NOTES.md) distinguish the two authored folded arrangements from a continuous opening mechanism. The canopy and handle are two intact squares, assembled without a demonstrated locking joint. The studio teaches the canopy and adds its prepared handle at completion. This remains a digital folding study awaiting a physical trial. Its hook now returns upward and its closed bundle covers most of the shaft. The open canopy still needs a scalloped hem and top tip, and the layered handle remains above the simple-fold thickness bound. It is offered through this scene and Refold, rather than the general design picker.
+
+## Play on an iPad over Wi-Fi
+
+Extract the ZIP, close any earlier launcher, and run `py Play.py --wifi` on
+Windows or `python3 Play.py --wifi` on macOS/Linux. Keep both devices on the same
+Wi-Fi and open the computer's printed local address in Safari. Without this
+option the launcher serves only its own computer. The iPad keeps its own board;
+Ctrl+C stops sharing. START-HERE includes the network-address fallback.
 
 ## Fit an outfit on the board
 
