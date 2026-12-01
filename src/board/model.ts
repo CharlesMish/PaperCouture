@@ -40,6 +40,8 @@ export const FIGURE_HEAD_LIMIT = 20;
 export const FIGURE_ARM_LIMIT = 170;
 export interface BoardAppearance {
   surface: 'natural' | 'rose' | 'slate' | 'linen';
+  /** Use the classic background colour with this arrangement. Older readers use its last finish. */
+  originalBackground?: true;
   pins: 'none' | 'brass' | 'pearl' | 'red' | 'white' | 'black';
   guide: 'none' | 'one' | 'two';
   lighting: 'soft' | 'clear' | 'warm';
@@ -51,6 +53,7 @@ export interface BoardAppearance {
   /** In pinning order: later pieces lie over earlier ones, and all lie behind the guide and every paper piece. */
   scenery?: SceneryPiece[];
 }
+export const visibleSurface = (a?: BoardAppearance) => a && !a.originalBackground ? a.surface : 'original';
 export const defaultAppearance = (): BoardAppearance => ({ surface: 'natural', pins: 'brass', guide: 'none', lighting: 'soft', guideInPhoto: false });
 export type RefoldPattern = { design: 'apron' } | {
   design: 'skirt'; wrap: WrapDirection; band: WaistbandFinish; skirtLength: SkirtLength;
@@ -82,6 +85,7 @@ export function parseBoard(raw: string, paperIds: readonly string[]): BoardState
   if (s.appearance !== undefined) {
     const a = s.appearance;
     if (!record(a) || typeof a.surface !== 'string' || !['natural', 'rose', 'slate', 'linen'].includes(a.surface)
+      || (a.originalBackground !== undefined && a.originalBackground !== true)
       || typeof a.pins !== 'string' || !['none', 'brass', 'pearl', 'red', 'white', 'black'].includes(a.pins)
       || typeof a.guide !== 'string' || !['none', 'one', 'two'].includes(a.guide)
       || typeof a.lighting !== 'string' || !['soft', 'clear', 'warm'].includes(a.lighting)

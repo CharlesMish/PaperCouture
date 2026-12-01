@@ -2,7 +2,7 @@ import { openRefoldTable } from './refoldTable';
 import * as THREE from 'three';
 import { PAPERS } from '../papers';
 import { rotationCheckPaper } from '../papers/rotationCheck';
-import { BACKGROUNDS, Background, BoardAppearance, RefoldPattern, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind } from '../board/model';
+import { BACKGROUNDS, Background, BoardAppearance, RefoldPattern, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind, visibleSurface } from '../board/model';
 import { SCENERY_NAMES, SCENERY_WORDS } from '../board/scenery';
 import { PAPER_FIGURE_DEFAULT_ARM } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
@@ -12,6 +12,13 @@ import { createCorkTexture } from '../board/surfaces';
 import { capture, restore } from '../board/snapshot';
 import { BOARD_WIDTH as WIDTH, BOARD_HEIGHT as HEIGHT, BOARD_MARGIN as MARGIN, BOARD_FORMATS, BoardFormat } from '../board/layout';
 import { describePaperSize, PaperSizeSource, REFERENCE_SQUARE_CM, squareChoices, startingPaperSize } from '../fold/paperSize';
+
+/** Board IDs are opaque. getRandomValues is available on same-Wi-Fi HTTP previews as well. */
+function newBoardId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
 
 /** A paper doll picked up with what she wears and holds: where everything began, and how far the whole doll may travel. */
 interface DollCarry {
@@ -229,8 +236,16 @@ export class Pinboard {
     for (const [value, name] of [['original', 'Original board'], ['natural', 'Natural cork'], ['rose', 'Rose cork'], ['slate', 'Slate cork'], ['linen', 'Linen cloth']]) this.surface.add(new Option(name, value));
     this.surface.onchange = () => this.mutate(() => {
       this.placingPin = false;
-      if (this.surface.value === 'original') delete this.state.appearance;
-      else this.state.appearance = { ...(this.state.appearance ?? defaultAppearance()), surface: this.surface.value as BoardAppearance['surface'] };
+      const appearance = this.state.appearance;
+      if (this.surface.value === 'original') {
+        if (appearance) appearance.originalBackground = true;
+        this.status.textContent = 'Original board selected. Choose its colour under Background.';
+      } else {
+        const chosen = appearance ?? defaultAppearance();
+        delete chosen.originalBackground;
+        chosen.surface = this.surface.value as BoardAppearance['surface'];
+        this.state.appearance = chosen;
+      }
     });
     const appearanceSelect = <K extends 'pins' | 'guide' | 'lighting'>(select: HTMLSelectElement, field: K, options: [BoardAppearance[K], string][]) => {
       for (const [value, name] of options) select.add(new Option(name, value));
@@ -497,7 +512,7 @@ export class Pinboard {
   }
   private addScenery(kind: SceneryKind) {
     if (!this.state.appearance) return;
-    const id = crypto.randomUUID();
+    const id = newBoardId();
     this.mutate(() => {
       const a = this.state.appearance!, count = a.scenery?.length ?? 0, { height } = this.layout;
       // The ground is where a doll's feet are when she has not been moved. A stall and a crate stand on it; flags hang near the top.
@@ -626,8 +641,8 @@ export class Pinboard {
     this.sceneButtons.forEach(button => button.disabled = true);
     try {
       const next = this.store.parse(await scene.board());
-      next.items = next.items.map(item => ({ ...item, id: crypto.randomUUID() })); next.selected = null;
-      if (next.appearance?.scenery) next.appearance.scenery = next.appearance.scenery.map(piece => ({ ...piece, id: crypto.randomUUID() }));
+      next.items = next.items.map(item => ({ ...item, id: newBoardId() })); next.selected = null;
+      if (next.appearance?.scenery) next.appearance.scenery = next.appearance.scenery.map(piece => ({ ...piece, id: newBoardId() }));
       const replaced = isArrangement(this.state);
       this.focusPaper(); this.mutate(() => { this.state = next; });
       this.status.textContent = `${scene.title} is open. ${scene.story} ${scene.hint}`
@@ -681,7 +696,7 @@ export class Pinboard {
       const snapshot = capture(source.objects, source.angle, side / sizing.referenceCm);
       const paperSize = startingPaperSize(sizing, side);
       this.mutate(() => {
-        const id = crypto.randomUUID(), offset = this.state.items.length * .16;
+        const id = newBoardId(), offset = this.state.items.length * .16;
         this.state.items.push({ id, title: source.title, snapshot, paperSize, ...(source.refold ? { refold: source.refold } : {}), x: offset, y: -offset, tilt: 0 }); this.state.selected = id;
       });
       this.constrain(this.state.selected!); this.persist(); this.refresh(); this.render();
@@ -754,15 +769,15 @@ export class Pinboard {
     this.undo.disabled = !this.history.length; this.download.disabled = !this.state.items.length;
     this.photo.disabled = this.photoSave.disabled = !this.state.items.length;
     const appearance = this.state.appearance;
-    this.surface.value = appearance?.surface ?? 'original'; this.pinStyle.value = appearance?.pins ?? 'none';
+    this.surface.value = visibleSurface(appearance); this.pinStyle.value = appearance?.pins ?? 'none';
     this.guide.value = appearance?.guide ?? 'none'; this.lighting.value = appearance?.lighting ?? 'original';
     this.pinStyle.disabled = this.guide.disabled = this.lighting.disabled = !appearance;
     this.guideInPhoto.checked = appearance?.guideInPhoto ?? false; this.guideInPhoto.disabled = !appearance || appearance.guide === 'none';
     const paperFigure = this.paperFigure;
     this.guideStyle.value = appearance?.guideStyle === 'paper' ? 'paper' : 'outline';
     this.guideStyle.disabled = !appearance || appearance.guide === 'none';
-    this.background.disabled = !!appearance;
-    this.background.closest('label')!.hidden = !!appearance;
+    this.background.disabled = this.surface.value !== 'original';
+    this.background.closest('label')!.hidden = this.background.disabled;
     this.placePin.disabled = this.resetPin.disabled = !this.selected() || !appearance || appearance.pins === 'none';
     this.placePin.textContent = this.placingPin ? 'Cancel pin placement' : 'Place pin';
     this.canvas.classList.toggle('placing-pin', this.placingPin);
@@ -924,16 +939,17 @@ export class Pinboard {
     this.fillLight.intensity = light === 'clear' ? 1.3 : light ? 1.65 : 1.25;
     this.fillLight.color.set(light === 'warm' ? '#fff1da' : '#fff6ea');
     this.keyLight.shadow.camera.far = light ? 30 : 15; this.keyLight.shadow.camera.updateProjectionMatrix();
-    const signature = `${a?.surface ?? 'original'}:${this.state.background}:${this.layout.width}:${this.layout.height}`;
+    const surface = visibleSurface(a);
+    const signature = `${surface}:${this.state.background}:${this.layout.width}:${this.layout.height}`;
     if (this.surfaceKey === signature) return;
     this.surfaceKey = signature;
-    if (a && a.surface !== 'linen') {
+    if (surface !== 'original' && surface !== 'linen') {
       this.backing.material.map?.dispose();
-      this.backing.material.map = createCorkTexture(a.surface, this.layout.width, this.layout.height);
+      this.backing.material.map = createCorkTexture(surface, this.layout.width, this.layout.height);
       this.backing.material.needsUpdate = true; return;
     }
     const c = document.createElement('canvas'); c.width = c.height = 256; const ctx = c.getContext('2d')!;
-    ctx.fillStyle = BACKGROUNDS[a ? 'Linen' : this.state.background]; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = BACKGROUNDS[surface === 'original' ? this.state.background : 'Linen']; ctx.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 256; i += 3) {
       ctx.fillStyle = '#ffffff09'; ctx.fillRect(0, i, 256, 1);
       ctx.fillStyle = '#29231d0c'; ctx.fillRect(i, 0, 1, 256);

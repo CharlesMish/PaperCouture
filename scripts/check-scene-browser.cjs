@@ -140,6 +140,32 @@ const key = 'paper-couture.pinboard.v1';
   await openScenes(); await btn(`Open ${recipe.title}`).click(); await btn('Replace current board').click(); await page.waitForFunction(x=>Math.abs(paperCouture.pinboard.state.appearance.guideTransforms.right.x-x)<1e-9,recipe.dolls.right.x);
   state = await board(); await page.getByLabel('Selected board piece',{exact:true}).selectOption(piece(state,'Envelope clutch').id); await btn('Remove selected').click();
   assert.equal((await board()).items.length,3); await btn('Undo').click(); assert.equal((await board()).items.length,4);
+  // Changing the surface used to delete the entire finish, including both dolls and the stall.
+  const arranged = await board();
+  const finishTools = page.locator('.board-finish');
+  await finishTools.evaluate(details => { details.open = true; });
+  const surface = page.getByLabel('Board surface', {exact:true});
+  const background = page.getByLabel('Pinboard background', {exact:true});
+  await surface.selectOption('original');
+  assert(await background.isVisible());
+  await background.selectOption('Slate');
+  await page.reload(); await settle(); await page.getByRole('button',{name:/^View board/}).click();
+  await finishTools.evaluate(details => { details.open = true; });
+  assert.equal(await surface.inputValue(), 'original');
+  assert.equal(await background.inputValue(), 'Slate');
+  assert.deepEqual(await carries('left'), ['Envelope clutch (held)','Fit-and-flare dress']);
+  assert.deepEqual(await carries('right'), ['Camp-collar shirt','Deep pleated skirt','Envelope clutch (held)']);
+  assert(await page.evaluate(() => {
+    const b = paperCouture.pinboard;
+    return b.state.appearance.scenery.every(piece => !!b.decor.sceneryInfo(piece.id));
+  }), 'Both dolls and scenery are still drawn on the original backing');
+  await surface.selectOption('natural');
+  assert(await background.isHidden());
+  assert.deepEqual(await board(), {...arranged, background:'Slate'}, 'Switching back to cork preserves the whole arrangement');
+  await btn('Undo').click();
+  assert.equal(await surface.inputValue(), 'original');
+  note('Switching to Original board keeps both dressed dolls, the clutch, and the stall. The original background colour persists through reload and a round trip to cork.');
+
   for (const width of [390,320]) {
     await page.setViewportSize({width,height:width===390?844:568}); await openScenes();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width); assert.equal(await page.locator('.board-tools').evaluate(e=>e.scrollWidth-e.clientWidth),0);

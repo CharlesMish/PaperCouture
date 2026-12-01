@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BoardState, GuideId, GuideTransform, SceneryKind } from './model';
+import { BoardState, GuideId, GuideTransform, SceneryKind, visibleSurface } from './model';
 import { makeScenery, SCENERY_SHAPES, SceneryShape } from './scenery';
 import { makeFigureGuides, makePaperFigures, makePin, disposeDecor, figureGuideBounds, setFigureGuideStrokeScale, PAPER_FIGURE_BODY } from './decor';
 import { BOARD_MARGIN } from './layout';
@@ -118,8 +118,10 @@ export class BoardDecor {
     const a = state.appearance, style = a?.pins ?? 'none';
     const paper = !!a && a.guide !== 'none' && a.guideStyle === 'paper';
     const ids: GuideId[] = a?.guide === 'one' ? ['one'] : ['left', 'right'];
-    // The outline's key is unchanged; a paper figure is rebuilt when its hair or pose changes.
-    const guideKey = `${a?.guide ?? 'none'}:${a?.surface}:${width}:${height}`
+    // Use light outlines on a dark backing. A paper figure is rebuilt when its hair or pose changes.
+    const surface = visibleSurface(a);
+    const ink = surface === 'slate' || (surface === 'original' && state.background === 'Slate') ? 'light' : 'dark';
+    const guideKey = `${a?.guide ?? 'none'}:${ink}:${width}:${height}`
       + (paper ? `:paper:${JSON.stringify(ids.map(id => a.figures?.[id] ?? {}))}` : '');
     if (guideKey !== this.guideKey) {
       if (this.guide) { disposeDecor(this.guide); this.guide.removeFromParent(); this.guide = undefined; }
@@ -127,7 +129,7 @@ export class BoardDecor {
       this.guideKey = guideKey;
       if (a && a.guide !== 'none') {
         this.guide = paper ? makePaperFigures(a.guide === 'one' ? 1 : 2, width, height, ids.map(id => a.figures?.[id] ?? {}))
-          : makeFigureGuides(a.guide === 'one' ? 1 : 2, width, height, a.surface === 'slate' ? 'light' : 'dark');
+          : makeFigureGuides(a.guide === 'one' ? 1 : 2, width, height, ink);
         for (const [index, figure] of this.guide.children.entries()) {
           const id: GuideId = a.guide === 'one' ? 'one' : index === 0 ? 'left' : 'right';
           const bounds = figureGuideBounds(figure, figure.scale.x, 1, new THREE.Box3());
