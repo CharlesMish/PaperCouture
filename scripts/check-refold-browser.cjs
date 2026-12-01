@@ -34,9 +34,8 @@ async function check(page) {
       const step = await tableState();
       const next = table.getByLabel('Folding steps').locator('.btn-primary');
       await next.click();
-      if (await table.locator('body').evaluate(() => paperCouture.controller.moving)) await next.click();
       const frame = await (await page.locator(selector).elementHandle()).contentFrame();
-      await frame.waitForFunction(prev => !paperCouture.controller.moving && paperCouture.controller.step > prev, step.step);
+      await frame.waitForFunction(prev => !paperCouture.controller.moving && paperCouture.controller.step === prev + 1, step.step);
     };
     const finish = async () => {
       const start = await tableState();
