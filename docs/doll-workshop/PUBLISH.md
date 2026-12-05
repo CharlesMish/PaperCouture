@@ -1,5 +1,9 @@
 # Scenes and separate studies — 1 December 2026
 
+This is a dated release record. Its approval and verification apply to that
+publication, not to later changes. The source-to-site procedure is recorded
+under [Publication contract](#publication-contract).
+
 Charlie authorized merging the reviewed PR #54 / figure-study / #55 / #58 stack and updating the existing website.
 
 ## What ships

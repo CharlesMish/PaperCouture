@@ -1,5 +1,10 @@
 # Integrated single-square studies
 
+> Historical integration record, before the current pinboard and menu structure.
+> Its availability and persistence descriptions apply to that version. Use the
+> [current reference index](../HANDOFF.md) and [doll workshop](doll-workshop/README.md)
+> for the shipped scene/dressing flow. The original construction evidence follows.
+
 The main Design menu retains the five collection garments and adds an experimental group:
 Bib apron, Envelope clutch, and One-shoulder tunic. Original garment geometry, papers,
 accessory construction and material coordinates are unchanged. The apron/clutch operations
