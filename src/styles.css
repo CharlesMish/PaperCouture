@@ -361,6 +361,12 @@ button:focus-visible {
   padding: 8px 12px; width: fit-content; max-width: calc(100% - 144px);
   border-radius: 12px; background: var(--panel); font-size: .8rem;
 }
+/* Leave room for the paper between the two panels on small screens. Long
+   construction notes remain scrollable rather than covering the fold action. */
+@media (max-width: 719px), (max-height: 540px) {
+  .studio-controls { max-height: 25dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .dock { max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain; }
+}
 .studio-controls label { display: inline-flex; gap: 6px; align-items: center; }
 .studio-controls select, .studio-button {
   font: inherit; color: var(--ink); min-height: 36px;
