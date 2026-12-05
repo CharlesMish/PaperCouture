@@ -89,20 +89,33 @@ const out = process.env.CAPTURE_DIR || 'docs/kimono/evidence/browser';
     result.checks.push('Display front/angle/back; board capture at the suggested 20 cm with exact live geometry.');
     await context.close();
     // phone widths, by tapping
-    for (const [w, h] of [[390, 844], [320, 568]]) {
+    for (const [w, h] of [[390, 844], [320, 568], [844, 390]]) {
       const ph = await make(w, h, true);
       await ph.load('design=kimono&paper=running-stitch&step=0');
       for (let i = 0; i < 8; i++) {
         const before = (await ph.state()).step;
+        const panels = await ph.page.evaluate(() => ({
+          controlsBottom: document.querySelector('.studio-controls').getBoundingClientRect().bottom,
+          dockTop: document.querySelector('.dock:not([hidden])').getBoundingClientRect().top,
+        }));
+        assert(panels.controlsBottom <= panels.dockTop, `panels do not overlap at ${w}x${h}, step ${before}`);
         await ph.page.locator('.dock:not([hidden]) .btn-primary').tap();
         if (await ph.page.evaluate(() => paperCouture.controller.moving)) await ph.page.locator('.dock:not([hidden]) .btn-primary').tap();
         await ph.settle(); assert.equal((await ph.state()).step, before + 1);
       }
       assert.equal(await ph.page.evaluate(() => document.documentElement.scrollWidth), w, 'no horizontal page scroll');
+      // The bounded panel must still expose controls at its bottom by normal
+      // scrolling, and the studio remains usable after returning from the board.
+      await ph.page.getByRole('button', { name: /^View board/ }).tap();
+      await ph.btn('Return to folding').tap(); await ph.settle();
+      await ph.page.getByLabel('Accessory type').selectOption('obi');
+      await ph.btn('Fold accessory').tap(); await ph.settle();
+      assert.equal((await ph.state()).total, 4);
+      await ph.btn('Back to garment').tap(); await ph.settle();
       await ph.shot(`phone-${w}`);
       await ph.context.close();
     }
-    result.checks.push('Phone-sized 390 x 844 and 320 x 568 with emulated touch: eight taps fold the default kimono; no horizontal page scroll.');
+    result.checks.push('390 x 844, 320 x 568 and 844 x 390 with emulated touch: panels stay separate, ordinary taps fold the kimono, board/accessory controls remain reachable, no horizontal page scroll.');
     assert.deepEqual(result.errors, []);
   } catch (e) {
     result.errors.push(String(e && e.stack || e));

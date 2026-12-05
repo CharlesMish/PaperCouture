@@ -22,7 +22,15 @@ fs.mkdirSync(out, { recursive: true });
   const settle = () => page.waitForFunction(() => window.paperCouture && !paperCouture.controller.moving
     && paperCouture.view.t === paperCouture.view.target && !paperCouture.displayCam.glide);
   const load = async query => { const response = await page.goto(base + '/?' + query); assert(response.ok()); await settle(); };
-  const open = () => page.getByRole('button', { name: /^View board/ }).click();
+  const open = async () => {
+    if (await page.locator('.scene-entrance[open]').isVisible()) {
+      await btn('Continue my board').click();
+      await page.locator('.scene-entrance').waitFor({ state: 'hidden' });
+    } else {
+      await page.getByRole('button', { name: /^View board/ }).click();
+    }
+    await page.locator('.pinboard-canvas').waitFor({ state: 'visible' });
+  };
   const state = () => page.evaluate(() => structuredClone(paperCouture.pinboard.state));
   const shot = async name => { await page.locator('.board-tools').evaluate(e => e.scrollTop = 0); await page.screenshot({ path: path.join(out, name + '.png') }); };
   const nudge = async (name, count) => { await btn(name).evaluate((e, count) => { for (let n = 0; n < count; n++) e.click(); }, count); };
