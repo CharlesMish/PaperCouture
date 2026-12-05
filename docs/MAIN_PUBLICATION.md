@@ -1,5 +1,10 @@
 # Combined Paper Couture main-site publication
 
+> Historical October 2026 integration record. The source heads, merge sequence
+> and authorization below describe that release, not current instructions or
+> standing permission. Use the [current reference index](../HANDOFF.md) and
+> [source-to-site contract](doll-workshop/PUBLISH.md#publication-contract) for new work.
+
 Charlie authorized this publication on 2026-10-08: push the corrections, wait
 for GitHub CI, and publish to the main cmish.dev site after independent review.
 A separate hosted preview is not required. These instructions supersede the
