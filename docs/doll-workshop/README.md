@@ -66,6 +66,14 @@ The doll is ready for a snowy walk in a houndstooth swing coat, a quiet Oat top,
 
 ![First Tracks opens with one mitten beside the bootprints](first-tracks.jpg)
 
+### First Tracks in snow (study)
+
+Two trials sit in **Paper studies → First Tracks in snow**. Both use the First Tracks doll, outfit, pose and Roomy board unchanged; only the scenery differs. **Scenery behind** has a young tree, a bare tree taller than she is and a felt-paper snowfield with the bootprints. **Snow in front** adds one low drift across the lower right corner. The drift stands over every paper piece wherever the clothes are moved. A press picks it up wherever it shows, and only there, so a boot just above its crest is still the boot. Other scenery stays behind the dolls as before.
+
+![The two trials as they open and after the mitten is on and she has walked to the tree](first-tracks-in-snow.jpg)
+
+`scripts/check-tracks-snow-browser.cjs` plays both trials: it puts the spare mitten on, walks her to the tree and checks that every garment and accessory can still be picked up wherever it shows. If she is set down in the drift, it covers part of a boot and the rest of the boot still picks it up. The recipes are `first-tracks-behind` and `first-tracks-in-front`. The snowfield, trees and drift are new scenery kinds. Copies of the workshop from before this change do not know them and will not open a board that uses them.
+
 ## Necktie comparison
 
 The [necktie study](../necktie/contrast-study/README.md) shows the studio tie beside a diagonal fold in two papers. On the Oat linen tie, the diagonal fold brings a plum band across the neck. Both versions are ready to compare in the photographs.

@@ -4,10 +4,10 @@ import { disposeDecor } from '../src/board/decor';
 import { BOARD_MARGIN } from '../src/board/layout';
 import { BoardState, copyBoard, defaultAppearance, emptyBoard, isArrangement, MAX_SCENERY, parseBoard, SCENERY_KINDS, SceneryPiece } from '../src/board/model';
 import { BoardDecor } from '../src/board/presentation';
-import { makeScenery, SCENERY_NAMES, SCENERY_SHAPES, SCENERY_WORDS, TICKET_WORDS } from '../src/board/scenery';
+import { FRONT_SCENERY, makeScenery, SCENERY_NAMES, SCENERY_SHAPES, SCENERY_WORDS, TICKET_WORDS } from '../src/board/scenery';
 
-// Scenery is cut card pinned behind the dolls. It must fit both boards, lie
-// under the guide and every paper piece, stay in the photograph, and stay where
+// Scenery is cut card pinned behind the dolls (a drift stands in front of them). It must fit both boards, lie
+// under the guide and every paper piece (the drift over them), stay in the photograph, and stay where
 // it is pinned. It is not one of the board's pinned pieces, so the rule that
 // decides what a doll carries never sees it.
 
@@ -56,15 +56,43 @@ for (const [width, height] of [[3.6, 4.2], [4.8, 5.6]]) {
       assert.ok(at.x + shape.minX >= -width / 2 + BOARD_MARGIN - 1e-9 && at.x + shape.maxX <= width / 2 - BOARD_MARGIN + 1e-9
         && at.y + shape.minY >= -height / 2 + BOARD_MARGIN - 1e-9 && at.y + shape.maxY <= height / 2 - BOARD_MARGIN + 1e-9, `${kind} stays on the board`);
       const world = new THREE.Box3().setFromObject(at.object, true);
-      assert.ok(world.max.z < -.135 && world.min.z > -.15, 'Scenery lies above the board and under the guide');
-      assert.ok(at.pin && new THREE.Box3().setFromObject(at.pin, true).max.z < -.135, 'Its pin stays under the guide too');
-      assert.equal(decor.sceneryAt(at.x + shape.pin[0], at.y + shape.pin[1]), 'one', 'It is found where its pin is');
+      if (FRONT_SCENERY.has(kind)) {
+        // Snow in front stands over the guide, and is found before anything it covers, only where its card is.
+        assert.ok(world.min.z > -.135 + .03, `${kind} stands in front of the guide`);
+        assert.equal(decor.frontSceneryAt(at.x + shape.pin[0], at.y + shape.pin[1]), 'one', 'It is found where its pin is');
+        assert.equal(decor.sceneryAt(at.x + shape.pin[0], at.y + shape.pin[1]), undefined, 'It is not mistaken for scenery behind');
+      } else {
+        assert.ok(world.max.z < -.135 && world.min.z > -.15, 'Scenery lies above the board and under the guide');
+        assert.ok(at.pin && new THREE.Box3().setFromObject(at.pin, true).max.z < -.135, 'Its pin stays under the guide too');
+        assert.equal(decor.sceneryAt(at.x + shape.pin[0], at.y + shape.pin[1]), 'one', 'It is found where its pin is');
+        assert.equal(decor.frontSceneryAt(at.x + shape.pin[0], at.y + shape.pin[1]), undefined);
+      }
       // It is part of the picture: the photograph keeps it even when the guide is left out.
       state.appearance!.guideInPhoto = false;
       decor.sync(state, groups, width, height, true);
       assert.ok(at.object.visible && at.object.parent === decor.root);
       placements++;
     }
+  }
+  // A drift stays in front of the clothes wherever they are stacked, and a touch
+  // just past its edge belongs to what shows there.
+  {
+    const stack = new Map<string, THREE.Group>();
+    for (let i = 0; i < 6; i++) {
+      const sheet = new THREE.Group(), card = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
+      card.position.z = .03; sheet.add(card); sheet.position.set(0, -2 + height / 8, -.1 + i * .06); sheet.updateMatrixWorld(true); stack.set(`s${i}`, sheet);
+    }
+    const state: BoardState = { ...emptyBoard(), appearance: { ...defaultAppearance(), pins: 'brass', scenery: [{ id: 'field', kind: 'snowfield', x: 0, y: -height / 2 + .9 }, { id: 'drift', kind: 'drift', x: 0, y: -height / 2 + .5 }] } };
+    decor.sync(state, stack, width, height, false);
+    const drift = decor.sceneryInfo('drift')!, field = decor.sceneryInfo('field')!, paperTop = Math.max(...[...stack.values()].map(g => new THREE.Box3().setFromObject(g).max.z));
+    assert.ok(new THREE.Box3().setFromObject(drift.object, true).min.z > paperTop + .05, 'The drift clears the highest paper');
+    assert.ok(new THREE.Box3().setFromObject(drift.pin!, true).min.z > paperTop, 'and so does its pin');
+    assert.ok(new THREE.Box3().setFromObject(field.object, true).max.z < -.135, 'The snowfield stays behind');
+    const crest = Math.max(...[-.5, -.2, .1, .4].map(x => { let y = drift.y; while (decor.frontSceneryAt(drift.x + x, y + .005)) y += .005; return y; }));
+    assert.ok(crest > drift.y && crest < drift.y + SCENERY_SHAPES.drift.maxY + 1e-9);
+    assert.equal(decor.frontSceneryAt(drift.x, drift.y + SCENERY_SHAPES.drift.maxY + .02), undefined, 'Just above the drift is not the drift');
+    assert.equal(decor.sceneryAt(drift.x, drift.y), 'field', 'Behind-scenery search passes over it to the snow beneath');
+    state.appearance!.scenery = []; decor.sync(state, stack, width, height, false);
   }
   // Eight pieces, the last pinned on top; removing one takes its card and pin off the board.
   const scenery: SceneryPiece[] = Array.from({ length: MAX_SCENERY }, (_, index) => ({ id: `p${index}`, kind: 'crate' as const, x: 0, y: 0 }));
@@ -104,4 +132,4 @@ for (const change of [
   const changed = JSON.parse(JSON.stringify(base)); change(changed.appearance);
   assert.throws(() => parseBoard(JSON.stringify(changed), ['plain'])); rejected++;
 }
-console.log(`Scenery: ${SCENERY_KINDS.length} kinds match their stated extents; ${placements} constrained placements stay on both boards, under the guide, findable and in the photograph; eight deep still clears the guide; ${rejected} malformed records are rejected; posed dolls with no clothes count as an arrangement.`);
+console.log(`Scenery: ${SCENERY_KINDS.length} kinds match their stated extents; ${placements} constrained placements stay on both boards, behind the guide (the drift in front of the highest paper), findable and in the photograph; eight deep still clears the guide; ${rejected} malformed records are rejected; posed dolls with no clothes count as an arrangement.`);
