@@ -8,6 +8,8 @@ import tracksBehind from './first-tracks-behind.recipe.json';
 import tracksInFront from './first-tracks-in-front.recipe.json';
 import rainShelter from './rain-shelter.recipe.json';
 import rainShelterPlanter from './rain-shelter-planter.recipe.json';
+import marketCorner from './market-corner.recipe.json';
+import marketCornerLemons from './market-corner-lemons.recipe.json';
 
 /**
  * A scene is an ordinary saved board with a title: dolls, clothes and a small
@@ -39,6 +41,8 @@ export const SCENES: readonly Scene[] = [
   // Diorama studies: each scene with a setting, spare and with one piece in front. Same dolls and clothes in each pair.
   { study: true, id: rainShelter.id, title: rainShelter.title, story: rainShelter.story, hint: rainShelter.hint, board: () => import('./rain-shelter.board.json?raw').then(file => file.default) },
   { study: true, id: rainShelterPlanter.id, title: rainShelterPlanter.title, story: rainShelterPlanter.story, hint: rainShelterPlanter.hint, board: () => import('./rain-shelter-planter.board.json?raw').then(file => file.default) },
+  { study: true, id: marketCorner.id, title: marketCorner.title, story: marketCorner.story, hint: marketCorner.hint, board: () => import('./market-corner.board.json?raw').then(file => file.default) },
+  { study: true, id: marketCornerLemons.id, title: marketCornerLemons.title, story: marketCornerLemons.story, hint: marketCornerLemons.hint, board: () => import('./market-corner-lemons.board.json?raw').then(file => file.default) },
 ];
 
 /** Studies remain loadable for saved boards and explicit study links. */
