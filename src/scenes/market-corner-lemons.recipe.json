@@ -1,0 +1,97 @@
+{
+  "id": "market-corner-lemons",
+  "title": "Fish Market Saturday \u00b7 a paved corner with lemons",
+  "story": "Two friends meet at the Saturday market. One brought the other a little folded clutch.",
+  "hint": "Pick one of them up by her head and see who keeps it.",
+  "board": {
+    "format": "roomy",
+    "surface": "natural",
+    "pins": "brass",
+    "lighting": "soft"
+  },
+  "dolls": {
+    "left": {
+      "x": -1.26,
+      "y": -0.1,
+      "hair": "bun",
+      "head": 10,
+      "left": 8,
+      "right": 55
+    },
+    "right": {
+      "x": 1.08,
+      "y": -0.1,
+      "hair": "bob",
+      "head": -10,
+      "left": 62,
+      "right": 8
+    }
+  },
+  "pieces": [
+    {
+      "name": "skirt",
+      "fold": "design=pleats&pleats=deep",
+      "paper": "sardine-run",
+      "turn": 1,
+      "square": 24,
+      "on": "right",
+      "y": -0.72
+    },
+    {
+      "name": "shirt",
+      "fold": "design=camp-shirt",
+      "paper": "sardine-run",
+      "turn": 0,
+      "square": 21.6,
+      "on": "right",
+      "y": 0.4
+    },
+    {
+      "name": "dress",
+      "fold": "design=fit-flare",
+      "paper": "plum-scatter",
+      "turn": 0,
+      "square": 20,
+      "on": "left",
+      "y": 0
+    },
+    {
+      "name": "clutch",
+      "fold": "design=clutch",
+      "paper": "indigo-lattice",
+      "turn": 0,
+      "square": 8,
+      "between": [
+        "left",
+        "right"
+      ]
+    }
+  ],
+  "scenery": [
+    {
+      "kind": "flagstones",
+      "x": -1.94,
+      "y": -1.32
+    },
+    {
+      "kind": "paving",
+      "x": -0.25,
+      "y": -1.65
+    },
+    {
+      "kind": "stall",
+      "x": -0.85,
+      "y": 0.76
+    },
+    {
+      "kind": "crate",
+      "x": -0.1,
+      "y": -1.46
+    },
+    {
+      "kind": "lemon-tray",
+      "x": 1.72,
+      "y": -2.22
+    }
+  ]
+}
