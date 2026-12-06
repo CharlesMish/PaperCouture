@@ -10,6 +10,8 @@ import rainShelter from './rain-shelter.recipe.json';
 import rainShelterPlanter from './rain-shelter-planter.recipe.json';
 import marketCorner from './market-corner.recipe.json';
 import marketCornerLemons from './market-corner-lemons.recipe.json';
+import plumGarden from './plum-garden.recipe.json';
+import plumGardenEdge from './plum-garden-edge.recipe.json';
 
 /**
  * A scene is an ordinary saved board with a title: dolls, clothes and a small
@@ -43,6 +45,8 @@ export const SCENES: readonly Scene[] = [
   { study: true, id: rainShelterPlanter.id, title: rainShelterPlanter.title, story: rainShelterPlanter.story, hint: rainShelterPlanter.hint, board: () => import('./rain-shelter-planter.board.json?raw').then(file => file.default) },
   { study: true, id: marketCorner.id, title: marketCorner.title, story: marketCorner.story, hint: marketCorner.hint, board: () => import('./market-corner.board.json?raw').then(file => file.default) },
   { study: true, id: marketCornerLemons.id, title: marketCornerLemons.title, story: marketCornerLemons.story, hint: marketCornerLemons.hint, board: () => import('./market-corner-lemons.board.json?raw').then(file => file.default) },
+  { study: true, id: plumGarden.id, title: plumGarden.title, story: plumGarden.story, hint: plumGarden.hint, board: () => import('./plum-garden.board.json?raw').then(file => file.default) },
+  { study: true, id: plumGardenEdge.id, title: plumGardenEdge.title, story: plumGardenEdge.story, hint: plumGardenEdge.hint, board: () => import('./plum-garden-edge.board.json?raw').then(file => file.default) },
 ];
 
 /** Studies remain loadable for saved boards and explicit study links. */
