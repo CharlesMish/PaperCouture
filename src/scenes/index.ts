@@ -4,6 +4,8 @@ import winter from './first-tracks.recipe.json';
 import fair from './at-the-print-fair.recipe.json';
 import plum from './the-first-plum-blossom.recipe.json';
 import rain from './a-little-rain.recipe.json';
+import tracksBehind from './first-tracks-behind.recipe.json';
+import tracksInFront from './first-tracks-in-front.recipe.json';
 
 /**
  * A scene is an ordinary saved board with a title: dolls, clothes and a small
@@ -29,6 +31,9 @@ export const SCENES: readonly Scene[] = [
   { id: fair.id, title: fair.title, story: fair.story, hint: fair.hint, board: () => import('./at-the-print-fair.board.json?raw').then(file => file.default) },
   { id: winter.id, title: winter.title, story: winter.story, hint: winter.hint, board: () => import('./first-tracks.board.json?raw').then(file => file.default) },
   { study: true, id: rain.id, title: rain.title, story: rain.story, hint: rain.hint, board: () => import('./a-little-rain.board.json?raw').then(file => file.default) },
+  // Two trials of First Tracks with the same doll, clothes and board: scenery behind her, and the same with snow in front.
+  { study: true, id: tracksBehind.id, title: tracksBehind.title, story: tracksBehind.story, hint: tracksBehind.hint, board: () => import('./first-tracks-behind.board.json?raw').then(file => file.default) },
+  { study: true, id: tracksInFront.id, title: tracksInFront.title, story: tracksInFront.story, hint: tracksInFront.hint, board: () => import('./first-tracks-in-front.board.json?raw').then(file => file.default) },
 ];
 
 /** Studies remain loadable for saved boards and explicit study links. */

@@ -7,14 +7,14 @@ import type { SceneryKind } from './model';
 
 /**
  * Scenery is cut card pinned behind the dolls: a crate, a stall, a string of
- * flags. Nothing here is folded. Each piece is built about its own middle in
+ * flags. A snowdrift instead stands in front of them (`FRONT_SCENERY`). Nothing here is folded. Each piece is built about its own middle in
  * board units and lies flat; later layers of one piece sit a hair above earlier
  * ones so they cover cleanly.
  */
 type Point = [number, number];
 export interface SceneryShape { minX: number; maxX: number; minY: number; maxY: number; pin: Point }
 
-export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', snowbank: 'Snow with bootprints', puddle: 'Newspaper puddle', 'proof-line': 'Drying line', 'upper-proof': `Proof · ${APRON_WAVE_STARTS.bib.name}`, 'lower-proof': `Proof · ${APRON_WAVE_STARTS.lower.name}` };
+export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', snowbank: 'Snow with bootprints', puddle: 'Newspaper puddle', snowfield: 'Snowfield with bootprints', 'bare-tree': 'Bare tree', 'young-tree': 'Young tree', drift: 'Snowdrift, in front', 'proof-line': 'Drying line', 'upper-proof': `Proof · ${APRON_WAVE_STARTS.bib.name}`, 'lower-proof': `Proof · ${APRON_WAVE_STARTS.lower.name}` };
 
 /**
  * A small ticket, torn down its right edge and pinned a little askew. Its outline
@@ -62,6 +62,100 @@ function twigExtent(): SceneryShape {
   const points = TWIG.flatMap(limb);
   return { minX: Math.min(...points.map(p => p[0])), maxX: Math.max(...points.map(p => p[0])), minY: Math.min(...points.map(p => p[1])), maxY: Math.max(...points.map(p => p[1])), pin: [.04, .2] };
 }
+function extent(points: readonly Point[], pin: Point): SceneryShape {
+  return { minX: Math.min(...points.map(p => p[0])), maxX: Math.max(...points.map(p => p[0])), minY: Math.min(...points.map(p => p[1])), maxY: Math.max(...points.map(p => p[1])), pin };
+}
+
+/**
+ * A bare winter tree cut from dark card, taller than a doll so she can stand under
+ * it: a trunk that narrows as it climbs and a few forked limbs. Its foot is meant
+ * to go behind snow, so the cut there is square.
+ */
+const TREE: readonly { along: readonly Point[]; from: number; to: number }[] = [
+  { along: [[.02, -1.95], [0, -1.3], [-.03, -.7], [0, -.15], [-.04, .4], [-.02, .95], [.03, 1.45], [0, 1.92]], from: .2, to: .025 },
+  { along: [[-.03, -.55], [-.28, -.32], [-.5, -.15], [-.72, -.08]], from: .06, to: .012 },
+  { along: [[0, -.15], [.3, .12], [.55, .38], [.84, .55]], from: .07, to: .013 },
+  { along: [[.55, .38], [.63, .7], [.6, .95]], from: .03, to: .01 },
+  { along: [[.3, .12], [.47, .06]], from: .022, to: .008 },
+  { along: [[-.04, .4], [-.3, .66], [-.5, .98], [-.62, 1.25]], from: .055, to: .012 },
+  { along: [[-.3, .66], [-.6, .74]], from: .024, to: .008 },
+  { along: [[-.5, .98], [-.74, 1.06]], from: .02, to: .007 },
+  { along: [[-.02, .95], [.24, 1.18], [.42, 1.5], [.5, 1.72]], from: .045, to: .01 },
+  { along: [[.24, 1.18], [.5, 1.16]], from: .018, to: .007 },
+  { along: [[.03, 1.45], [-.2, 1.66], [-.3, 1.85]], from: .028, to: .008 },
+];
+/** A young tree of the same kind, smaller and cut from paler card, as though further off. */
+const YOUNG_TREE: readonly { along: readonly Point[]; from: number; to: number }[] = [
+  { along: [[0, -.86], [.02, -.4], [-.02, .1], [.01, .55], [-.02, .86]], from: .085, to: .014 },
+  { along: [[.02, -.36], [.2, -.12], [.35, .06]], from: .036, to: .01 },
+  { along: [[0, -.16], [-.2, -.02], [-.33, .04]], from: .03, to: .01 },
+  { along: [[-.02, .12], [-.22, .34], [-.3, .52]], from: .03, to: .01 },
+  { along: [[.01, .56], [.18, .7], [.26, .82]], from: .022, to: .008 },
+];
+
+/** A soft edge through these points, sampled the way its card will be cut, so a stated extent is exact. */
+function soft(points: readonly Point[]): Point[] {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal');
+  return curve.getPoints((points.length - 1) * 8).map(p => [+p.x.toFixed(4), +p.y.toFixed(4)] as Point);
+}
+/**
+ * Snow cut from felt paper, the ground she stands on. The top edge is soft and
+ * rises gently to the right, where a tree can stand in it; the front edge is cut
+ * in short straight strokes, and both ends taper into the board.
+ */
+const SNOWFIELD: readonly Point[] = [
+  ...soft([[-1.71, -.2], [-1.46, -.02], [-1.0, .14], [-.45, .2], [.1, .25], [.62, .34], [1.06, .45], [1.42, .46], [1.63, .3], [1.71, .04]]),
+  [1.66, -.13], [1.3, -.3], [.82, -.4], [.3, -.47], [-.25, -.5], [-.8, -.46], [-1.25, -.4], [-1.56, -.31]];
+/** Bootprints across the snowfield, each a sole and a heel, leading off to the right. */
+const SNOWFIELD_PRINTS: readonly [number, number, number][] = [[.24, -.02, -.18], [.62, .18, .03], [1.0, -.02, -.27], [1.34, .16, -.07]];
+/**
+ * A low bank of snow to stand in front of everything else: a back mound in a
+ * shaded blue-white and a smaller, whiter one before it, both tapering at the ends.
+ */
+const DRIFT: readonly Point[] = [...soft([[-1.0, -.2], [-.8, -.02], [-.46, .12], [-.08, .1], [.3, .17], [.66, .1], [.92, -.06], [1.0, -.2]]), [.5, -.26], [-.3, -.27]];
+const DRIFT_FRONT: readonly Point[] = [...soft([[-.86, -.23], [-.6, -.07], [-.22, .0], [.16, -.04], [.44, -.15], [.56, -.24]]), [-.1, -.27]];
+
+/** Pieces that stand in front of the dolls and their clothes rather than behind them. One is picked up before anything it covers. */
+export const FRONT_SCENERY: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['drift']);
+
+/** A small seeded generator, so a felt sheet has the same fibres every time it is pinned. */
+function seeded(seed: number) {
+  return () => {
+    seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+/**
+ * Felt paper: a pale sheet with faint clouding and short fibres lying every which
+ * way. Kept quiet so the clothes standing on it stay the crispest thing on the board.
+ */
+function feltFace(shape: SceneryShape, base: string, seed: number): THREE.CanvasTexture | undefined {
+  if (typeof document === 'undefined') return;
+  const perUnit = 320, width = Math.ceil((shape.maxX - shape.minX) * perUnit), height = Math.ceil((shape.maxY - shape.minY) * perUnit);
+  const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext('2d'); if (!ctx) return;
+  const random = seeded(seed);
+  ctx.fillStyle = base; ctx.fillRect(0, 0, width, height);
+  for (let i = 0; i < width * height / 5000; i++) {
+    const x = random() * width, y = random() * height, r = 24 + random() * 70, shade = random() < .5;
+    const cloud = ctx.createRadialGradient(x, y, 0, x, y, r);
+    cloud.addColorStop(0, shade ? 'rgba(128,146,160,.07)' : 'rgba(255,255,255,.2)'); cloud.addColorStop(1, shade ? 'rgba(128,146,160,0)' : 'rgba(255,255,255,0)');
+    ctx.fillStyle = cloud; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  ctx.lineCap = 'round';
+  for (let i = 0; i < width * height / 42; i++) {
+    const x = random() * width, y = random() * height, angle = random() * Math.PI * 2, length = 5 + random() * 15, bend = (random() - .5) * length * .7;
+    const cos = Math.cos(angle), sin = Math.sin(angle), shade = random() < .42;
+    ctx.strokeStyle = shade ? `rgba(112,132,146,${(.06 + random() * .08).toFixed(3)})` : `rgba(255,255,255,${(.3 + random() * .35).toFixed(3)})`;
+    ctx.lineWidth = .6 + random() * .8;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + cos * length / 2 - sin * bend, y + sin * length / 2 + cos * bend, x + cos * length, y + sin * length); ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
+  return texture;
+}
 
 /** Each piece's extent about its own middle, and where its pin goes. */
 export const SCENERY_SHAPES: Record<SceneryKind, SceneryShape> = {
@@ -72,6 +166,10 @@ export const SCENERY_SHAPES: Record<SceneryKind, SceneryShape> = {
   ticket: ticketExtent(),
   twig: twigExtent(),
   snowbank: { minX: -1.7, maxX: 1.7, minY: -.35, maxY: .30, pin: [-1.53, -.025] },
+  'bare-tree': extent(TREE.flatMap(limb), [-.02, 1.62]),
+  'young-tree': extent(YOUNG_TREE.flatMap(limb), [.0, .5]),
+  snowfield: extent(SNOWFIELD, [-1.5, -.12]),
+  drift: extent(DRIFT, [-.82, -.08]),
   puddle: { minX: -1.6, maxX: 1.6, minY: -.32, maxY: .32, pin: [-1.35, -.02] },
   'proof-line': { minX: -1.69, maxX: 1.69, minY: -.092, maxY: .034, pin: [-1.66, 0] },
   'upper-proof': { minX: -.32, maxX: .32, minY: -.32, maxY: .41, pin: [0, .368] },
@@ -225,6 +323,32 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
     wire.lineTo(.038, .331); wire.lineTo(.029, .331); wire.lineTo(.018, .385);
     wire.quadraticCurveTo(.016, .401, 0, .401); wire.quadraticCurveTo(-.016, .401, -.018, .385);
     wire.lineTo(-.029, .331); wire.closePath(); add(wire, '#777768');
+  } else if (kind === 'snowfield' || kind === 'drift') {
+    // Felt over the whole sheet; its fibres are mapped across the piece's own extent.
+    const felt = (outline: readonly Point[], base: string, seed: number, part: string) => {
+      add(polygon(outline), base, true, part);
+      const sheet = group.children.at(-1) as THREE.Mesh<THREE.ShapeGeometry, THREE.MeshStandardMaterial>, face = feltFace(SCENERY_SHAPES[kind], base, seed);
+      if (!face) return;
+      const { minX, maxX, minY, maxY } = SCENERY_SHAPES[kind], { position, uv } = sheet.geometry.attributes;
+      for (let i = 0; i < position.count; i++) uv.setXY(i, (position.getX(i) - minX) / (maxX - minX), (position.getY(i) - minY) / (maxY - minY));
+      sheet.material = new THREE.MeshStandardMaterial({ color: '#ffffff', map: face, roughness: .97, metalness: 0, side: THREE.DoubleSide });
+      materials.set(part, sheet.material);
+    };
+    if (kind === 'snowfield') {
+      felt(SNOWFIELD, '#e9edee', 11, 'snow');
+      layer++;
+      for (const [x, y, angle] of SNOWFIELD_PRINTS) {
+        const sole = new THREE.Shape(); sole.absellipse(x, y, .10, .048, 0, 2 * Math.PI, false, angle);
+        add(sole, '#b3c2c8', false, 'print');
+        add(polygon([[x - .16, y - .033], [x - .12, y - .038], [x - .12, y + .03], [x - .16, y + .027]]), '#a8b8c2', false, 'print');
+      }
+    } else {
+      felt(DRIFT, '#d9e1e5', 23, 'drift');
+      felt(DRIFT_FRONT, '#f2f4f3', 37, 'drift-front');
+    }
+  } else if (kind === 'bare-tree' || kind === 'young-tree') {
+    layer++;
+    for (const part of kind === 'bare-tree' ? TREE : YOUNG_TREE) add(polygon(limb(part)), kind === 'bare-tree' ? '#3b2a1e' : '#6f5f52', false, 'tree');
   } else if (kind === 'twig') {
     layer++;
     for (const part of TWIG) add(polygon(limb(part)), DARK_WOOD, false, 'twig');
