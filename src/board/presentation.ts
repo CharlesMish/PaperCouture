@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { BoardState, GuideId, GuideTransform, SceneryKind, visibleSurface } from './model';
-import { makeScenery, SCENERY_SHAPES, SceneryShape } from './scenery';
+import { FRONT_SCENERY, makeScenery, SCENERY_SHAPES, SceneryShape } from './scenery';
 import { makeFigureGuides, makePaperFigures, makePin, disposeDecor, figureGuideBounds, setFigureGuideStrokeScale, PAPER_FIGURE_BODY, PAPER_FIGURE_NECK } from './decor';
 import { BOARD_MARGIN } from './layout';
 import { WornPanels } from './wornPanels';
+
+/** The lowest a front piece stands, above the guide with nothing on it, and how far it clears the highest paper and pin. */
+const FRONT_Z = -.05, FRONT_CLEARANCE = .06;
 
 interface GuideSlot {
   object: THREE.Object3D; baseX: number; baseScale: number; bounds: THREE.Box3;
@@ -68,9 +71,24 @@ export class BoardDecor {
   sceneryAt(x: number, y: number): string | undefined {
     const reach = .05;
     for (const [id, slot] of [...this.scenery].reverse()) {
+      if (FRONT_SCENERY.has(slot.kind)) continue;
       slot.object.updateMatrixWorld(true);
       // Cords and poles are thin, so a touch just beside one still finds it.
       if ([[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]].some(([ox, oy]) => this.hit(x + ox, y + oy, [slot.object]))) return id;
+    }
+  }
+
+  /**
+   * The piece standing in front of everything whose card is exactly at this board
+   * point, the last pinned first. It covers what is behind it, so it is tested
+   * before paper and dolls, and without the reach that helps find a thin cord:
+   * a touch just beside the drift belongs to whatever shows there.
+   */
+  frontSceneryAt(x: number, y: number): string | undefined {
+    for (const [id, slot] of [...this.scenery].reverse()) {
+      if (!FRONT_SCENERY.has(slot.kind)) continue;
+      slot.object.updateMatrixWorld(true);
+      if (this.hit(x, y, [slot.object])) return id;
     }
   }
 
@@ -201,8 +219,11 @@ export class BoardDecor {
       pin.visible = !this.hit(pin.position.x, pin.position.y, [...groups.values()]);
     }
     // Scenery: cut card behind the guide and every paper piece, in pinning order.
-    // It is part of the picture, so it stays in the photograph.
+    // A front piece instead stands just clear of the highest paper and its pins,
+    // wherever the clothes have been moved. It is part of the picture, so it stays in the photograph.
     const scenery = a?.scenery ?? [];
+    let front = FRONT_Z;
+    if (scenery.some(piece => FRONT_SCENERY.has(piece.kind))) for (const group of groups.values()) front = Math.max(front, new THREE.Box3().setFromObject(group).max.z + FRONT_CLEARANCE);
     for (const [id, slot] of this.scenery) if (!scenery.some(piece => piece.id === id && piece.kind === slot.kind)) {
       disposeDecor(slot.object); if (slot.pin) disposeDecor(slot.pin); this.scenery.delete(id);
     }
@@ -213,7 +234,7 @@ export class BoardDecor {
         slot = { kind: piece.kind, object, shape: SCENERY_SHAPES[piece.kind], x: 0, y: 0 }; this.scenery.set(piece.id, slot);
       }
       const at = this.constrainScenery(piece.kind, piece.x, piece.y);
-      slot.x = at.x; slot.y = at.y; slot.object.position.set(at.x, at.y, -.1468 + index * .0006);
+      slot.x = at.x; slot.y = at.y; slot.object.position.set(at.x, at.y, (FRONT_SCENERY.has(piece.kind) ? front : -.1468) + index * .0006);
       if (slot.pin && slot.pinStyle !== style) { disposeDecor(slot.pin); slot.pin = undefined; }
       if (style !== 'none') {
         // Flattened so it stays under any doll standing in front of it.

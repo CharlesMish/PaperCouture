@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PAPERS } from '../papers';
 import { rotationCheckPaper } from '../papers/rotationCheck';
 import { BACKGROUNDS, Background, BoardAppearance, BoardItem, RefoldPattern, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind, visibleSurface } from '../board/model';
-import { SCENERY_NAMES, SCENERY_WORDS } from '../board/scenery';
+import { FRONT_SCENERY, SCENERY_NAMES, SCENERY_SHAPES, SCENERY_WORDS } from '../board/scenery';
 import { PAPER_FIGURE_DEFAULT_ARM, PAPER_FIGURE_NECK } from '../board/decor';
 import { BoardDecor } from '../board/presentation';
 import { takenBy } from '../board/carry';
@@ -430,7 +430,7 @@ export class Pinboard {
     }, true));
     this.sceneryTools.push(sceneryRemove);
     const sceneryHint = document.createElement('p'); sceneryHint.className = 'editor-readout';
-    sceneryHint.textContent = 'Scenery is pinned behind the dolls and stays where you pin it. Drag it where no paper or doll covers it, or use the arrows.';
+    sceneryHint.textContent = 'Scenery is pinned behind the dolls, or a snowdrift in front of them, and stays where you pin it. Drag it wherever it shows, or use the arrows.';
     this.sceneryWords.className = 'editor-readout'; this.sceneryWords.id = 'pinboard-scenery-words'; this.sceneryPick.setAttribute('aria-describedby', this.sceneryWords.id);
     sceneryBody.append(this.label('Add', this.sceneryAdd, 'Add scenery'), this.label('Piece', this.sceneryPick, 'Scenery piece'), this.sceneryWords, sceneryMoves, sceneryRemove, sceneryHint);
     this.sceneryPanel.append(scenerySummary, sceneryBody);
@@ -462,31 +462,22 @@ export class Pinboard {
         this.drag = { kind: 'guide', id: e.pointerId, x: e.clientX, y: e.clientY, guide: id, start: { ...info.pose }, before: copyBoard(this.state), moved: false, carry: this.dollCarry(id) };
         this.canvas.setPointerCapture(e.pointerId); this.canvas.focus({ preventScroll: true }); e.preventDefault(); return;
       }
-      const r = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
-      ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1, 1-(e.clientY-r.top)/r.height*2), this.camera);
-      this.arrangement.updateMatrixWorld(true);
-      let hit = ray.intersectObjects([...this.groups.values()], true).find(h => h.object instanceof THREE.Mesh);
-      // An open coat has paper behind the card. Exposed backs can still be
-      // picked up, but the neck and any undergarment get the first touch.
-      if (!hit) hit = this.decor.visibleBackAt(ray);
-      if (!hit) {
-        // No paper here. Card that shows is the figure herself: pick her up with what she is wearing.
+      const r = this.canvas.getBoundingClientRect(), touched = this.pick((e.clientX-r.left)/r.width*2-1, 1-(e.clientY-r.top)/r.height*2);
+      if (touched?.kind !== 'paper') {
         if (this.placingPin) return;
-        const doll = this.paperFigure ? this.decor.guideAt(ray.ray.origin.x, ray.ray.origin.y) : undefined, info = doll && this.decor.guideInfo(doll);
-        if (doll && info) {
+        if (touched?.kind === 'guide') {
+          const doll = touched.id, info = this.decor.guideInfo(doll)!;
           if (doll !== 'one') this.guideTarget.value = doll;
           this.drag = { kind: 'guide', id: e.pointerId, x: e.clientX, y: e.clientY, guide: doll, start: { ...info.pose }, before: copyBoard(this.state), moved: false, carry: this.dollCarry(doll) };
-        } else {
-          // Neither paper nor doll: scenery behind them can be moved from wherever it shows.
-          const piece = this.decor.sceneryAt(ray.ray.origin.x, ray.ray.origin.y), at = piece && this.decor.sceneryInfo(piece); if (!piece || !at) return;
+        } else if (touched?.kind === 'scenery') {
+          const piece = touched.id, at = this.decor.sceneryInfo(piece)!;
           this.sceneryChosen = piece;
           this.drag = { kind: 'scenery', id: e.pointerId, x: e.clientX, y: e.clientY, piece, start: { x: at.x, y: at.y }, before: copyBoard(this.state), moved: false };
-        }
+        } else return;
         this.canvas.setPointerCapture(e.pointerId); this.canvas.focus({ preventScroll: true }); e.preventDefault();
         this.refresh(); this.render(); return;
       }
-      let group = hit.object; while (group.parent && !group.userData.boardId) group = group.parent;
-      const id = group.userData.boardId as string;
+      const { id, hit } = touched;
       if (this.placingPin) {
         if (id !== this.state.selected) { this.status.textContent = 'Tap visible paper on the selected piece, or cancel pin placement.'; return; }
         const local = this.groups.get(id)!.worldToLocal(hit.point.clone());
@@ -529,6 +520,33 @@ export class Pinboard {
     this.refresh();
   }
 
+  /**
+   * What a press at this point of the canvas (-1 to 1 across and up) would take
+   * hold of: what shows there, so what you see is what you grab. Snow standing
+   * in front of everything comes first; then paper, any exposed back of an open
+   * coat, a doll's own card, and last the scenery behind them.
+   */
+  private pick(x: number, y: number):
+    | { kind: 'paper'; id: string; hit: THREE.Intersection } | { kind: 'guide'; id: GuideId } | { kind: 'scenery'; id: string } | undefined {
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
+    const { x: boardX, y: boardY } = ray.ray.origin;
+    const front = this.decor.frontSceneryAt(boardX, boardY); if (front && this.decor.sceneryInfo(front)) return { kind: 'scenery', id: front };
+    this.arrangement.updateMatrixWorld(true);
+    // An open coat has paper behind the card. Exposed backs can still be
+    // picked up, but the neck and any undergarment get the first touch.
+    const hit = ray.intersectObjects([...this.groups.values()], true).find(h => h.object instanceof THREE.Mesh) ?? this.decor.visibleBackAt(ray);
+    if (hit) {
+      let group = hit.object; while (group.parent && !group.userData.boardId) group = group.parent;
+      return { kind: 'paper', id: group.userData.boardId as string, hit };
+    }
+    // No paper here. Card that shows is the figure herself: pick her up with what she is wearing.
+    const doll = this.paperFigure ? this.decor.guideAt(boardX, boardY) : undefined;
+    if (doll && this.decor.guideInfo(doll)) return { kind: 'guide', id: doll };
+    // Neither paper nor doll: scenery behind them can be moved from wherever it shows.
+    const piece = this.decor.sceneryAt(boardX, boardY);
+    if (piece && this.decor.sceneryInfo(piece)) return { kind: 'scenery', id: piece };
+  }
+
   private activeGuide(): GuideId {
     return this.state.appearance?.guide === 'one' ? 'one' : this.guideTarget.value === 'right' ? 'right' : 'left';
   }
@@ -562,7 +580,8 @@ export class Pinboard {
       const a = this.state.appearance!, count = a.scenery?.length ?? 0, { height } = this.layout;
       // The ground is where a doll's feet are when she has not been moved. A stall and a crate stand on it; flags hang near the top.
       let x = count * .12;
-      let y = kind === 'bunting' ? height/2 - .5 : kind === 'ticket' ? height/2 - .9 : kind === 'stall' ? .4 : kind === 'twig' ? -.42 : kind === 'fish' ? -.6 : -1.4;
+      let y = kind === 'bunting' ? height/2 - .5 : kind === 'ticket' ? height/2 - .9 : kind === 'stall' ? .4 : kind === 'twig' ? -.42 : kind === 'fish' ? -.6
+        : kind === 'bare-tree' ? -1.4 - SCENERY_SHAPES[kind].minY - .2 : kind === 'young-tree' ? -1.4 - SCENERY_SHAPES[kind].minY - .15 : kind === 'snowfield' ? -1.85 : kind === 'drift' ? -height/2 + .55 : -1.4;
       if (kind === 'proof-line') {
         x = 0;
         y = height / 2 - .43;
@@ -576,7 +595,7 @@ export class Pinboard {
       this.writeScenery(id, x, y);
     }, true);
     this.sceneryChosen = id; this.refresh(); this.render();
-    this.status.textContent = `${SCENERY_NAMES[kind]} pinned behind the dolls.${SCENERY_WORDS[kind] ? ` It reads: ${SCENERY_WORDS[kind]}` : ''} Drag it, or use the scenery arrows.`;
+    this.status.textContent = `${SCENERY_NAMES[kind]} pinned ${FRONT_SCENERY.has(kind) ? 'in front of' : 'behind'} the dolls.${SCENERY_WORDS[kind] ? ` It reads: ${SCENERY_WORDS[kind]}` : ''} Drag it, or use the scenery arrows.`;
   }
   private get paperFigure() { const a = this.state.appearance; return !!a && a.guide !== 'none' && a.guideStyle === 'paper'; }
   private get carryHint() {
@@ -835,8 +854,10 @@ export class Pinboard {
     this.sceneryTools.forEach(button => button.disabled = !scenery.length);
     const chosen = this.chosenScenery(), reads = chosen && SCENERY_WORDS[chosen.kind];
     this.sceneryWords.textContent = reads ? `${SCENERY_NAMES[chosen.kind]} reads: ${reads}` : ''; this.sceneryWords.hidden = !reads;
-    this.boardDescribed.textContent = scenery.length ? `Pinned behind the dolls: ${scenery.map(piece => SCENERY_WORDS[piece.kind]
-      ? `${SCENERY_NAMES[piece.kind]}, which reads “${SCENERY_WORDS[piece.kind]}”` : `${SCENERY_NAMES[piece.kind]}.`).join(' ')}` : '';
+    const said = (pieces: typeof scenery) => pieces.map(piece => SCENERY_WORDS[piece.kind]
+      ? `${SCENERY_NAMES[piece.kind]}, which reads “${SCENERY_WORDS[piece.kind]}”` : `${SCENERY_NAMES[piece.kind]}.`).join(' ');
+    const behind = scenery.filter(piece => !FRONT_SCENERY.has(piece.kind)), before = scenery.filter(piece => FRONT_SCENERY.has(piece.kind));
+    this.boardDescribed.textContent = [behind.length ? `Pinned behind the dolls: ${said(behind)}` : '', before.length ? `In front of them: ${said(before)}` : ''].filter(Boolean).join(' ');
     if (scenery.length) this.canvas.setAttribute('aria-describedby', this.boardDescribed.id); else this.canvas.removeAttribute('aria-describedby');
     this.title.textContent = `Your pinboard · ${this.state.items.length}/${MAX_PIECES}`;
     this.format.value = this.state.format ?? 'standard';
