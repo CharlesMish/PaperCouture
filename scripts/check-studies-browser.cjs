@@ -20,6 +20,9 @@ const base = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, ''
         await page.screenshot({ path: path.join(process.env.CAPTURE_DIR, `studies-${width}.png`), fullPage: true });
       }
     }
+    // The four chosen for iPad play come first, each one link.
+    const chosen = page.getByRole('region', { name: 'Chosen for iPad play' }).getByRole('link');
+    assert.deepEqual(await chosen.evaluateAll(links => links.map(link => new URL(link.href).search)), ['?scene=first-tracks-in-front', '?scene=rain-shelter-planter', '?scene=market-corner-lemons', '?scene=plum-garden']);
     assert.equal(await page.getByRole('link', { name: 'Try A Little Rain' }).getAttribute('href'), base + '/index.html?scene=a-little-rain');
     assert.equal(await page.getByRole('link', { name: 'Try scenery behind' }).getAttribute('href'), base + '/index.html?scene=first-tracks-behind');
     assert.equal(await page.getByRole('link', { name: 'Try snow in front' }).getAttribute('href'), base + '/index.html?scene=first-tracks-in-front');
@@ -37,6 +40,6 @@ const base = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, ''
     await page.locator('.scene-entrance').waitFor();
     assert.equal(await page.locator('.scene-card').count(), 5);
     assert.deepEqual(errors, []);
-    console.log('Studies: responsive images and links (rain, both First Tracks trials, and the doorway, market corner and garden pairs), Bookmark return, and five-scene home pass.');
+    console.log('Studies: the four chosen for iPad play first; responsive images and links (rain, both First Tracks trials, and the doorway, market corner and garden pairs), Bookmark return, and five-scene home pass.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -430,7 +430,7 @@ export class Pinboard {
     }, true));
     this.sceneryTools.push(sceneryRemove);
     const sceneryHint = document.createElement('p'); sceneryHint.className = 'editor-readout';
-    sceneryHint.textContent = 'Scenery is pinned behind the dolls, or a snowdrift in front of them, and stays where you pin it. Drag it wherever it shows, or use the arrows.';
+    sceneryHint.textContent = 'Scenery is pinned behind the dolls, or in front of them (a drift, planter, lemon tray or grass edge), and stays where you pin it. Drag it wherever it shows, or choose a piece here and use the arrows.';
     this.sceneryWords.className = 'editor-readout'; this.sceneryWords.id = 'pinboard-scenery-words'; this.sceneryPick.setAttribute('aria-describedby', this.sceneryWords.id);
     sceneryBody.append(this.label('Add', this.sceneryAdd, 'Add scenery'), this.label('Piece', this.sceneryPick, 'Scenery piece'), this.sceneryWords, sceneryMoves, sceneryRemove, sceneryHint);
     this.sceneryPanel.append(scenerySummary, sceneryBody);

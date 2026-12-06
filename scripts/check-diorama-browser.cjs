@@ -24,6 +24,7 @@ const FINGER = 44, FINGERTIP = 28, SLIP = 8;
 const STEP = .03;
 
 const STUDIES = {
+  tracks: { pair: ['first-tracks-behind', 'first-tracks-in-front'], play: playTracks, remove: ['Ankle boot, toe left', -1.0, -0.2] },
   rain: { pair: ['rain-shelter', 'rain-shelter-planter'], play: playRain, remove: ['Camp-collar shirt', -1.3, 0] },
   market: { pair: ['market-corner', 'market-corner-lemons'], play: playMarket, remove: ['Camp-collar shirt', -1.38, 1.7] },
   plum: { pair: ['plum-garden', 'plum-garden-edge'], play: playPlum, remove: ['Cross-wrap top', -1.3, 0] },
@@ -186,6 +187,25 @@ function inscribed(mask, cols, rows) {
           await button('Undo').tap(); assert.equal(await stateOf(), before, `Undo puts the ${piece.kind} back`);
         }
 
+        // 2b. Every scenery piece, however small, can be chosen and moved with the panel's controls, and Undo puts it back.
+        { await page.locator('.board-finish').evaluate(e => e.open = true); await page.locator('.board-scenery').evaluate(e => e.open = true);
+          const pick = page.getByLabel('Scenery piece', { exact: true }), heights = [];
+          for (const piece of s.scenery) {
+            const before = await stateOf(); await pick.selectOption(piece.id); let moved;
+            for (const direction of ['Scenery right', 'Scenery left', 'Scenery up', 'Scenery down']) {
+              const control = button(direction); await control.scrollIntoViewIfNeeded(); heights.push((await control.boundingBox()).height); await control.tap();
+              const now = (await look()).scenery.find(p => p.id === piece.id); if (now.x !== piece.x || now.y !== piece.y) { moved = direction; break; }
+            }
+            assert(moved, `The ${piece.kind} moves with the scenery arrows`);
+            assert.deepEqual((await look()).items, s.items, `and only the ${piece.kind} moves`);
+            for (let i = 0; i < 4 && await stateOf() !== before; i++) await button('Undo').tap();
+            assert.equal(await stateOf(), before, `Undo puts the ${piece.kind} back`);
+          }
+          record.controls = { pieces: s.scenery.map(p => p.kind), smallestArrow: Math.min(...heights) };
+          assert(record.controls.smallestArrow >= 44, `The scenery arrows are finger-sized (${record.controls.smallestArrow} pt)`);
+          await page.locator('.board-scenery').evaluate(e => e.open = false); await page.locator('.board-finish').evaluate(e => e.open = false);
+          kit.note(`every scenery piece (${record.controls.pieces.join(', ')}) is chosen in the Scenery panel and moved with its ${record.controls.smallestArrow} pt arrows; Undo puts it back`); }
+
         // 3. Clothing comes off with a Pencil and goes back with Undo; scenery never goes with it.
         { const [name, dx, dy] = plan.remove, spot = opening.spots[name], before = await stateOf(), wearer = Object.keys(s.carries).find(d => s.carries[d].includes(name));
           assert(spot && spot.area > 0 && wearer, `${name} is worn and can be picked`);
@@ -229,6 +249,18 @@ async function walk(kit, doll, dx, dy = 0) {
   assert.deepEqual(after.scenery, before.scenery, 'No scenery goes with her');
   await kit.frontStill('After a walk');
   return { went, after };
+}
+
+/** First Tracks: put the spare mitten on, then walk her to the tree. */
+async function playTracks(kit) {
+  const photos = {}; photos.opening = await kit.photo('1-opening');
+  const s = await kit.look(), spot = kit.record.states.opening['Right mitten'], laid = kit.recipe.pieces.find(p => p.name === 'right-mitten').laid, hand = s.hands.one[1];
+  await kit.touch(spot.at, { x: spot.at.x + hand.x - laid.x, y: spot.at.y + hand.y - laid.y }, 20);
+  assert((await kit.look()).carries.one.includes('Right mitten (held)'), 'A finger puts the spare mitten in her bare hand');
+  const { went } = await walk(kit, 'one', 1.45);
+  await kit.survey('walked to the tree'); photos.walked = await kit.photo('2-mitten-on-walked-to-the-tree');
+  kit.note(`a finger put the spare mitten in her hand and she walked ${went.toFixed(2)} to the tree`);
+  return photos;
 }
 
 /** A Little Rain: open the umbrella, walk across the wet pavement to the doorway, close it there. */

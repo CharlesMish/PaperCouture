@@ -84,6 +84,8 @@ Three more pairs sit in **Paper studies**. They use the First Tracks scenery sup
 
 ![The three study pairs: the doorway, the market corner and the garden](diorama-studies.jpg)
 
+**Paper studies** opens with **Chosen for iPad play**: First Tracks with the drift, A Little Rain with the planter, Fish Market Saturday with the lemons, and The First Plum Blossom with the spare garden patch. Every alternative stays further down the page. Small scenery such as the flagstones or the twig can also be chosen under **Finish & photograph → Scenery** and moved with its arrows.
+
 `scripts/check-diorama-browser.cjs` plays every pair at an 11-inch iPad size. It drags with emulated touch and Pencil input, measures how large a spot each piece offers a finger, and compares where each front piece is drawn with where it picks. It also takes clothing off and puts it back with Undo, walks the dolls, chooses scenery by touching it, reloads, and saves the photographs. The doll, umbrella, boots and twig sizes are the existing pieces' own. Its results are emulation only: a real iPad, Pencil and Safari remain untried.
 
 ## Necktie comparison
