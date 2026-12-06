@@ -6,6 +6,8 @@ import plum from './the-first-plum-blossom.recipe.json';
 import rain from './a-little-rain.recipe.json';
 import tracksBehind from './first-tracks-behind.recipe.json';
 import tracksInFront from './first-tracks-in-front.recipe.json';
+import rainShelter from './rain-shelter.recipe.json';
+import rainShelterPlanter from './rain-shelter-planter.recipe.json';
 
 /**
  * A scene is an ordinary saved board with a title: dolls, clothes and a small
@@ -34,6 +36,9 @@ export const SCENES: readonly Scene[] = [
   // Two trials of First Tracks with the same doll, clothes and board: scenery behind her, and the same with snow in front.
   { study: true, id: tracksBehind.id, title: tracksBehind.title, story: tracksBehind.story, hint: tracksBehind.hint, board: () => import('./first-tracks-behind.board.json?raw').then(file => file.default) },
   { study: true, id: tracksInFront.id, title: tracksInFront.title, story: tracksInFront.story, hint: tracksInFront.hint, board: () => import('./first-tracks-in-front.board.json?raw').then(file => file.default) },
+  // Diorama studies: each scene with a setting, spare and with one piece in front. Same dolls and clothes in each pair.
+  { study: true, id: rainShelter.id, title: rainShelter.title, story: rainShelter.story, hint: rainShelter.hint, board: () => import('./rain-shelter.board.json?raw').then(file => file.default) },
+  { study: true, id: rainShelterPlanter.id, title: rainShelterPlanter.title, story: rainShelterPlanter.story, hint: rainShelterPlanter.hint, board: () => import('./rain-shelter-planter.board.json?raw').then(file => file.default) },
 ];
 
 /** Studies remain loadable for saved boards and explicit study links. */
