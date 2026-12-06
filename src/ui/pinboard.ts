@@ -98,6 +98,7 @@ export class Pinboard {
   private pieces = document.createElement('select');
   private status = document.createElement('p');
   private sceneAsk = document.createElement('div');
+  private sceneAskTitle = document.createElement('strong');
   private sceneWaiting?: Scene;
   private sceneRequest = 0;
   private sceneLoading = false;
@@ -201,12 +202,13 @@ export class Pinboard {
       this.sceneButtons.push(open); scenesBody.append(story, open);
     }
     const sceneWarning = document.createElement('p'); sceneWarning.className = 'editor-readout';
-    sceneWarning.textContent = 'This replaces the board you have now. Undo brings it back, until you reload or leave this page.';
+    sceneWarning.textContent = 'You are looking at your saved board. Replace it to open the scene you chose, or keep working on it. Undo brings this board back until you reload or leave this page.';
     const replace = this.button('Replace current board', () => { const scene = this.sceneWaiting; this.sceneWaiting = undefined; if (scene) void this.openScene(scene); });
     const keep = this.button('Keep my board', () => { this.sceneWaiting = undefined; this.refresh(); this.status.textContent = 'Your board is unchanged.'; });
     const sceneChoice = document.createElement('div'); sceneChoice.className = 'editor-actions'; sceneChoice.append(replace, keep);
-    this.sceneAsk.className = 'board-scene-ask'; this.sceneAsk.setAttribute('role', 'group'); this.sceneAsk.setAttribute('aria-label', 'Replace your board with this scene?');
-    this.sceneAsk.append(sceneWarning, sceneChoice); this.sceneAsk.hidden = true; scenesBody.append(this.sceneAsk);
+    this.sceneAskTitle.id = 'board-scene-ask-title';
+    this.sceneAsk.className = 'board-scene-ask'; this.sceneAsk.setAttribute('role', 'group'); this.sceneAsk.setAttribute('aria-labelledby', this.sceneAskTitle.id);
+    this.sceneAsk.append(this.sceneAskTitle, sceneWarning, sceneChoice); this.sceneAsk.hidden = true;
     scenes.append(scenesSummary, scenesBody);
     const selectionLabel = this.label('Selected', this.pieces, 'Selected board piece');
     this.pieces.onchange = () => { this.focusPaper(); this.placingPin = false; this.finishDrag(false); this.state.selected = this.pieces.value; this.refresh(); this.render(); };
@@ -437,7 +439,7 @@ export class Pinboard {
     this.sceneryPanel.addEventListener('toggle', () => { this.refresh(); this.render(); });
     finishBody.append(this.sceneryPanel);
     finish.append(summary, finishBody);
-    tools.append(this.tryLayer, this.umbrellaToggle, this.refold, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
+    tools.append(this.sceneAsk, this.tryLayer, this.umbrellaToggle, this.refold, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
     const photoBar = document.createElement('div'); photoBar.className = 'board-photo-bar';
     this.photoSave = this.button('Save photograph', () => { void this.exportPNG(); }); this.photoSave.classList.add('btn-primary');
     photoBar.append(this.button('Back to arranging', () => this.setPhotoMode(false)), this.photoSave);
@@ -840,6 +842,7 @@ export class Pinboard {
     this.title.focus({ preventScroll: true }); this.dialog.scrollTop = 0; this.render();
   }
   private refresh() {
+    this.sceneAskTitle.textContent = this.sceneWaiting ? `Open ${this.sceneWaiting.title}?` : '';
     this.sceneAsk.hidden = !this.sceneWaiting; this.sceneButtons.forEach(button => button.disabled = this.exporting || this.sceneLoading);
     // One entry at a time: on the board while it is fresh, in the tools once something is arranged.
     const arranged = isArrangement(this.state);
