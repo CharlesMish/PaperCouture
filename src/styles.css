@@ -508,7 +508,7 @@ button:focus-visible {
 .board-finish { margin: 4px 0; border: 1px solid var(--rule); border-radius: 10px; }
 .board-scenes { margin: 4px 0; border: 1px solid var(--rule); border-radius: 10px; }
 .board-scenes summary { padding: 12px; min-height: 44px; box-sizing: border-box; cursor: pointer; font-size: .9rem; }
-.board-scene-ask { padding-top: 8px; border-top: 1px solid var(--rule); }
+.board-scene-ask { padding: 12px; border: 1px solid var(--rule); border-radius: 8px; }
 .board-scene-ask[hidden] { display: none; }
 .board-finish summary { padding: 12px; min-height: 44px; box-sizing: border-box; cursor: pointer; font-size: .9rem; }
 .board-finish-controls { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 12px; }
