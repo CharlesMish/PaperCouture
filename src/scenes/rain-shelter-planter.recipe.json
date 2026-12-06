@@ -1,0 +1,95 @@
+{
+  "id": "rain-shelter-planter",
+  "title": "A Little Rain \u00b7 a doorway and planter",
+  "story": "The first drops have reached her boots. Can she get to the doorway?",
+  "hint": "Open her umbrella, then pick her up by the head and walk her across the wet pavement to the doorway. Close the umbrella there.",
+  "board": {
+    "format": "roomy",
+    "surface": "linen",
+    "pins": "brass",
+    "lighting": "soft"
+  },
+  "dolls": {
+    "one": {
+      "x": 0.35,
+      "y": -0.46,
+      "hair": "bob",
+      "head": -5,
+      "left": 12,
+      "right": 140
+    }
+  },
+  "pieces": [
+    {
+      "name": "skirt",
+      "fold": "design=skirt",
+      "paper": "oat-linen",
+      "turn": 0,
+      "square": 20,
+      "on": "one",
+      "y": -0.65
+    },
+    {
+      "name": "shirt",
+      "fold": "design=camp-shirt",
+      "paper": "slate-grain",
+      "turn": 0,
+      "square": 21.6,
+      "on": "one",
+      "y": 0.4
+    },
+    {
+      "name": "left-boot",
+      "fold": "design=boot-left",
+      "paper": "slate-grain",
+      "turn": 0,
+      "square": 8,
+      "on": "one",
+      "x": -0.3,
+      "y": -1.6
+    },
+    {
+      "name": "right-boot",
+      "fold": "design=boot-right",
+      "paper": "slate-grain",
+      "turn": 0,
+      "square": 8,
+      "on": "one",
+      "x": 0.3,
+      "y": -1.6
+    },
+    {
+      "name": "umbrella",
+      "fold": "design=umbrella&umbrella=closed",
+      "paper": "copper-fleck",
+      "turn": 0,
+      "square": 20,
+      "on": "one",
+      "hand": 1,
+      "grip": true,
+      "tilt": -6
+    }
+  ],
+  "scenery": [
+    {
+      "kind": "doorway",
+      "x": -1.44,
+      "y": 0.1
+    },
+    {
+      "kind": "pavement",
+      "x": -0.45,
+      "y": -2.15
+    },
+    {
+      "kind": "puddle",
+      "x": -0.35,
+      "y": -2.28
+    },
+    {
+      "kind": "planter",
+      "x": 1.62,
+      "y": -2.44
+    }
+  ]
+}

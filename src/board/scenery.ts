@@ -14,7 +14,7 @@ import type { SceneryKind } from './model';
 type Point = [number, number];
 export interface SceneryShape { minX: number; maxX: number; minY: number; maxY: number; pin: Point }
 
-export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', snowbank: 'Snow with bootprints', puddle: 'Newspaper puddle', snowfield: 'Snowfield with bootprints', 'bare-tree': 'Bare tree', 'young-tree': 'Young tree', drift: 'Snowdrift, in front', 'proof-line': 'Drying line', 'upper-proof': `Proof · ${APRON_WAVE_STARTS.bib.name}`, 'lower-proof': `Proof · ${APRON_WAVE_STARTS.lower.name}` };
+export const SCENERY_NAMES: Record<SceneryKind, string> = { crate: 'Crate', stall: 'Stall', bunting: 'Bunting', fish: 'Fish', ticket: 'Recital ticket', twig: 'Bare twig', snowbank: 'Snow with bootprints', puddle: 'Newspaper puddle', snowfield: 'Snowfield with bootprints', 'bare-tree': 'Bare tree', 'young-tree': 'Young tree', drift: 'Snowdrift, in front', pavement: 'Wet pavement', planter: 'Planter, in front', doorway: 'Shop doorway', paving: 'Paving', flagstones: 'Two flagstones', 'lemon-tray': 'Lemon tray, in front', 'garden-ground': 'Mossy ground with a stone', 'grass-edge': 'Grass edge, in front', 'proof-line': 'Drying line', 'upper-proof': `Proof · ${APRON_WAVE_STARTS.bib.name}`, 'lower-proof': `Proof · ${APRON_WAVE_STARTS.lower.name}` };
 
 /**
  * A small ticket, torn down its right edge and pinned a little askew. Its outline
@@ -115,8 +115,62 @@ const SNOWFIELD_PRINTS: readonly [number, number, number][] = [[.24, -.02, -.18]
 const DRIFT: readonly Point[] = [...soft([[-1.0, -.2], [-.8, -.02], [-.46, .12], [-.08, .1], [.3, .17], [.66, .1], [.92, -.06], [1.0, -.2]]), [.5, -.26], [-.3, -.27]];
 const DRIFT_FRONT: readonly Point[] = [...soft([[-.86, -.23], [-.6, -.07], [-.22, .0], [.16, -.04], [.44, -.15], [.56, -.24]]), [-.1, -.27]];
 
+/** A blob cut with a slightly uneven edge: an ellipse whose radius wanders a little, the same every time. */
+function blob(cx: number, cy: number, rx: number, ry: number, seed: number, points = 14): Point[] {
+  const random = seeded(seed);
+  return Array.from({ length: points }, (_, i) => { const a = i / points * Math.PI * 2, r = .72 + random() * .5; return [+(cx + Math.cos(a) * rx * r).toFixed(4), +(cy + Math.sin(a) * ry * r).toFixed(4)] as Point; });
+}
+
+/** A strip of wet paper pavement, cut by hand along both long edges. */
+const PAVEMENT: readonly Point[] = [[-1.72, .4], [-1.0, .44], [-.2, .42], [.6, .45], [1.3, .42], [1.72, .44], [1.69, -.47], [.9, -.5], [0, -.48], [-.9, -.5], [-1.7, -.46]];
+/** A low stone planter with three clipped shrubs, to stand in front of everything at a doorway. */
+const PLANTER: readonly Point[] = [[-.6, -.22], [.6, -.22], [.62, .02], [-.62, .02]];
+const PLANTER_RIM: readonly Point[] = [[-.65, .0], [.65, .0], [.65, .06], [-.65, .06]];
+const SHRUBS: readonly (readonly Point[])[] = [blob(-.32, .17, .24, .15, 11, 22), blob(.3, .16, .25, .14, 12, 22), blob(-.01, .23, .26, .17, 13, 22)];
+/** Paving: three rows of flagstones, each cut separately so the board shows between them. */
+const PAVING: readonly (readonly Point[])[] = (() => {
+  const random = seeded(5), widths = [.62, .5, .7, .56, .66, .48, .58], slabs: Point[][] = [];
+  const rows: [number, number, number, number][] = [[.2, .48, -1.58, 1.6], [-.12, .16, -1.72, 1.72], [-.46, -.16, -1.64, 1.66]];
+  rows.forEach(([y0, y1, from, to], row) => {
+    let x = from, k = row * 2;
+    while (x < to - .2) {
+      const w = Math.min(widths[k++ % widths.length], to - x), j = () => (random() - .5) * .03;
+      slabs.push([[x + j(), y0 + j()], [x + w + j(), y0 + j()], [x + w + j(), y1 + j()], [x + j(), y1 + j()]].map(([a, b]) => [+a.toFixed(4), +b.toFixed(4)] as Point));
+      x += w + .04;
+    }
+  });
+  return slabs;
+})();
+/** An ellipse as the points its card is cut along, turned by `angle`. */
+function oval(cx: number, cy: number, rx: number, ry: number, angle: number, points = 28): Point[] {
+  return Array.from({ length: points }, (_, i) => { const a = i / points * Math.PI * 2, x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    return [+(cx + x * Math.cos(angle) - y * Math.sin(angle)).toFixed(4), +(cy + x * Math.sin(angle) + y * Math.cos(angle)).toFixed(4)] as Point; });
+}
+/** Two loose flagstones, cut like the paving, to carry it on under a post or a step. */
+const FLAGSTONES: readonly (readonly Point[])[] = [[[-.38, -.13], [-.01, -.14], [0, .13], [-.37, .14]], [[.03, -.12], [.37, -.13], [.38, .14], [.04, .13]]];
+/** Lemons heaped in the tray, and two leaves. */
+const LEMONS: readonly (readonly Point[])[] = [[-.31, .12, .11, .08, .2], [-.1, .15, .11, .08, -.3], [.13, .13, .11, .08, .1], [.33, .11, .1, .075, -.2], [.02, .24, .1, .075, .4]].map(([x, y, rx, ry, a]) => oval(x, y, rx, ry, a));
+const LEAVES: readonly (readonly Point[])[] = [oval(-.18, .27, .06, .022, .5), oval(.2, .25, .06, .022, -.4)];
+const TRAY_LINING: readonly Point[] = [[-.5, .02], [.5, .02], [.52, .1], [-.52, .1]];
+const TRAY: readonly Point[] = [[-.55, .06], [.55, .06], [.5, -.25], [-.5, -.25]];
+/** A small patch of pale earth for a garden, with moss in a few places and one stone. */
+const GARDEN: readonly Point[] = [...soft([[-1.5, -.05], [-1.2, .2], [-.6, .3], [0, .34], [.6, .28], [1.15, .18], [1.5, -.02]]), [1.38, -.25], [.8, -.38], [0, -.42], [-.8, -.38], [-1.36, -.26]];
+const MOSS: readonly (readonly Point[])[] = [blob(-1.12, .08, .22, .07, 1, 20), blob(.98, -.04, .25, .08, 2, 20), blob(-.22, -.28, .15, .05, 3, 18)];
+const STONE_OUTLINE: readonly Point[] = [[-.74, -.24], [-.71, -.15], [-.62, -.1], [-.5, -.1], [-.4, -.14], [-.37, -.22], [-.42, -.26], [-.7, -.27]];
+const STONE_TOP: readonly Point[] = [[-.71, -.155], [-.62, -.11], [-.5, -.11], [-.41, -.145], [-.5, -.15], [-.63, -.16]];
+/** A low bank of moss with pale grass standing up from it, to stand in front of everything. */
+const GRASS_BANK: readonly Point[] = [[-1.0, -.22], [1.0, -.22], [.96, -.1], [.5, -.06], [0, -.09], [-.5, -.05], [-.96, -.1]];
+const GRASS: readonly (readonly Point[])[] = (() => {
+  const random = seeded(9), blades: Point[][] = [];
+  for (let i = 0; i < 28; i++) {
+    const x = -.92 + i * .068 + (random() - .5) * .03, height = .1 + random() * .14, lean = (random() - .5) * .1, half = .011 + random() * .006;
+    blades.push([[x - half, -.14], [x + half, -.14], [x + lean, -.14 + height]].map(([a, b]) => [+a.toFixed(4), +b.toFixed(4)] as Point));
+  }
+  return blades;
+})();
+
 /** Pieces that stand in front of the dolls and their clothes rather than behind them. One is picked up before anything it covers. */
-export const FRONT_SCENERY: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['drift']);
+export const FRONT_SCENERY: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['drift', 'planter', 'lemon-tray', 'grass-edge']);
 
 /** A small seeded generator, so a felt sheet has the same fibres every time it is pinned. */
 function seeded(seed: number) {
@@ -128,31 +182,76 @@ function seeded(seed: number) {
   };
 }
 /**
- * Felt paper: a pale sheet with faint clouding and short fibres lying every which
- * way. Kept quiet so the clothes standing on it stay the crispest thing on the board.
+ * How the face of a sheet of paper is drawn: its colour, faint clouding, short
+ * fibres lying every which way, and anything printed on it afterwards (paving
+ * joints, a wet sheen, moss), drawn in board units. Seeded, so a piece looks the
+ * same every time it is pinned.
  */
-function feltFace(shape: SceneryShape, base: string, seed: number): THREE.CanvasTexture | undefined {
+interface PaperStyle {
+  base: string;
+  /** Clouding, as "r,g,b" and strength: a shaded and a light colour. */
+  shade: [string, number]; light: [string, number];
+  /** One fibre per this many square pixels; the share that are dark; colours as "r,g,b" with [least, spread] alpha. */
+  fibres: { every: number; darkShare: number; dark: string; darkAlpha: [number, number]; pale: string; paleAlpha: [number, number] };
+  mark?: (ctx: CanvasRenderingContext2D, unit: number, random: () => number, width: number, height: number) => void;
+}
+/** Felt paper: pale, with fibres. Kept quiet so the clothes standing on it stay the crispest thing on the board. */
+const felt = (base: string): PaperStyle => ({ base, shade: ['128,146,160', .07], light: ['255,255,255', .2],
+  fibres: { every: 42, darkShare: .42, dark: '112,132,146', darkAlpha: [.06, .08], pale: '255,255,255', paleAlpha: [.3, .35] } });
+/** Plain card with a little grain: stone, planters, paving. */
+const STONE = (base: string): PaperStyle => ({ base, shade: ['70,74,72', .06], light: ['255,255,255', .1],
+  fibres: { every: 70, darkShare: .5, dark: '80,84,82', darkAlpha: [.05, .06], pale: '255,255,255', paleAlpha: [.12, .15] } });
+/** Muted pavement paper, printed with slab joints and a few wet streaks. */
+const WET_PAVEMENT: PaperStyle = { ...STONE('#a3a9a6'), mark(ctx, unit, random, width, height) {
+  ctx.strokeStyle = 'rgba(70,78,76,.42)'; ctx.lineWidth = 2;
+  for (let row = 0, y = .2 * unit; y < height; row++, y += .34 * unit) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y + (random() - .5) * 4); ctx.stroke();
+    for (let x = (row % 2 ? .3 : .05) * unit; x < width; x += (.58 + random() * .2) * unit) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (random() - .5) * 3, y - .34 * unit); ctx.stroke(); }
+  }
+  for (let i = 0; i < width * height / 60000; i++) {
+    const x = random() * width, y = random() * height, long = (.3 + random() * .6) * unit, tall = (.02 + random() * .03) * unit;
+    const wet = ctx.createRadialGradient(x, y, 0, x, y, long / 2); wet.addColorStop(0, 'rgba(236,242,242,.2)'); wet.addColorStop(1, 'rgba(236,242,242,0)');
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, tall / long); ctx.translate(-x, -y); ctx.fillStyle = wet; ctx.fillRect(x - long / 2, y - long / 2, long, long); ctx.restore();
+  }
+} };
+/** Brown kraft card with faint corrugation showing through. */
+const KRAFT: PaperStyle = { base: '#b38a5e', shade: ['90,60,30', .08], light: ['255,240,220', .1],
+  fibres: { every: 60, darkShare: .55, dark: '90,60,30', darkAlpha: [.08, .08], pale: '255,240,220', paleAlpha: [.1, .12] },
+  mark(ctx, unit, _random, width, height) { ctx.fillStyle = 'rgba(80,52,26,.07)'; for (let x = 0; x < width; x += .035 * unit) ctx.fillRect(x, 0, .012 * unit, height); } };
+/** Newspaper: pale, with columns of small grey type. */
+const NEWSPRINT: PaperStyle = { ...STONE('#d8d3c4'), mark(ctx, unit, random, width, height) {
+  ctx.fillStyle = 'rgba(90,92,88,.55)';
+  for (let y = .01 * unit; y < height; y += .018 * unit) for (let x = .01 * unit; x < width; x += (.04 + random() * .03) * unit) ctx.fillRect(x, y, (.025 + random() * .02) * unit, .005 * unit);
+} };
+/** Pale earth, warm and a little fibrous. */
+const EARTH: PaperStyle = { base: '#c6bd9f', shade: ['120,96,62', .07], light: ['255,250,235', .14],
+  fibres: { every: 55, darkShare: .5, dark: '110,88,58', darkAlpha: [.06, .08], pale: '255,250,235', paleAlpha: [.18, .2] } };
+/** Moss: green felt, its fibres denser and darker. */
+const MOSS_FELT: PaperStyle = { base: '#8d9a6a', shade: ['52,70,34', .1], light: ['220,230,190', .12],
+  fibres: { every: 30, darkShare: .55, dark: '52,72,36', darkAlpha: [.12, .14], pale: '206,218,168', paleAlpha: [.16, .18] } };
+function paperFace(shape: SceneryShape, style: PaperStyle, seed: number): THREE.CanvasTexture | undefined {
   if (typeof document === 'undefined') return;
   const perUnit = 320, width = Math.ceil((shape.maxX - shape.minX) * perUnit), height = Math.ceil((shape.maxY - shape.minY) * perUnit);
   const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
   const ctx = canvas.getContext('2d'); if (!ctx) return;
-  const random = seeded(seed);
-  ctx.fillStyle = base; ctx.fillRect(0, 0, width, height);
+  const random = seeded(seed), { shade, light, fibres } = style;
+  ctx.fillStyle = style.base; ctx.fillRect(0, 0, width, height);
   for (let i = 0; i < width * height / 5000; i++) {
-    const x = random() * width, y = random() * height, r = 24 + random() * 70, shade = random() < .5;
+    const x = random() * width, y = random() * height, r = 24 + random() * 70, shaded = random() < .5, [rgb, strength] = shaded ? shade : light;
     const cloud = ctx.createRadialGradient(x, y, 0, x, y, r);
-    cloud.addColorStop(0, shade ? 'rgba(128,146,160,.07)' : 'rgba(255,255,255,.2)'); cloud.addColorStop(1, shade ? 'rgba(128,146,160,0)' : 'rgba(255,255,255,0)');
+    cloud.addColorStop(0, `rgba(${rgb},${strength})`); cloud.addColorStop(1, `rgba(${rgb},0)`);
     ctx.fillStyle = cloud; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
   ctx.lineCap = 'round';
-  for (let i = 0; i < width * height / 42; i++) {
+  for (let i = 0; i < width * height / fibres.every; i++) {
     const x = random() * width, y = random() * height, angle = random() * Math.PI * 2, length = 5 + random() * 15, bend = (random() - .5) * length * .7;
-    const cos = Math.cos(angle), sin = Math.sin(angle), shade = random() < .42;
-    ctx.strokeStyle = shade ? `rgba(112,132,146,${(.06 + random() * .08).toFixed(3)})` : `rgba(255,255,255,${(.3 + random() * .35).toFixed(3)})`;
+    const cos = Math.cos(angle), sin = Math.sin(angle), dark = random() < fibres.darkShare;
+    ctx.strokeStyle = dark ? `rgba(${fibres.dark},${(fibres.darkAlpha[0] + random() * fibres.darkAlpha[1]).toFixed(3)})` : `rgba(${fibres.pale},${(fibres.paleAlpha[0] + random() * fibres.paleAlpha[1]).toFixed(3)})`;
     ctx.lineWidth = .6 + random() * .8;
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + cos * length / 2 - sin * bend, y + sin * length / 2 + cos * bend, x + cos * length, y + sin * length); ctx.stroke();
   }
+  style.mark?.(ctx, perUnit, random, width, height);
   const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
   return texture;
 }
@@ -170,6 +269,14 @@ export const SCENERY_SHAPES: Record<SceneryKind, SceneryShape> = {
   'young-tree': extent(YOUNG_TREE.flatMap(limb), [.0, .5]),
   snowfield: extent(SNOWFIELD, [-1.5, -.12]),
   drift: extent(DRIFT, [-.82, -.08]),
+  pavement: extent(PAVEMENT, [-1.52, -.02]),
+  planter: extent([...PLANTER, ...PLANTER_RIM, ...SHRUBS.flat()], [-.5, -.1]),
+  doorway: { minX: -.87, maxX: .87, minY: -1.95, maxY: 1.95, pin: [0, 1.895] },
+  paving: extent(PAVING.flat(), [-1.43, .02]),
+  flagstones: extent(FLAGSTONES.flat(), [-.19, 0]),
+  'lemon-tray': extent([...LEMONS.flat(), ...LEAVES.flat(), ...TRAY_LINING, ...TRAY], [-.4, -.12]),
+  'garden-ground': extent(GARDEN, [-1.26, -.06]),
+  'grass-edge': extent([...GRASS_BANK, ...GRASS.flat()], [-.86, -.17]),
   puddle: { minX: -1.6, maxX: 1.6, minY: -.32, maxY: .32, pin: [-1.35, -.02] },
   'proof-line': { minX: -1.69, maxX: 1.69, minY: -.092, maxY: .034, pin: [-1.66, 0] },
   'upper-proof': { minX: -.32, maxX: .32, minY: -.32, maxY: .41, pin: [0, .368] },
@@ -215,6 +322,19 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
     mesh.position.z = layer * LAYER; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
   };
   const polygon = (points: readonly Point[]) => new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  /**
+   * Card with a paper face: one or more outlines cut from the same sheet, its
+   * face mapped across the piece's whole extent so neighbouring cuts match.
+   */
+  const faced = (outlines: readonly (readonly Point[])[], style: PaperStyle, seed: number, part: string, raise = true) => {
+    if (raise) layer++;
+    const { minX, maxX, minY, maxY } = SCENERY_SHAPES[kind], geometry = new THREE.ShapeGeometry(outlines.map(polygon), 18), { position, uv } = geometry.attributes;
+    for (let i = 0; i < position.count; i++) uv.setXY(i, (position.getX(i) - minX) / (maxX - minX), (position.getY(i) - minY) / (maxY - minY));
+    const face = paperFace(SCENERY_SHAPES[kind], style, seed);
+    const material = new THREE.MeshStandardMaterial({ color: face ? '#ffffff' : style.base, map: face ?? null, roughness: .97, metalness: 0, side: THREE.DoubleSide });
+    materials.set(part, material);
+    const mesh = new THREE.Mesh(geometry, material); mesh.name = part; mesh.position.z = layer * LAYER; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+  };
   const rect = (x0: number, y0: number, x1: number, y1: number) => polygon([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
 
   if (kind === 'crate') {
@@ -324,18 +444,8 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
     wire.quadraticCurveTo(.016, .401, 0, .401); wire.quadraticCurveTo(-.016, .401, -.018, .385);
     wire.lineTo(-.029, .331); wire.closePath(); add(wire, '#777768');
   } else if (kind === 'snowfield' || kind === 'drift') {
-    // Felt over the whole sheet; its fibres are mapped across the piece's own extent.
-    const felt = (outline: readonly Point[], base: string, seed: number, part: string) => {
-      add(polygon(outline), base, true, part);
-      const sheet = group.children.at(-1) as THREE.Mesh<THREE.ShapeGeometry, THREE.MeshStandardMaterial>, face = feltFace(SCENERY_SHAPES[kind], base, seed);
-      if (!face) return;
-      const { minX, maxX, minY, maxY } = SCENERY_SHAPES[kind], { position, uv } = sheet.geometry.attributes;
-      for (let i = 0; i < position.count; i++) uv.setXY(i, (position.getX(i) - minX) / (maxX - minX), (position.getY(i) - minY) / (maxY - minY));
-      sheet.material = new THREE.MeshStandardMaterial({ color: '#ffffff', map: face, roughness: .97, metalness: 0, side: THREE.DoubleSide });
-      materials.set(part, sheet.material);
-    };
     if (kind === 'snowfield') {
-      felt(SNOWFIELD, '#e9edee', 11, 'snow');
+      faced([SNOWFIELD], felt('#e9edee'), 11, 'snow');
       layer++;
       for (const [x, y, angle] of SNOWFIELD_PRINTS) {
         const sole = new THREE.Shape(); sole.absellipse(x, y, .10, .048, 0, 2 * Math.PI, false, angle);
@@ -343,9 +453,53 @@ export function makeScenery(kind: SceneryKind): THREE.Group {
         add(polygon([[x - .16, y - .033], [x - .12, y - .038], [x - .12, y + .03], [x - .16, y + .027]]), '#a8b8c2', false, 'print');
       }
     } else {
-      felt(DRIFT, '#d9e1e5', 23, 'drift');
-      felt(DRIFT_FRONT, '#f2f4f3', 37, 'drift-front');
+      faced([DRIFT], felt('#d9e1e5'), 23, 'drift');
+      faced([DRIFT_FRONT], felt('#f2f4f3'), 37, 'drift-front');
     }
+  } else if (kind === 'pavement') {
+    faced([PAVEMENT], WET_PAVEMENT, 41, 'pavement');
+  } else if (kind === 'planter') {
+    layer++;
+    SHRUBS.forEach((shrub, i) => add(polygon(shrub), ['#62735a', '#6b7c60', '#5b6c52'][i], false, 'shrub'));
+    faced([PLANTER], STONE('#8c8a80'), 79, 'planter');
+    faced([PLANTER_RIM], STONE('#a6a49a'), 83, 'rim');
+  } else if (kind === 'doorway') {
+    // A shop doorway: a wall cut round a framed door, a step, and a small awning above.
+    add(rect(-.78, -1.9, .78, 1.38), '#9aa3a0', true, 'wall');
+    add(rect(-.5, -1.84, .5, 1.24), '#e4dccb', true, 'frame');
+    add(rect(-.4, -1.84, .4, 1.14), '#3f5056', true, 'door');
+    layer++;
+    add(rect(-.3, .28, .3, .98), '#c9d0c6', false, 'window');
+    for (const [y0, y1] of [[-1.62, -.86], [-.7, .08]] as const) add(rect(-.3, y0, .3, y1), '#4a5c62', false, 'panel');
+    add(new THREE.Shape().absarc(.29, -.4, .035, 0, Math.PI * 2), '#b39659', false, 'handle');
+    add(rect(-.62, -1.95, .62, -1.82), '#858b89', true, 'step');
+    const stripes = 6, width = 1.7 / stripes;
+    for (let i = 0; i < stripes; i++) {
+      const x0 = -.85 + i * width, stripe = new THREE.Shape();
+      stripe.moveTo(x0, 1.86); stripe.lineTo(x0, 1.5); stripe.absarc(x0 + width / 2, 1.5, width / 2, Math.PI, Math.PI * 2); stripe.lineTo(x0 + width, 1.86); stripe.closePath();
+      add(stripe, i % 2 ? '#e2dbcc' : '#5f7268', i === 0, 'awning');
+    }
+    add(rect(-.87, 1.84, .87, 1.95), '#46534f', true, 'awning-bar');
+  } else if (kind === 'paving' || kind === 'flagstones') {
+    faced(kind === 'paving' ? PAVING : FLAGSTONES, STONE('#b8b1a2'), kind === 'paving' ? 53 : 57, 'paving');
+  } else if (kind === 'lemon-tray') {
+    // A low kraft tray lined with newspaper, a few lemons heaped above its rim.
+    faced([TRAY_LINING], NEWSPRINT, 59, 'lining');
+    layer++;
+    for (const lemon of LEMONS) add(polygon(lemon), '#d3b34f', false, 'lemon');
+    layer++;
+    for (const leaf of LEAVES) add(polygon(leaf), '#6d7b52', false, 'leaf');
+    faced([TRAY], KRAFT, 61, 'tray');
+  } else if (kind === 'garden-ground') {
+    faced([GARDEN], EARTH, 67, 'ground');
+    faced(MOSS, MOSS_FELT, 71, 'moss');
+    layer++;
+    add(polygon(STONE_OUTLINE), '#9e9b92', false, 'stone');
+    add(polygon(STONE_TOP), '#b7b3a9', true, 'stone');
+  } else if (kind === 'grass-edge') {
+    faced([GRASS_BANK], MOSS_FELT, 73, 'bank');
+    layer++;
+    GRASS.forEach((blade, i) => add(polygon(blade), ['#c3c59a', '#aeb586', '#d2cfa6'][i % 3], false, 'grass'));
   } else if (kind === 'bare-tree' || kind === 'young-tree') {
     layer++;
     for (const part of kind === 'bare-tree' ? TREE : YOUNG_TREE) add(polygon(limb(part)), kind === 'bare-tree' ? '#3b2a1e' : '#6f5f52', false, 'tree');
