@@ -27,6 +27,8 @@ const base = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, ''
     assert.equal(await page.getByRole('link', { name: 'Try it with a planter' }).getAttribute('href'), base + '/index.html?scene=rain-shelter-planter');
     assert.equal(await page.getByRole('link', { name: 'Try the paved corner' }).getAttribute('href'), base + '/index.html?scene=market-corner');
     assert.equal(await page.getByRole('link', { name: 'Try it with lemons' }).getAttribute('href'), base + '/index.html?scene=market-corner-lemons');
+    assert.equal(await page.getByRole('link', { name: 'Try the garden patch' }).getAttribute('href'), base + '/index.html?scene=plum-garden');
+    assert.equal(await page.getByRole('link', { name: 'Try it with a grass edge' }).getAttribute('href'), base + '/index.html?scene=plum-garden-edge');
     await page.getByRole('link', { name: 'Try Bookmark doll' }).click();
     await page.getByRole('button', { name: 'Hand on right' }).waitFor();
     await page.getByRole('link', { name: '← Paper studies' }).click();
@@ -35,6 +37,6 @@ const base = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, ''
     await page.locator('.scene-entrance').waitFor();
     assert.equal(await page.locator('.scene-card').count(), 5);
     assert.deepEqual(errors, []);
-    console.log('Studies: responsive images and links (rain, both First Tracks trials, the doorway and market corner pairs), Bookmark return, and five-scene home pass.');
+    console.log('Studies: responsive images and links (rain, both First Tracks trials, and the doorway, market corner and garden pairs), Bookmark return, and five-scene home pass.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

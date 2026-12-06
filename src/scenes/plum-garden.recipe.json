@@ -1,0 +1,66 @@
+{
+  "id": "plum-garden",
+  "title": "The First Plum Blossom \u00b7 a garden patch",
+  "story": "Where do you want the eye to find the flower?",
+  "hint": "Try the capelet for a second blossom, then pick her up by the head and walk her beside the branch.",
+  "board": {
+    "format": "roomy",
+    "surface": "natural",
+    "pins": "brass",
+    "lighting": "soft"
+  },
+  "dolls": {
+    "one": {
+      "x": 0,
+      "y": -0.1,
+      "hair": "bob",
+      "head": -6,
+      "left": 12,
+      "right": 12
+    }
+  },
+  "pieces": [
+    {
+      "name": "top",
+      "fold": "design=wrap-top",
+      "paper": "oat-linen",
+      "turn": 0,
+      "square": 18,
+      "on": "one",
+      "y": 0.37
+    },
+    {
+      "name": "skirt",
+      "fold": "design=skirt",
+      "paper": "plum-scatter",
+      "placement": "Blossom on the wrap",
+      "square": 20,
+      "on": "one",
+      "y": -0.6
+    },
+    {
+      "name": "capelet",
+      "fold": "design=capelet",
+      "paper": "plum-scatter",
+      "placement": "Blossom on one front",
+      "square": 18,
+      "on": "one",
+      "y": 0.53,
+      "laid": {
+        "x": 1.6
+      }
+    }
+  ],
+  "scenery": [
+    {
+      "kind": "twig",
+      "x": -1.55,
+      "y": -0.42
+    },
+    {
+      "kind": "garden-ground",
+      "x": -0.5,
+      "y": -1.85
+    }
+  ]
+}
