@@ -23,6 +23,8 @@ const base = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, ''
     assert.equal(await page.getByRole('link', { name: 'Try A Little Rain' }).getAttribute('href'), base + '/index.html?scene=a-little-rain');
     assert.equal(await page.getByRole('link', { name: 'Try scenery behind' }).getAttribute('href'), base + '/index.html?scene=first-tracks-behind');
     assert.equal(await page.getByRole('link', { name: 'Try snow in front' }).getAttribute('href'), base + '/index.html?scene=first-tracks-in-front');
+    assert.equal(await page.getByRole('link', { name: 'Try the doorway' }).getAttribute('href'), base + '/index.html?scene=rain-shelter');
+    assert.equal(await page.getByRole('link', { name: 'Try it with a planter' }).getAttribute('href'), base + '/index.html?scene=rain-shelter-planter');
     await page.getByRole('link', { name: 'Try Bookmark doll' }).click();
     await page.getByRole('button', { name: 'Hand on right' }).waitFor();
     await page.getByRole('link', { name: '← Paper studies' }).click();
@@ -31,6 +33,6 @@ const base = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, ''
     await page.locator('.scene-entrance').waitFor();
     assert.equal(await page.locator('.scene-card').count(), 5);
     assert.deepEqual(errors, []);
-    console.log('Studies: responsive images and links (rain, both First Tracks trials), Bookmark return, and five-scene home pass.');
+    console.log('Studies: responsive images and links (rain, both First Tracks trials, the doorway pair), Bookmark return, and five-scene home pass.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

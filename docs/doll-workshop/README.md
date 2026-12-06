@@ -74,6 +74,15 @@ Two trials sit in **Paper studies → First Tracks in snow**. Both use the First
 
 `scripts/check-tracks-snow-browser.cjs` plays both trials: it puts the spare mitten on, walks her to the tree and checks that every garment and accessory can still be picked up wherever it shows. If she is set down in the drift, it covers part of a boot and the rest of the boot still picks it up. The recipes are `first-tracks-behind` and `first-tracks-in-front`. The snowfield, trees and drift are new scenery kinds. Copies of the workshop from before this change do not know them and will not open a board that uses them.
 
+## Diorama studies
+
+One more pair sits in **Paper studies**. It uses the First Tracks scenery support: paper faces drawn by one seeded generator, and a front layer that stands over the clothes and is picked up first wherever it shows. In each pair both boards have the same dolls and clothes; the second adds one piece in front. The published scenes are unchanged.
+
+- **A Little Rain with a doorway**: a muted wet pavement, the newspaper puddle and a shop doorway with a small awning to the left. She starts on the right: open the umbrella, walk her to the door and close it there. The second board adds a low planter in the right front corner. A curb was tried first and dropped. It was heavier and added less depth than the planter.
+
+
+`scripts/check-diorama-browser.cjs` plays every pair at an 11-inch iPad size. It drags with emulated touch and Pencil input, measures how large a spot each piece offers a finger, and compares where each front piece is drawn with where it picks. It also takes clothing off and puts it back with Undo, walks the dolls, chooses scenery by touching it, reloads, and saves the photographs. The doll, umbrella, boots and twig sizes are the existing pieces' own. Its results are emulation only: a real iPad, Pencil and Safari remain untried.
+
 ## Necktie comparison
 
 The [necktie study](../necktie/contrast-study/README.md) shows the studio tie beside a diagonal fold in two papers. On the Oat linen tie, the diagonal fold brings a plum band across the neck. Both versions are ready to compare in the photographs.
