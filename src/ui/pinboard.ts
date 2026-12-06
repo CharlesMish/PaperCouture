@@ -581,7 +581,9 @@ export class Pinboard {
       // The ground is where a doll's feet are when she has not been moved. A stall and a crate stand on it; flags hang near the top.
       let x = count * .12;
       let y = kind === 'bunting' ? height/2 - .5 : kind === 'ticket' ? height/2 - .9 : kind === 'stall' ? .4 : kind === 'twig' ? -.42 : kind === 'fish' ? -.6
-        : kind === 'bare-tree' ? -1.4 - SCENERY_SHAPES[kind].minY - .2 : kind === 'young-tree' ? -1.4 - SCENERY_SHAPES[kind].minY - .15 : kind === 'snowfield' ? -1.85 : kind === 'drift' ? -height/2 + .55 : -1.4;
+        : kind === 'bare-tree' || kind === 'young-tree' || kind === 'doorway' ? -1.6 - SCENERY_SHAPES[kind].minY
+        : kind === 'snowfield' || kind === 'garden-ground' ? -1.85 : kind === 'pavement' ? -2.1 : kind === 'paving' ? -1.65 : kind === 'flagstones' ? -1.32
+        : FRONT_SCENERY.has(kind) ? -height/2 + .1 - SCENERY_SHAPES[kind].minY : -1.4;
       if (kind === 'proof-line') {
         x = 0;
         y = height / 2 - .43;
