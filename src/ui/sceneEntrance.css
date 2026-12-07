@@ -93,3 +93,12 @@
 }
 
 .scene-studies-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 36px; color: var(--ink-soft); text-underline-offset: 4px; }
+
+/* Scene thumbnails mounted like small prints: a cream mat and a soft paper shadow. */
+.scene-card img {
+  box-sizing: border-box;
+  padding: 7px;
+  border-radius: 4px;
+  background: #fffaf2;
+  box-shadow: 0 1px 0 rgba(60, 45, 25, .08), 0 8px 20px rgba(60, 45, 25, .10);
+}
