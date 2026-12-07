@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { copyBoard, parseBoard } from '../src/board/model';
+import { pairCandidate, matchedPartner, matchPair, matchScenePairs } from '../src/board/pairs';
+import { PAPERS } from '../src/papers';
+const ids = PAPERS.map(p => p.id);
+const board = parseBoard(fs.readFileSync('src/scenes/first-tracks.board.json', 'utf8'), ids);
+assert(board.items.every(i => !i.pair), 'Older boards load without opting into matching');
+matchScenePairs(board);
+for (const family of ['boot', 'mitten']) {
+  const left = board.items.find(i => i.foldRecipe?.design === `${family}-left`)!;
+  const right = board.items.find(i => i.foldRecipe?.design === `${family}-right`)!;
+  assert.equal(matchedPartner(board, left), right);
+  const source = structuredClone(left);
+  source.paperSize!.sideCm *= .9;
+  for (const m of source.snapshot.materials) if (m.paper) m.paper = { ...m.paper, id: 'plum-scatter', turns: 1, position: { x: .1, y: -.2 } };
+  const next = matchPair(source, right)!;
+  assert.equal(next.foldRecipe?.design, `${family}-right`);
+  assert.equal(next.snapshot.geometries, right.snapshot.geometries, 'Keep opposite-handed geometry and UVs');
+  assert.deepEqual([next.x,next.y,next.tilt], [right.x,right.y,right.tilt]);
+  assert.equal(next.paperSize?.sideCm, source.paperSize?.sideCm);
+  assert.deepEqual(next.snapshot.materials.filter(m => m.paper).map(m => m.paper), source.snapshot.materials.filter(m => m.paper).map(m => m.paper));
+  const undo = copyBoard(board); left.pair!.matched = false;
+  assert(undo.items.find(i => i.id === left.id)!.pair!.matched, 'Undo owns pair metadata');
+  assert.equal(matchedPartner(board, left), undefined);
+  left.pair!.matched = true;
+}
+assert.deepEqual(parseBoard(JSON.stringify(board), ids), board, 'Pair state persists');
+const loose = copyBoard(board); loose.items.forEach(i => delete i.pair);
+const mitten = loose.items.find(i => i.foldRecipe?.design === 'mitten-left')!;
+assert(pairCandidate(loose, mitten));
+loose.items.push({ ...loose.items.find(i => i.foldRecipe?.design === 'mitten-right')!, id: 'another-right' });
+assert.equal(pairCandidate(loose, mitten), undefined, 'Never guess between two possible partners');
+const tilt = copyBoard(board), m = tilt.items.find(i => i.foldRecipe?.design === 'mitten-left')!;
+m.tilt = 45; assert.doesNotThrow(() => parseBoard(JSON.stringify(tilt), ids));
+m.tilt = 46; assert.throws(() => parseBoard(JSON.stringify(tilt), ids));
+console.log('Pairs: handedness, sheet print placement, size, independent poses, ambiguity, Undo ownership, save and mitten tilt bounds pass.');

@@ -32,6 +32,10 @@ In **Finish & photograph → Adjust dolls**, set **Move** to **Doll only** to sl
 
 To change the garment’s proportions against the doll, select an individual pinned garment, use **−1 cm** or **+1 cm** beside **Paper square (cm)** or type a precise size, and choose **Apply paper size**. Try the recital coat at 20 cm and 24 cm. Its upper edge holds its position, or a manually placed pin holds its spot, within the board edges. One Undo restores the previous size and placement. This control uses the recorded square of a single-sheet piece.
 
+**Match this pair** appears when a selected mitten or boot has one opposite partner. Fresh scenes start with matching on; older saved boards offer it as an opt-in. Turning it on copies the selected piece's paper, print placement and square size to its partner. Refold or resize either one and both update in one Undo step. Each keeps its own handed fold, position and tilt. Matched resizing holds each piece at its own centre. Turn matching off to make them different; movement never picks up the spare just because it matches. If several loose pieces could be partners, the app does not guess.
+
+Mittens can tilt up to 45° either way. First Tracks starts with the mittens aligned for its two raised forearms; the spare still lies on the snow. Turning an arm does not turn a held piece automatically. Fresh First Tracks boards use a 16 cm skirt square, with its waistband at the original height, so the skirt fits inside the coat's sides. Existing saved outfits keep their sizes and poses.
+
 **Original board** lets you choose a plain background and keep the dressed dolls, poses and scenery.
 
 ![The card neck slips between the camp collar points, and the gown shows through the open coat](worn-layers.jpg)
