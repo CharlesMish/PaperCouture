@@ -1,3 +1,5 @@
+import { pairCandidate, matchedPartner, matchPair, matchScenePairs } from '../board/pairs';
+import { pieceTiltLimit } from '../board/model';
 import { openRefoldTable, refoldName } from './refoldTable';
 import * as THREE from 'three';
 import { PAPERS } from '../papers';
@@ -95,6 +97,9 @@ export class Pinboard {
   private fitPaperForm = document.createElement('form');
   private savedSize = document.createElement('p');
   private refold: HTMLButtonElement;
+  private matchPairInput = document.createElement('input');
+  private matchPairLabel = document.createElement('label');
+  private pairNote = document.createElement('p');
   private pieces = document.createElement('select');
   private status = document.createElement('p');
   private sceneAsk = document.createElement('div');
@@ -212,6 +217,25 @@ export class Pinboard {
     scenes.append(scenesSummary, scenesBody);
     const selectionLabel = this.label('Selected', this.pieces, 'Selected board piece');
     this.pieces.onchange = () => { this.focusPaper(); this.placingPin = false; this.finishDrag(false); this.state.selected = this.pieces.value; this.refresh(); this.render(); };
+    this.matchPairInput.type = 'checkbox';
+    this.matchPairLabel.className = 'board-match-pair';
+    this.matchPairLabel.append(this.matchPairInput, document.createTextNode(' Match this pair'));
+    this.pairNote.className = 'editor-readout';
+    this.matchPairInput.onchange = () => {
+      const item = this.selected(), partner = pairCandidate(this.state, item);
+      if (!item || !partner) return;
+      const matched = this.matchPairInput.checked;
+      const replacement = matched ? matchPair(item, partner) : partner;
+      if (!replacement || !this.replacementFits(partner, replacement.snapshot, new THREE.Vector3())) {
+        this.refresh(); this.status.textContent = 'The matching size needs more room. Move the other piece away from the edge first.'; return;
+      }
+      this.mutate(() => {
+        Object.assign(partner, replacement);
+        const id = item.pair?.id ?? newBoardId();
+        item.pair = { id, matched }; partner.pair = { id, matched };
+      });
+      this.status.textContent = matched ? 'Pair matched to the selected piece. Paper, print placement and size change together; each piece moves and turns separately.' : 'Matching off. Each piece can be changed separately.';
+    };
     this.refold = this.button('Refold', () => {
       const item = this.selected();
       const pattern = item?.foldRecipe;
@@ -224,12 +248,17 @@ export class Pinboard {
         const offset = new THREE.Vector3(localShift.x, localShift.y, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), -item.tilt * Math.PI / 180);
         if (grip && nextGrip && !this.replacementFits(item, snapshot, offset))
           return 'This fold needs more room. Cancel refold, move the umbrella away from the board edge, and try again.';
+        const partner = matchedPartner(this.state, item);
+        const replacement = partner && matchPair({ ...item, title, snapshot, foldRecipe: updated }, partner);
+        if (partner && (!replacement || !this.replacementFits(partner, replacement.snapshot, new THREE.Vector3())))
+          return 'The matching piece needs more room. Cancel refold and move it away from the board edge first.';
         this.mutate(() => {
+          if (partner && replacement) Object.assign(partner, replacement);
           item.title = title; item.snapshot = snapshot; item.foldRecipe = updated;
           item.x += offset.x; item.y += offset.y;
           if (item.pin) item.pin = { x: item.pin.x - localShift.x, y: item.pin.y - localShift.y };
         });
-        this.status.textContent = 'Refolded piece returned to its place. Undo restores the previous fold.';
+        this.status.textContent = partner ? 'Both pieces matched. Their positions and angles are kept. Undo restores both.' : 'Refolded piece returned to its place. Undo restores the previous fold.';
       });
     });
     const formatLabel = this.label('Board size', this.format, 'Board size');
@@ -256,6 +285,8 @@ export class Pinboard {
       this.selectedButton('Reset selected', () => this.mutate(() => { const i = this.selected(); if (i) { i.x = i.y = i.tilt = 0; this.position(); this.constrain(i.id); } })),
       this.selectedButton('Remove selected', () => this.mutate(() => {
         const index = this.state.items.findIndex(i => i.id === this.state.selected);
+        const pair = this.state.items[index]?.pair?.id;
+        if (pair) for (const item of this.state.items) if (item.pair?.id === pair) delete item.pair;
         this.state.items.splice(index, 1); this.state.selected = this.state.items.at(-1)?.id ?? null;
         this.status.textContent = 'Piece removed. Undo restores it, including its position.';
       })));
@@ -439,7 +470,7 @@ export class Pinboard {
     this.sceneryPanel.addEventListener('toggle', () => { this.refresh(); this.render(); });
     finishBody.append(this.sceneryPanel);
     finish.append(summary, finishBody);
-    tools.append(this.sceneAsk, this.tryLayer, this.umbrellaToggle, this.refold, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
+    tools.append(this.sceneAsk, this.tryLayer, this.umbrellaToggle, this.refold, this.matchPairLabel, this.pairNote, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
     const photoBar = document.createElement('div'); photoBar.className = 'board-photo-bar';
     this.photoSave = this.button('Save photograph', () => { void this.exportPNG(); }); this.photoSave.classList.add('btn-primary');
     photoBar.append(this.button('Back to arranging', () => this.setPhotoMode(false)), this.photoSave);
@@ -726,6 +757,7 @@ export class Pinboard {
       }
       const next = this.store.parse(raw);
       next.items = next.items.map(item => ({ ...item, id: newBoardId() })); next.selected = null;
+      matchScenePairs(next);
       if (next.appearance?.scenery) next.appearance.scenery = next.appearance.scenery.map(piece => ({ ...piece, id: newBoardId() }));
       const replaced = isArrangement(this.state);
       this.sceneLoading = false;
@@ -873,6 +905,10 @@ export class Pinboard {
     if (!this.state.items.length) this.pieces.add(new Option('No pinned pieces yet', ''));
     this.pieces.value = this.state.selected ?? '';
     const saved = this.selected();
+    const partner = pairCandidate(this.state, saved);
+    this.matchPairLabel.hidden = this.pairNote.hidden = !partner;
+    this.matchPairInput.checked = !!saved?.pair?.matched && !!partner?.pair?.matched;
+    this.pairNote.textContent = partner ? `With ${partner.title}. Matches paper, print placement and size. Move and tilt each piece separately.` : '';
     const pattern = saved?.foldRecipe;
     this.refold.hidden = !pattern;
     if (pattern) this.refold.textContent = `Refold this ${refoldName(pattern.design)}`;
@@ -883,6 +919,7 @@ export class Pinboard {
     this.fitPaperForm.hidden = !saved?.paperSize || !!saved.paperSize.companionCm?.length;
     if (saved?.paperSize) this.fittedSquare.value = String(saved.paperSize.sideCm);
     this.pieces.disabled = !this.state.items.length; this.tilt.disabled = !this.selected();
+    this.tilt.min = String(-pieceTiltLimit(pattern?.design)); this.tilt.max = String(pieceTiltLimit(pattern?.design));
     this.tilt.value = String(this.selected()?.tilt ?? 0); this.background.value = this.state.background;
     this.selectedTools.forEach(b => b.disabled = !this.selected());
     this.undo.disabled = !this.history.length; this.download.disabled = !this.state.items.length;
@@ -1073,6 +1110,20 @@ export class Pinboard {
     const item = this.selected(), size = item?.paperSize;
     const side = this.fittedSquare.valueAsNumber;
     if (!item || !size || size.companionCm?.length || !Number.isFinite(side) || side < 1 || side > 30 || side === size.sideCm) return;
+    const partner = matchedPartner(this.state, item);
+    if (partner) {
+      const snapshot = resizeSnapshot(item.snapshot, side / size.sideCm);
+      if (!snapshot) return;
+      const resized = { ...item, snapshot, paperSize: { sideCm: side }, ...(item.pin ? { pin: { x: item.pin.x * side / size.sideCm, y: item.pin.y * side / size.sideCm } } : {}) };
+      const other = matchPair(resized, partner);
+      if (!other || (resized.pin && Math.max(Math.abs(resized.pin.x), Math.abs(resized.pin.y)) > 8)
+        || !this.replacementFits(item, snapshot, new THREE.Vector3()) || !this.replacementFits(partner, other.snapshot, new THREE.Vector3())) {
+        this.status.textContent = 'The matching size needs more room. Move the pieces away from the edge first.'; return;
+      }
+      this.mutate(() => { Object.assign(item, resized); Object.assign(partner, other); });
+      this.status.textContent = `Both pieces fitted from ${side} cm squares. Undo restores both.`;
+      return;
+    }
     const group = this.groups.get(item.id);
     if (!group) return;
     const ratio = side / size.sideCm, snapshot = resizeSnapshot(item.snapshot, ratio);

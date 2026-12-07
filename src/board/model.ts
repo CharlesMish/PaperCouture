@@ -57,7 +57,8 @@ export interface BoardAppearance {
 }
 export const visibleSurface = (a?: BoardAppearance) => a && !a.originalBackground ? a.surface : 'original';
 export const defaultAppearance = (): BoardAppearance => ({ surface: 'natural', pins: 'brass', guide: 'none', lighting: 'soft', guideInPhoto: false });
-export interface BoardItem { foldRecipe?: RefoldPattern; id: string; title: string; snapshot: FrozenPiece; x: number; y: number; tilt: number; paperSize?: StartingPaperSize; pin?: { x: number; y: number } }
+export const pieceTiltLimit = (design?: string) => design === "mitten-left" || design === "mitten-right" ? 45 : 12;
+export interface BoardItem { pair?: { id: string; matched: boolean }; foldRecipe?: RefoldPattern; id: string; title: string; snapshot: FrozenPiece; x: number; y: number; tilt: number; paperSize?: StartingPaperSize; pin?: { x: number; y: number } }
 export interface BoardState { version: 1; format?: BoardFormat; background: Background; selected: string | null; items: BoardItem[]; appearance?: BoardAppearance }
 export const emptyBoard = (): BoardState => ({ version: 1, background: 'Linen', selected: null, items: [] });
 export function copyBoard(s: BoardState): BoardState {
@@ -66,7 +67,7 @@ export function copyBoard(s: BoardState): BoardState {
     ...(s.appearance.guideTransforms ? { guideTransforms: Object.fromEntries(Object.entries(s.appearance.guideTransforms).map(([id, pose]) => [id, { ...pose }])) } : {}),
     ...(s.appearance.figures ? { figures: Object.fromEntries(Object.entries(s.appearance.figures).map(([id, look]) => [id, { ...look }])) } : {}),
     ...(s.appearance.scenery ? { scenery: s.appearance.scenery.map(piece => ({ ...piece })) } : {}) } } : {}),
-    items: s.items.map(item => ({ ...item, ...(item.pin ? { pin: { ...item.pin } } : {}) })) };
+    items: s.items.map(item => ({ ...item, ...(item.pair ? { pair: { ...item.pair } } : {}), ...(item.pin ? { pin: { ...item.pin } } : {}) })) };
 }
 
 const numeric = (v: unknown, limit: number) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= limit;
@@ -117,8 +118,10 @@ export function parseBoard(raw: string, paperIds: readonly string[]): BoardState
   }
   for (const item of s.items) {
     if (!record(item) || !text(item.id, 80) || ids.has(item.id) || !text(item.title, 180)
-      || !numeric(item.x, 4) || !numeric(item.y, 4) || !numeric(item.tilt, 12) || !record(item.snapshot)) throw new Error('Invalid piece');
+      || !numeric(item.x, 4) || !numeric(item.y, 4) || !numeric(item.tilt, pieceTiltLimit(record(item.foldRecipe) ? String(item.foldRecipe.design) : undefined)) || !record(item.snapshot)) throw new Error('Invalid piece');
     ids.add(item.id);
+    if (item.pair !== undefined && (!record(item.pair) || !text(item.pair.id, 80) || typeof item.pair.matched !== 'boolean'
+      || Object.keys(item.pair).some(k => !['id', 'matched'].includes(k)))) throw new Error('Invalid pair');
     if (item.pin !== undefined && (!record(item.pin) || !numeric(item.pin.x, 8) || !numeric(item.pin.y, 8))) throw new Error('Invalid pin position');
     // Descriptive only: the scale is already baked into snapshot matrices. Never
     // infer this field for legacy records or apply it again when restoring.
