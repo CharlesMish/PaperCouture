@@ -92,6 +92,20 @@ Three more pairs sit in **Paper studies**. They use the First Tracks scenery sup
 
 `scripts/check-diorama-browser.cjs` plays every pair at an 11-inch iPad size. It drags with emulated touch and Pencil input, measures how large a spot each piece offers a finger, and compares where each front piece is drawn with where it picks. It also takes clothing off and puts it back with Undo, walks the dolls, chooses scenery by touching it, reloads, and saves the photographs. The doll, umbrella, boots and twig sizes are the existing pieces' own. Its results are emulation only: a real iPad, Pencil and Safari remain untried.
 
+## Plum Blossom at an open pavilion (study)
+
+**Paper studies → Plum Blossom, a garden pavilion** opens a separate comparison
+of a flat arrangement and a shallow paper stage. The original doll and three
+folded garments stand beside a bare branch and a stone path under a quiet roof.
+Dress her in the capelet, then walk her beneath the pavilion. In the stage view
+her whole outfit recedes together, and the front columns can stand before her.
+The piece selector remains available for anything hidden behind a post.
+
+This study saves separately from the workshop board. It offers dressing,
+walking, Undo and photographs; paper and fold changes remain in the workshop.
+See the [pavilion study notes](../../studies/pavilion/README.md) for the comparison,
+its fixed scenery, production browser check and portable play build.
+
 ## Necktie comparison
 
 The [necktie study](../necktie/contrast-study/README.md) shows the studio tie beside a diagonal fold in two papers. On the Oat linen tie, the diagonal fold brings a plum band across the neck. Both versions are ready to compare in the photographs.
