@@ -1,7 +1,7 @@
 import type { BoardItem } from '../../src/board/model';
-/** Pure constants and types shared by the Plum stage studies (no assets). */
+/** Pure constants and types shared by the paper stage studies (no assets). */
 export const PARTS = ['top', 'skirt', 'capelet'] as const;
-export type Part = typeof PARTS[number];
+export type Part = string;
 export type Mode = 'flat' | 'stage';
 export interface Point { x: number; y: number }
 export interface DollPlace { x: number; depth: number }
