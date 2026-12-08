@@ -1,0 +1,47 @@
+name: Plum garden studies
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'studies/**'
+      - 'src/assets/studies/**'
+      - 'scripts/check-gate*'
+      - 'scripts/check-pavilion*'
+      - 'scripts/package-pavilion.mjs'
+      - 'src/board/**'
+      - 'src/ui/refoldTable.ts'
+      - '.github/workflows/garden-studies.yml'
+permissions:
+  contents: read
+jobs:
+  studies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm test && npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Pavilion and gate in the production preview
+        env:
+          BASE_URL: http://127.0.0.1:5647/
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 5647 --strictPort > /tmp/studies-preview.log 2>&1 &
+          for i in {1..30}; do curl -fsS $BASE_URL > /dev/null && break; sleep 1; done
+          curl -fsS $BASE_URL > /dev/null
+          OUT_DIR=.garden-studies-qa/pavilion node scripts/check-pavilion-browser.cjs
+          node scripts/check-pavilion-edit-browser.cjs
+          OUT_DIR=.garden-studies-qa/gate node scripts/check-gate-browser.cjs
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: garden-studies-evidence
+          path: .garden-studies-qa/
+          include-hidden-files: true

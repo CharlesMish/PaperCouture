@@ -1,202 +1,27 @@
-import { resizeSnapshot } from '../../src/board/snapshot';
-import { openRefoldTable } from '../../src/ui/refoldTable';
-import { appLink } from '../../src/app/links';
-import { PaperDoll } from './paperDoll';
-import { backdrop, pavilionBack, pavilionFront, frontAt, contact } from './scenery';
-import { H, W, UNIT, PARTS, SAVE_KEY, opening, projection, readArrangement, boundedDoll, clamp, depthTravel, type Arrangement, type Part, type Point } from './model';
+import { runStageStudy } from '../plum-stage/study';
+import { backdrop, pavilionBack, pavilionFront, frontAt } from './scenery';
+import { SAVE_KEY, LOOSE_AREA, opening, projection, readArrangement, boundedDoll, depthTravel } from './model';
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>('garden'), ctx = canvas.getContext('2d')!;
-$<HTMLAnchorElement>('back').href = appLink('studies/index.html','../../');
-$<HTMLAnchorElement>('workshop').href = appLink('index.html?scene=the-first-plum-blossom','../../');
-const status = $('status'), selected = $<HTMLSelectElement>('selected');
-const clone = (a: Arrangement): Arrangement => structuredClone(a);
-const history: Arrangement[] = [];
-let state = opening(), storageAvailable = true, savedBytes: string | null = null, unreadableSave = false;
-try {
-  savedBytes = localStorage.getItem(SAVE_KEY);
-  const restored = readArrangement(savedBytes); unreadableSave = savedBytes !== null && !restored;
-  state = restored ?? state;
-} catch { storageAvailable = false; }
-let paper: PaperDoll;
-try { paper = new PaperDoll(); } catch {
-  status.textContent = 'This study needs WebGL. Please try another browser or return to Paper studies.';
-  document.querySelectorAll('button, select').forEach(e => { (e as HTMLButtonElement).disabled = true; });
-  throw new Error('Pavilion paper renderer unavailable');
-}
-type Selection = Part | 'doll';
-const labels: Record<Part, string> = { top: 'Wrap top', skirt: 'Wrap skirt', capelet: 'Capelet' };
-let drag: { pointer: number; part: Selection; start: Point; before: Arrangement; offset: Point; moving: boolean } | undefined;
-
-function dollPoint(p: Point) {
-  const t = projection(state);
-  return { x: t.x + p.x * UNIT * t.scale, y: t.y - (p.y - paper.feet) * UNIT * t.scale };
-}
-function canonical(p: Point) {
-  const t = projection(state);
-  return { x: (p.x-t.x)/(UNIT*t.scale), y: (t.y-p.y)/(UNIT*t.scale)+paper.feet };
-}
-function drawImage(image: HTMLCanvasElement, x: number, y: number, scale: number, shadow: boolean) {
-  ctx.save(); if (shadow) { ctx.shadowColor='rgba(42,44,30,.13)';ctx.shadowBlur=4;ctx.shadowOffsetX=2;ctx.shadowOffsetY=3; }
-  ctx.drawImage(image,x-2.4*UNIT*scale,y-2.8*UNIT*scale,4.8*UNIT*scale,5.6*UNIT*scale);ctx.restore();
-}
-function drawDoll() {
-  const t=projection(state);
-  if(state.mode==='stage') contact(ctx,t.x,t.y,t.scale);
-  drawImage(paper.canvas,t.x,t.y+paper.feet*UNIT*t.scale,t.scale,state.mode==='stage');
-}
-function draw(photograph=false) {
-  paper.setItems(state.items);paper.update(state.worn,state.mode==='flat');ctx.clearRect(0,0,W,H);backdrop(ctx,state.mode);pavilionBack(ctx,state.mode);
-  const inside=state.mode==='stage'&&state.doll.depth>.48;
-  if(inside) drawDoll();
-  pavilionFront(ctx,state.mode);
-  if(!inside) drawDoll();
-  for(const part of PARTS) if(!state.worn[part]) {
-    const p=state.loose[part];drawImage(paper.loose.get(part)!,p.x,p.y,1,true);
-  }
-  if(drag?.moving&&!photograph&&drag.part!=='doll') {
-    const target=dollPoint(paper.centre(drag.part));
-    ctx.save();ctx.setLineDash([4,5]);ctx.strokeStyle='#6b825c';ctx.lineWidth=2;
-    ctx.beginPath();ctx.ellipse(target.x,target.y,75*projection(state).scale,36*projection(state).scale,0,0,Math.PI*2);ctx.stroke();ctx.restore();
-  }
-}
-function describe() {
-  $<HTMLButtonElement>('flat').setAttribute('aria-pressed',String(state.mode==='flat'));
-  $<HTMLButtonElement>('stage').setAttribute('aria-pressed',String(state.mode==='stage'));
-  $('capelet').textContent=state.worn.capelet?'Lay the capelet beside her':'Try the capelet on';
-  const part=selected.value as Selection, dress=$<HTMLButtonElement>('dress');
-  dress.hidden=part==='doll';if(part!=='doll') dress.textContent=state.worn[part]?'Lay beside her':'Put on';
-  $('garment-edit').hidden=part==='doll';
-  for(const [i,p] of PARTS.entries()) selected.querySelector<HTMLOptionElement>(`option[value="${p}"]`)!.textContent=state.items[i].title;
-  const hosted=new URL(appLink('index.html','../../')).origin===location.origin && location.protocol!=='file:';
-  $<HTMLButtonElement>('refold').disabled=!hosted;
-  if(!hosted) $('refold-note').textContent='This offline copy supports dressing and resizing. Refolding needs the hosted garden, where the folding table can return your piece.';
-  if(part!=='doll') {
-    const item=state.items[PARTS.indexOf(part)];
-    $<HTMLInputElement>('paper-size').value=String(item.paperSize!.sideCm);
-  }
-  $('depth').textContent=part==='doll'
-    ? state.mode==='stage'?'Up / down moves her farther back / nearer. Her whole outfit travels together.':'Up / down moves her on the flat arrangement. Her size stays the same.'
-    : `${labels[part]} · ${state.worn[part]?'on the doll':'laid beside her'}. Put on / lay beside her also works behind a post.`;
-  $<HTMLButtonElement>('undo').disabled=!history.length;
-  canvas.setAttribute('aria-label',`${state.mode==='stage'?'Shallow stage':'Flat arrangement'}: Plum Blossom at a garden pavilion. She wears ${PARTS.filter(p=>state.worn[p]).map(p=>labels[p]).join(', ')||'no garments'}. ${state.doll.depth>.48?'She stands beneath the roof.':'She stands on the path.'} Drag her head to walk. Arrow keys move the selected piece.`);
-}
-function save() {
-  try {
-    if(unreadableSave || localStorage.getItem(SAVE_KEY)!==savedBytes) throw new Error('Saved arrangement changed or is unreadable');
-    const bytes=JSON.stringify(state);localStorage.setItem(SAVE_KEY,bytes);savedBytes=bytes;storageAvailable=true;
-  }
-  catch { storageAvailable=false;status.textContent+=' This arrangement could not be saved. An unreadable or newer save is left untouched; keep this tab open.'; }
-}
-function commit(before: Arrangement, message: string) {
-  if(JSON.stringify(before)!==JSON.stringify(state)) { history.push(before);if(history.length>40)history.shift(); }
-  status.textContent=message;draw();describe();save();
-}
-function change(fn:()=>void,message:string) {
-  cancelDrag();const before=clone(state);fn();commit(before,message);
-}
-function lay(part: Part) {
-  state.worn[part]=false;
-  // Stagger spare pieces so even an entirely undressed doll leaves every piece
-  // reachable. Selection controls remain available if the player overlaps them.
-  const spots: Record<Part,Point>={top:{x:1030,y:300},skirt:{x:1030,y:660},capelet:{x:1010,y:460}};
-  state.loose[part]={...spots[part]};
-}
-function toggle(part:Part) {
-  change(()=>{if(state.worn[part])lay(part);else state.worn[part]=true;},`${labels[part]} ${state.worn[part]?'laid beside her.':'put on.'}`);
-}
-function cancelDrag() {
-  if(!drag)return;const id=drag.pointer;state=drag.before;drag=undefined;
-  if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);draw();describe();
-}
-function pointer(e:PointerEvent):Point {const b=canvas.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height};}
-function hit(p:Point):Selection|undefined {
-  for(const part of [...PARTS].reverse())if(!state.worn[part]){
-    const at=state.loose[part];if(paper.pickLoose(part,(p.x-at.x)/UNIT,(at.y-p.y)/UNIT))return part;
-  }
-  if(state.mode==='stage'&&state.doll.depth>.48&&frontAt(p.x,p.y))return;
-  const q=canonical(p);return paper.pick(q.x,q.y);
-}
-canvas.addEventListener('pointerdown',e=>{
-  if(drag||e.button!==0)return;const p=pointer(e),part=hit(p);if(!part)return;
-  e.preventDefault();selected.value=part;canvas.focus({preventScroll:true});
-  const centre=part==='doll'?projection(state):state.worn[part]?dollPoint(paper.centre(part)):state.loose[part];
-  drag={pointer:e.pointerId,part,start:p,before:clone(state),offset:{x:p.x-centre.x,y:p.y-centre.y},moving:false};
-  canvas.setPointerCapture(e.pointerId);describe();
+const inside = (depth: number) => depth > .48;
+runStageStudy({
+  hook: 'pavilionStudy', saveKey: SAVE_KEY, photoName: 'plum-pavilion',
+  readArrangement: raw => readArrangement(raw), opening,
+  projection: a => projection(a), depthTravel,
+  walk: (_, to) => boundedDoll(to.x, to.depth),
+  draw(ctx, a, drawDoll) {
+    backdrop(ctx, a.mode); pavilionBack(ctx, a.mode);
+    const behind = a.mode === 'stage' && inside(a.doll.depth);
+    if (behind) drawDoll();
+    pavilionFront(ctx, a.mode);
+    if (!behind) drawDoll();
+  },
+  occludes: (p, a) => a.mode === 'stage' && inside(a.doll.depth) && frontAt(p.x, p.y),
+  looseArea: LOOSE_AREA,
+  laySpots: { top: { x: 1030, y: 300 }, skirt: { x: 1030, y: 660 }, capelet: { x: 1010, y: 460 } },
+  walks: [
+    { id: 'shelter', to: { x: 520, depth: .9 }, message: 'Beneath the roof. Her whole outfit stays together.' },
+    { id: 'path', to: { x: 610, depth: 0 }, message: 'Back on the stone path.' },
+  ],
+  dollHint: a => a.mode === 'stage' ? 'Up / down moves her farther back / nearer. Her whole outfit travels together.' : 'Up / down moves her on the flat arrangement. Her size stays the same.',
+  canvasLabel: (a, wearing) => `${a.mode === 'stage' ? 'Shallow stage' : 'Flat arrangement'}: Plum Blossom at a garden pavilion. She wears ${wearing}. ${inside(a.doll.depth) ? 'She stands beneath the roof.' : 'She stands on the path.'} Drag her head to walk. Arrow keys move the selected piece.`,
 });
-canvas.addEventListener('pointermove',e=>{
-  if(!drag||drag.pointer!==e.pointerId)return;const p=pointer(e);
-  if(!drag.moving&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<4)return;
-  drag.moving=true;
-  if(drag.part==='doll')state.doll=boundedDoll(drag.before.doll.x+p.x-drag.start.x,drag.before.doll.depth-(p.y-drag.start.y)/depthTravel(state.mode));
-  else {state.worn[drag.part]=false;state.loose[drag.part]={x:clamp(p.x-drag.offset.x,160,1050),y:clamp(p.y-drag.offset.y,280,680)};}
-  draw();
-});
-canvas.addEventListener('pointerup',e=>{
-  if(!drag||drag.pointer!==e.pointerId)return;const done=drag;drag=undefined;
-  canvas.releasePointerCapture(e.pointerId);
-  if(!done.moving){describe();return;}
-  if(done.part!=='doll'){
-    const target=dollPoint(paper.centre(done.part)),at=state.loose[done.part];
-    if(Math.abs(at.x-target.x)<85*projection(state).scale&&Math.abs(at.y-target.y)<85*projection(state).scale)state.worn[done.part]=true;
-  }
-  commit(done.before,done.part==='doll'?'She moves with everything she is wearing.':`${labels[done.part]} ${state.worn[done.part]?'put on.':'laid down.'}`);
-});
-canvas.addEventListener('pointercancel',cancelDrag);
-canvas.addEventListener('lostpointercapture',()=>{if(drag)cancelDrag();});
-function nudge(direction:string) {
-  const part=selected.value as Selection,dx=direction==='left'?-12:direction==='right'?12:0,dy=direction==='up'?-12:direction==='down'?12:0;
-  change(()=>{
-    if(part==='doll')state.doll=boundedDoll(state.doll.x+dx,state.doll.depth-dy/depthTravel(state.mode));
-    else {if(state.worn[part]){state.loose[part]=dollPoint(paper.centre(part));state.worn[part]=false;}const p=state.loose[part];state.loose[part]={x:clamp(p.x+dx,160,1050),y:clamp(p.y+dy,280,680)};}
-  },part==='doll'?'Doll and outfit moved together.':`${labels[part]} moved separately. Use Put on to dress her again.`);
-}
-canvas.addEventListener('keydown',e=>{
-  const direction:Record<string,string>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
-  if(direction[e.key]){e.preventDefault();nudge(direction[e.key]);}
-  if(e.key==='Escape')cancelDrag();
-});
-for(const b of document.querySelectorAll<HTMLButtonElement>('[data-nudge]')) b.onclick=()=>nudge(b.dataset.nudge!);
-selected.onchange=()=>{cancelDrag();describe();};
-const sizeInput=$<HTMLInputElement>('paper-size');
-for(const [id,delta] of [['smaller',-1],['larger',1]] as const) $(id).onclick=()=>{
-  sizeInput.value=String(clamp((Number(sizeInput.value)||18)+delta,1,30));
-};
-$('resize').onsubmit=e=>{
-  e.preventDefault();const part=selected.value as Selection;if(part==='doll')return;
-  const index=PARTS.indexOf(part), item=state.items[index], side=Math.round(Number(sizeInput.value)*100)/100;
-  if(!Number.isFinite(side)||side<1||side>30){status.textContent='Choose a square from 1 to 30 cm.';return;}
-  const ratio=side/item.paperSize!.sideCm, snapshot=resizeSnapshot(item.snapshot,ratio);
-  if(!snapshot){status.textContent='Choose a closer size for this garment.';return;}
-  // The same upper-edge anchor as the workshop: the skirt keeps its waistband.
-  const top=paper.bounds.get(part)!.max.y;
-  change(()=>{state.items=state.items.map((old,i)=>i===index?{...old,snapshot,paperSize:{sideCm:side},y:old.y+top*(1-ratio)}:old);},
-    `${labels[part]} fitted from a ${side} cm square. Her place and outfit are kept; Undo restores the size.`);
-};
-$('refold').onclick=()=>{
-  cancelDrag();const part=selected.value as Selection;if(part==='doll')return;
-  const index=PARTS.indexOf(part), item=structuredClone(state.items[index]);
-  if(!item.foldRecipe)return;
-  openRefoldTable(item,item.foldRecipe,(title,snapshot,foldRecipe)=>{
-    change(()=>{state.items=state.items.map((old,i)=>i===index?{...old,title,snapshot,foldRecipe}:old);},
-      `${labels[part]} returned to the garden. Her position, outfit and layers are kept. Undo restores the previous fold.`);
-  },appLink('index.html','../../'));
-};
-$('capelet').onclick=()=>toggle('capelet');
-$('dress').onclick=()=>{if(selected.value!=='doll')toggle(selected.value as Part);};
-$('shelter').onclick=()=>change(()=>{state.doll={x:520,depth:.9};},'Beneath the roof. Her whole outfit stays together.');
-$('path').onclick=()=>change(()=>{state.doll={x:610,depth:0};},'Back on the stone path.');
-for(const mode of ['flat','stage'] as const) $(mode).onclick=()=>change(()=>{state.mode=mode;},mode==='flat'?'Flat arrangement: every garment keeps its full apparent size.':'Shallow stage: upright paper cards, with the whole outfit receding together.');
-$('undo').onclick=()=>{cancelDrag();const previous=history.pop();if(!previous)return;state=previous;status.textContent='Previous arrangement restored.';draw();describe();save();};
-$('reset').onclick=()=>change(()=>{state=opening();selected.value='doll';},'Opening restored. Undo brings your arrangement back.');
-$('photo').onclick=()=>{
-  cancelDrag();draw(true);canvas.toBlob(blob=>{if(!blob){status.textContent='Photograph could not be saved. Please try again.';return;}
-    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`plum-pavilion-${state.mode}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Photograph saved.';
-  },'image/png');
-};
-draw();describe();status.textContent=unreadableSave?'The saved garden could not be read and has been left untouched. This opening is a temporary view.':storageAvailable?'This study saves separately from your workshop board.':'Saving is unavailable; you can still arrange and photograph this study.';
-// Read-only inspection for the focused browser check. The normal controls and
-// real pointer events perform all tested actions.
-Object.assign(window,{pavilionStudy:{getState:()=>clone(state),hit:(x:number,y:number)=>hit({x,y}),
-  garmentCentre:(p:Part)=>state.worn[p]?dollPoint(paper.centre(p)):{...state.loose[p]},
-  head:()=>dollPoint({x:0,y:1.25}),projection:()=>projection(state),saveKey:SAVE_KEY}});

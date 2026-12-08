@@ -59,12 +59,21 @@ foreground arrangement surface and do not independently acquire depth. Dressing
 snaps to the original fitted placements rather than offering arbitrary changes
 to garment pose. It is intentionally separate from general pinboard behavior.
 
-`paperDoll.ts` restores the actual Plum snapshots and uses `BoardDecor` and
+`../plum-stage/paperDoll.ts` restores the actual Plum snapshots and uses `BoardDecor` and
 `WornPanels` for the original doll and fitted necklines. It renders transparent
 cards only when the worn set changes; walking simply projects that card. Picking
 maps back into the original garment meshes and doll shape, rather than using
 their rectangular image bounds. Opening geometry, papers, scale and arm pose come from
 the existing scene; edited captures use the same renderer and worn panels. No architectural image from Temple After Rain is copied.
+
+## Shared with the gate study
+
+The doll renderer, garment records, paper-card fills, page style and the
+interaction controller now live in `studies/plum-stage/`, shared with
+[Plum Blossom at the garden gate](../gate/README.md). This study supplies its
+projection, walk bounds, depth order, front-frame occluder and labels. Its
+behaviour, save key and photographs are unchanged; both browser checks below
+pass, and their photographs match the previous version byte for byte.
 
 ## Verification and packaging
 

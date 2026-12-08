@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-piece="gate" data-layer="background" data-craft-scale="12" data-ground-y="207.6667" data-span-m="3" viewBox="0 0 262 213.6667" width="262mm" height="213.6667mm">
+<!-- Craft scale 1:12. One unit is one printed millimetre. A metre of the building prints at 83.3333 mm, so the cut is not life-size. Both layers share this canvas and the ground line y=207.6667. Background is transparent. -->
+<title>Open garden gate, background</title>
+<g id="background" data-layer="background">
+<rect data-i="0" data-part="post" data-layer="back" x="61.4167" y="28.5" width="9.1667" height="179.1667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="1" data-part="post" data-layer="back" x="191.4167" y="28.5" width="9.1667" height="179.1667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="2" data-part="post-edge" data-layer="back" x="69.25" y="28.5" width="1.3333" height="179.1667" fill="#6d7a68" stroke="none" stroke-width="0"/>
+<rect data-i="3" data-part="post-edge" data-layer="back" x="191.4167" y="28.5" width="1.3333" height="179.1667" fill="#6d7a68" stroke="none" stroke-width="0"/>
+<rect data-i="4" data-part="lintel" data-layer="back" x="61.4167" y="19.3333" width="139.1667" height="9.1667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<path data-i="5" data-part="arch" data-layer="back" d="M 61.4167 19.3333 L 61.4167 19.3333 L 71.3571 15.7959 L 81.2976 12.8027 L 91.2381 10.3537 L 101.1786 8.449 L 111.119 7.0884 L 121.0595 6.2721 L 131 6 L 140.9405 6.2721 L 150.881 7.0884 L 160.8214 8.449 L 170.7619 10.3537 L 180.7024 12.8027 L 190.6429 15.7959 L 200.5833 19.3333 L 200.5833 19.3333 Z" fill="#9aa58e" stroke="none" stroke-width="0" stroke-linejoin="round"/>
+<rect data-i="6" data-part="keystone" data-layer="back" x="128.0833" y="9.7333" width="5.8333" height="6.6667" fill="#6d7a68" stroke="none" stroke-width="0"/>
+<rect data-i="7" data-part="path" data-layer="back" x="70.5833" y="204.5" width="120.8333" height="3.1667" fill="#6d7a68" stroke="none" stroke-width="0"/>
+<rect data-i="8" data-part="hinge" data-layer="back" x="60.5833" y="162.5" width="3.75" height="2.1667" fill="#4e463c" stroke="none" stroke-width="0"/>
+<rect data-i="9" data-part="hinge" data-layer="back" x="197.6667" y="162.5" width="3.75" height="2.1667" fill="#4e463c" stroke="none" stroke-width="0"/>
+<rect data-i="10" data-part="hinge" data-layer="back" x="60.5833" y="115.9167" width="3.75" height="2.1667" fill="#4e463c" stroke="none" stroke-width="0"/>
+<rect data-i="11" data-part="hinge" data-layer="back" x="197.6667" y="115.9167" width="3.75" height="2.1667" fill="#4e463c" stroke="none" stroke-width="0"/>
+<rect data-i="12" data-part="hinge" data-layer="back" x="60.5833" y="69.3333" width="3.75" height="2.1667" fill="#4e463c" stroke="none" stroke-width="0"/>
+<rect data-i="13" data-part="hinge" data-layer="back" x="197.6667" y="69.3333" width="3.75" height="2.1667" fill="#4e463c" stroke="none" stroke-width="0"/>
+</g></svg>
