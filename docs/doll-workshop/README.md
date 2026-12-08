@@ -102,7 +102,10 @@ her whole outfit recedes together, and the front columns can stand before her.
 The piece selector remains available for anything hidden behind a post.
 
 This study saves separately from the workshop board. It offers dressing,
-walking, Undo and photographs; paper and fold changes remain in the workshop.
+walking, Undo and photographs. Select a garment to resize its paper square or
+choose **Paper, pattern & Refold**. The shared folding table returns the edited
+piece to this garden, keeping her position and outfit. Both views use the same
+garment records. The shallow stage hides pins; the flat view keeps them.
 See the [pavilion study notes](../../studies/pavilion/README.md) for the comparison,
 its fixed scenery, production browser check and portable play build.
 

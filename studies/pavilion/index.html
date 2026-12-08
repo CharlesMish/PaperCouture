@@ -11,13 +11,19 @@
 <div class="walk"><button id="shelter">Walk beneath the roof</button><button id="path">Back to the path</button></div>
 <label for="selected">Choose a piece</label><select id="selected"><option value="doll">Doll and her outfit</option><option value="top">Oat linen top</option><option value="skirt">Plum wrap skirt</option><option value="capelet">Blossom capelet</option></select>
 <button id="dress" hidden>Put on</button>
+<section id="garment-edit" hidden aria-label="Edit selected garment">
+<label for="paper-size">Paper square (cm)</label>
+<form id="resize"><div class="size-row"><button type="button" id="smaller" aria-label="Reduce paper square by 1 cm">−1</button><input id="paper-size" type="number" min="1" max="30" step="any" inputmode="decimal"><button type="button" id="larger" aria-label="Increase paper square by 1 cm">+1</button></div><button type="submit">Apply paper size</button></form>
+<button id="refold">Paper, pattern &amp; Refold</button>
+<p id="refold-note" class="small">Resize here to see the fit. Refold opens the folding table; Fold and return brings this piece back to her. Cancel keeps it as it was.</p>
+</section>
 <div class="nudges" role="group" aria-label="Move the selected piece"><button data-nudge="left" aria-label="Move left">←</button><button data-nudge="up" aria-label="Move farther back or up">↑</button><button data-nudge="down" aria-label="Move nearer or down">↓</button><button data-nudge="right" aria-label="Move right">→</button></div>
 <p id="depth" class="small"></p>
 <div class="actions"><button id="undo" disabled>Undo</button><button id="reset">Restore opening</button></div>
 <button id="photo">Photograph</button>
 <p id="status" role="status" aria-live="polite"></p>
-<p><a id="workshop" href="../../index.html?scene=the-first-plum-blossom">Refold or resize in the workshop →</a></p>
-<p class="small">Opens the original Plum Blossom scene. Paper, fold and size edits stay in the workshop; they do not return to this pavilion yet. Your pavilion arrangement saves separately.</p>
+<p><a id="workshop" href="../../index.html?scene=the-first-plum-blossom">Open the separate pinboard →</a></p>
+<p class="small">The separate pinboard is also available. To edit this outfit and return here, choose a garment above and use Paper, pattern &amp; Refold.</p>
 <details><summary>About this comparison</summary><p>The same doll, three folded garments and garden appear in both views. In the shallow stage her whole outfit recedes together, and the pavilion's front posts can stand before her.</p><p>This is a separate dressing and depth study. Its own arrangement saves here; your workshop board stays as it was.</p></details>
 </aside></div>
 <footer>Cut-card architecture · Oat linen & Plum scatter · A study in a little depth</footer>
