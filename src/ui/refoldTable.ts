@@ -21,10 +21,10 @@ export function refoldName(design: GarmentId) {
   return GARMENTS.find(g => g.id === design)!.name.toLowerCase();
 }
 
-export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: (title: string, snapshot: FrozenPiece, pattern: RefoldPattern) => string | void) {
+export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: (title: string, snapshot: FrozenPiece, pattern: RefoldPattern) => string | void, tableUrl?: string) {
   const paper = item.snapshot.materials.find(m => m.paper?.side === 'front')?.paper;
   if (!paper || !item.paperSize) return;
-  const url = new URL(location.pathname, location.origin);
+  const url = new URL(tableUrl ?? location.pathname, location.origin);
   const params = url.searchParams;
   for (const [key, value] of Object.entries(pattern)) params.set(key, value);
   params.set('paper', paper.id);

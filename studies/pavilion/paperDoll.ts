@@ -3,7 +3,7 @@ import source from '../../src/scenes/the-first-plum-blossom.board.json?raw';
 import { restore } from '../../src/board/snapshot';
 import { BoardDecor } from '../../src/board/presentation';
 import { PAPER_FIGURE_NECK } from '../../src/board/decor';
-import type { BoardState } from '../../src/board/model';
+import type { BoardState, BoardItem } from '../../src/board/model';
 import { PARTS, type Part } from './model';
 
 /** Render the real captured folds and the workshop's split worn panels, never a
@@ -22,6 +22,9 @@ export class PaperDoll {
   readonly bounds = new Map<Part, THREE.Box3>();
   readonly feet: number;
   private key = '';
+  private itemKey = '';
+  private lastItems?: BoardItem[];
+  private pins = false;
 
   constructor() {
     this.renderer.setSize(960, 1120); this.renderer.setClearColor(0, 0);
@@ -32,11 +35,28 @@ export class PaperDoll {
     const key = new THREE.DirectionalLight('#fff9ef', 1.6); key.position.set(-1, 1.4, 12);
     this.scene.add(fill, key, this.decor.root);
     this.board.appearance!.scenery = [];
+    this.board.appearance!.pins = 'none';
+    const items = this.board.items.map((item, i) => ({ ...item, x: i === 2 ? 0 : item.x }));
+    this.setItems(items);
+    this.decor.root.visible = true;
+    this.canvas.width = 960; this.canvas.height = 1120;
+    this.update({ top: true, skirt: true, capelet: false });
+    this.feet = this.decor.guideRegion('one')!.min.y;
+  }
+  setItems(items: BoardItem[]) {
+    if (items === this.lastItems) return;
+    this.lastItems = items;
+    const key = JSON.stringify(items); if (key === this.itemKey) return;
+    this.itemKey = key; this.key = '';
+    for (const group of [...this.groups.values(), ...this.looseGroups.values()]) {
+      group.removeFromParent(); group.userData.dispose?.();
+    }
+    this.groups.clear(); this.looseGroups.clear();
+    this.board.items = structuredClone(items);
+    for (const item of items) this.decor.forgetPiece(item.id);
     this.board.items.forEach((item, i) => {
       const part = PARTS[i], group = restore(item.snapshot);
       group.userData.boardId = item.id;
-      // Original capelet's laid-out position becomes its worn position.
-      if (part === 'capelet') item.x = 0;
       this.groups.set(item.id, group); this.scene.add(group);
       const loose = restore(item.snapshot); loose.userData.boardId = item.id;
       this.looseGroups.set(part, loose);
@@ -47,15 +67,14 @@ export class PaperDoll {
       loose.removeFromParent();
     });
     this.decor.root.visible = true;
-    this.canvas.width = 960; this.canvas.height = 1120;
-    this.update({ top: true, skirt: true, capelet: false });
-    this.feet = this.decor.guideRegion('one')!.min.y;
   }
   private copy(canvas: HTMLCanvasElement) {
     canvas.width = 960; canvas.height = 1120;
     canvas.getContext('2d')!.drawImage(this.renderer.domElement, 0, 0);
   }
-  update(worn: Record<Part, boolean>) {
+  update(worn: Record<Part, boolean>, pins = false) {
+    if (pins !== this.pins) { this.pins = pins; this.key = ''; }
+    this.board.appearance!.pins = pins ? 'brass' : 'none';
     const key = PARTS.map(p => +worn[p]).join(''); if (key === this.key) return;
     this.key = key;
     const items = this.board.items.filter((_, i) => worn[PARTS[i]]);
