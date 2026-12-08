@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-piece="nook" data-layer="foreground" data-craft-scale="12" data-ground-y="218.5" data-span-m="3.8804" viewBox="0 0 335.3667 224.5" width="335.3667mm" height="224.5mm">
+<!-- Craft scale 1:12. One unit is one printed millimetre. A metre of the building prints at 83.3333 mm, so the cut is not life-size. Both layers share this canvas and the ground line y=218.5. Background is transparent. -->
+<!-- Stable parts. Behind a moving figure: wall-face, wall-edge, window-opening, window-frame, window-mullion, window-sill, window-sill-edge, rear-leg, back-post, top-rail, lower-rail, slat. In front of her: wall-return, wall-return-edge, front-leg, seat-front, seat-top, bolt. -->
+<title>Recital waiting nook, foreground</title>
+<g id="foreground" data-layer="foreground">
+<rect data-i="0" data-part="front-leg" data-layer="front" x="28.375" y="186.1667" width="4.1667" height="32.3333" fill="#c4bba6" stroke="none" stroke-width="0"/>
+<rect data-i="1" data-part="front-leg" data-layer="front" x="111.9583" y="186.1667" width="4.1667" height="32.3333" fill="#c4bba6" stroke="none" stroke-width="0"/>
+<rect data-i="2" data-part="seat-front" data-layer="front" x="16" y="182.55" width="112.5" height="3.6167" fill="#8b7b5c" stroke="none" stroke-width="0"/>
+<rect data-i="3" data-part="seat-top" data-layer="front" x="16" y="181" width="112.5" height="1.55" fill="#c4bba6" stroke="none" stroke-width="0"/>
+<circle data-i="4" data-part="bolt" data-layer="front" cx="30.4583" cy="183.325" r="0.8333" fill="#5e6a62" stroke="none" stroke-width="0"/>
+<circle data-i="5" data-part="bolt" data-layer="front" cx="114.0417" cy="183.325" r="0.8333" fill="#5e6a62" stroke="none" stroke-width="0"/>
+<rect data-i="6" data-part="wall-return" data-layer="front" x="321.0333" y="6" width="8.3333" height="212.5" fill="#e7e2d4" stroke="none" stroke-width="0"/>
+<rect data-i="7" data-part="wall-return-edge" data-layer="front" x="321.0333" y="6" width="1.6667" height="212.5" fill="#b7b09f" stroke="none" stroke-width="0"/>
+</g></svg>

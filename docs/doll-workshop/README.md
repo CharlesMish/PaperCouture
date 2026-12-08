@@ -129,6 +129,26 @@ clearance measurements, provenance and its production browser check.
 
 ![Before and after: in front of the open gate, through it, partly behind a post, and with a 22 cm refolded skirt](garden-gate.jpg)
 
+## Before the Recital: the waiting room (study)
+
+**Paper studies → Before the Recital: the waiting room** stands the recital
+doll, her folded gown and coat, and her ticket in Diorama Lab's open waiting
+room: the lab's exported bench, tall window and wall return, unchanged.
+**Next: …** steps through the decision (gown with the coat beside her, coat
+over the gown, coat alone, both on the bench), and dragging works too.
+Whatever she takes off rests on the bench seat against its backrest. The
+ticket is pinned beside the window, and its words also appear as text beneath
+the picture.
+
+The room, the doll and her garments share one metre: her 1.75 m figure is
+285.4 px/m. Picking agrees with the bench seat and wall return drawn in front
+of her. Resize and **Paper, pattern & Refold** work as in the other paper
+stage studies, and the study keeps its own save. The lone gown standing
+0.63 m above the backrest is an open support question. See the
+[study notes](../../studies/recital/README.md).
+
+![The four recital decisions in the waiting room: gown with the coat resting on the bench, coat over the gown, coat alone with the gown on the bench, and both on the bench](recital-waiting-room.jpg)
+
 ## Necktie comparison
 
 The [necktie study](../necktie/contrast-study/README.md) shows the studio tie beside a diagonal fold in two papers. On the Oat linen tie, the diagonal fold brings a plum band across the neck. Both versions are ready to compare in the photographs.

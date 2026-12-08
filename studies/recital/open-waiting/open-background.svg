@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-piece="nook" data-layer="background" data-craft-scale="12" data-ground-y="218.5" data-span-m="3.8804" viewBox="0 0 335.3667 224.5" width="335.3667mm" height="224.5mm">
+<!-- Craft scale 1:12. One unit is one printed millimetre. A metre of the building prints at 83.3333 mm, so the cut is not life-size. Both layers share this canvas and the ground line y=218.5. Background is transparent. -->
+<!-- Stable parts. Behind a moving figure: wall-face, wall-edge, window-opening, window-frame, window-mullion, window-sill, window-sill-edge, rear-leg, back-post, top-rail, lower-rail, slat. In front of her: wall-return, wall-return-edge, front-leg, seat-front, seat-top, bolt. -->
+<title>Recital waiting nook, background</title>
+<g id="background" data-layer="background">
+<rect data-i="0" data-part="wall-face" data-layer="back" x="6" y="6" width="315.0333" height="212.5" fill="#e7e2d4" stroke="none" stroke-width="0"/>
+<rect data-i="1" data-part="wall-edge" data-layer="back" x="6" y="6" width="315.0333" height="3.3333" fill="#b7b09f" stroke="none" stroke-width="0"/>
+<rect data-i="2" data-part="wall-edge" data-layer="back" x="6" y="6" width="3.3333" height="212.5" fill="#b7b09f" stroke="none" stroke-width="0"/>
+<rect data-i="3" data-part="window-opening" data-layer="back" x="102.0917" y="37.25" width="60.8333" height="117.5" fill="#c5c9bc" stroke="none" stroke-width="0"/>
+<rect data-i="4" data-part="window-frame" data-layer="back" x="98.3417" y="33.5" width="3.75" height="125" fill="#8b7b5c" stroke="none" stroke-width="0"/>
+<rect data-i="5" data-part="window-frame" data-layer="back" x="162.925" y="33.5" width="3.75" height="125" fill="#8b7b5c" stroke="none" stroke-width="0"/>
+<rect data-i="6" data-part="window-frame" data-layer="back" x="98.3417" y="33.5" width="68.3333" height="3.75" fill="#8b7b5c" stroke="none" stroke-width="0"/>
+<rect data-i="7" data-part="window-sill" data-layer="back" x="98.3417" y="154.75" width="68.3333" height="3.75" fill="#8b7b5c" stroke="none" stroke-width="0"/>
+<rect data-i="8" data-part="window-sill-edge" data-layer="back" x="98.3417" y="157" width="68.3333" height="1.5" fill="#b7b09f" stroke="none" stroke-width="0"/>
+<rect data-i="9" data-part="window-mullion" data-layer="back" x="131.3417" y="37.25" width="2.3333" height="117.5" fill="#8b7b5c" stroke="none" stroke-width="0"/>
+<rect data-i="10" data-part="rear-leg" data-layer="back" x="27.375" y="181" width="4.1667" height="37.5" fill="#8b7b5c" stroke="none" stroke-width="0"/>
+<rect data-i="11" data-part="rear-leg" data-layer="back" x="112.9583" y="181" width="4.1667" height="37.5" fill="#8b7b5c" stroke="none" stroke-width="0"/>
+<rect data-i="12" data-part="back-post" data-layer="back" x="27.375" y="141" width="4.1667" height="40" fill="#c4bba6" stroke="none" stroke-width="0"/>
+<rect data-i="13" data-part="back-post" data-layer="back" x="112.9583" y="141" width="4.1667" height="40" fill="#c4bba6" stroke="none" stroke-width="0"/>
+<rect data-i="14" data-part="top-rail" data-layer="back" x="27.375" y="141" width="89.75" height="4.1667" fill="#c4bba6" stroke="none" stroke-width="0"/>
+<rect data-i="15" data-part="lower-rail" data-layer="back" x="27.375" y="177.6667" width="89.75" height="3.3333" fill="#8b7b5c" stroke="none" stroke-width="0"/>
+<rect data-i="16" data-part="slat" data-layer="back" x="48.8542" y="145.1667" width="5.1667" height="32.5" fill="#c4bba6" stroke="none" stroke-width="0"/>
+<rect data-i="17" data-part="slat" data-layer="back" x="69.6667" y="145.1667" width="5.1667" height="32.5" fill="#c4bba6" stroke="none" stroke-width="0"/>
+<rect data-i="18" data-part="slat" data-layer="back" x="90.4792" y="145.1667" width="5.1667" height="32.5" fill="#c4bba6" stroke="none" stroke-width="0"/>
+</g></svg>
