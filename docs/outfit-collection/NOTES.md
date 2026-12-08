@@ -55,3 +55,10 @@ Coordinated acceptance covers actual mixed outfits, exact old-board rendering, f
 There are now 12 standalone designs and six attached-accessory types, plus existing fold options. The longer-term 25–30-choice catalogue and 5–10-piece boards remain design directions. Establish phone usability and physical-paper confidence in this set before expanding.
 
 The [portable Claude/Grok brief](../outfit-papers/COMMISSION-BRIEF.md) is ready to copy. Independent proposals are useful now; implementation commissions should use this candidate's exact inventory and await owner review of its proportions and experimental folds. No external model was contacted.
+
+## Rebuild the review page
+
+Keep `review.html` and its adjacent `evidence/` folder together for offline viewing.
+With the project's browser-check tooling available, run
+`node scripts/package-outfit-review.cjs --from-evidence` at the repository root
+to rebuild the page from the archived JPEGs and the original brief in this folder.

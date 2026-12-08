@@ -82,6 +82,7 @@ Node 24.16.0: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`.
 
 `evidence/` retains selected before/after screenshots, composites and JSON results.
 `review.html` opens a compact comparison on any device without modifying browser saves.
+Keep the adjacent `evidence/` folder with the HTML when copying the comparison.
 The full local outputs include every viewport and tilt tested.
 
 These are browser-emulation checks, not physical-phone/Safari feel or physical-paper
