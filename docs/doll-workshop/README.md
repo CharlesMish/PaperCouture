@@ -127,6 +127,8 @@ her actual painted outfit, including resized and refolded garments. Resize and
 save. See the [gate study notes](../../studies/gate/README.md) for the fit,
 clearance measurements, provenance and its production browser check.
 
+![Before and after: in front of the open gate, through it, partly behind a post, and with a 22 cm refolded skirt](garden-gate.jpg)
+
 ## Necktie comparison
 
 The [necktie study](../necktie/contrast-study/README.md) shows the studio tie beside a diagonal fold in two papers. On the Oat linen tie, the diagonal fold brings a plum band across the neck. Both versions are ready to compare in the photographs.
