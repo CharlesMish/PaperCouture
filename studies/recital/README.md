@@ -11,12 +11,15 @@ this study has its own save.
 - She opens in the gown, with the coat resting on the bench beside her and her
   ticket pinned beside the window.
 - **Next: …** steps through the four decisions: gown with the coat beside her,
-  coat over the gown, coat alone, and both on the bench.
-- Dress her by hand as well. Drag the coat to her shoulders to put it on. Drag
-  a garment off and release it over the bench, and it rests on the seat; a
-  garment released elsewhere stays where it lands.
-- **Choose a piece** reaches each garment, including when the bench seat or
-  the wall return covers it.
+  coat over the gown, coat alone, and both set aside.
+- A gown she takes off hangs from a small wall clip above the bench; the coat
+  rests on the bench.
+- Dress her by hand as well. Drag the coat to her shoulders to put it on.
+  Release the gown with its strap near the clip and it hangs there; release a
+  garment over the bench and it rests on the seat. A garment released
+  elsewhere stays where it lands.
+- **Choose a piece** reaches each garment, including when the bench, the clip
+  or the wall return covers it.
 - Drag her head, or use **← →**, to walk along the floor. She stays clear of
   the bench and can step partly behind the wall return.
 - Select a garment to change its **Paper square (cm)** or choose **Paper,
@@ -47,24 +50,46 @@ With her bun she measures 1.83 m, which matches the lab's figure. The bench is
 1.35 m long, with its seat at 0.45 m and its back rail at 0.93 m. Loose
 garments and the ticket are drawn at the same scale.
 
-### Where the spare garments rest
+### Where the spare garments go
 
-A garment she takes off stands on the bench seat, propped against the
-backrest. Its lower edge sits just behind the seat's front edge, so the seat
+**The coat** rests on the bench. It stands on the seat, centred on the
+backrest, with its lower edge just behind the seat's front edge, so the seat
 covers its hem. In the shallow stage the seat and front legs are drawn over it
 and take the press there. No garment sits, drapes or tilts.
 
-- **Alone**, a garment is centred on the backrest.
-- **Together**, the gown takes the bench's far end and the coat the end nearer
-  her. The coat (0.91 × 0.94 m) and gown (0.61 × 1.13 m) overlap by **0.18 m**;
-  neither overhangs the seat. The gown keeps its left side and its top exposed
-  above the coat, and both pick by hand (2,238 and 3,407 sample points).
+**The gown** hangs from a wall clip above the bench. The clip's jaw grips the
+gown's upper paper edge, its one-shoulder strap, at 2.12 m, left of the window.
+The gown always takes that hanging position, upright and held at that point.
 
-**Open question: the gown alone.** Centred on the backrest, the 1.13 m gown
-rises **0.63 m above the 0.93 m back rail**. Its lower half is propped, but its
-upper half and one-shoulder top stand free, so it reads as a tall card balanced
-on the seat. As agreed, the study shows this rather than adding furniture; see
-the handoff. The coat, lower and wider, reads as resting.
+- At its 24 cm square, the hem hangs 6 cm above the 0.93 m back rail.
+- Resizing or refolding keeps the grip, and the hem goes wherever the new
+  length takes it. At 28 cm it hangs 13 cm behind the bench back, which is
+  drawn over it.
+- When both garments are off, the coat on the bench stands in front of the
+  gown, and the gown's upper 0.75 m shows above it.
+- Both keep exposed edges that pick by hand (1,378 and 3,403 sample points),
+  and **Choose a piece** reaches each.
+
+An earlier version stood the gown on the bench too. Its top rose 0.63 m above
+the back rail, so it read as a card balanced on the seat; the clip replaces
+that.
+
+### The wall clip, an additional scenery piece
+
+The clip is this study's own small piece, not part of Diorama Lab's export:
+
+- a brass spring-clip jaw, 24 × 16 px (about 8 × 6 cm), standing 4 px above
+  the paper edge and biting 12 px over it;
+- a wire handle and a dark pin into the wall above it.
+
+It is drawn in `scenery.ts`, on the wall between the gown and the bench back.
+In the shallow stage its jaw is drawn over the strap and takes the press there.
+In the flat arrangement it is drawn over the pieces, as a pinboard pin would be.
+
+To put the gown between the wall and the bench back, the study draws the
+background export in two runs from the same file and transform: wall and
+window, then the bench back, in the file's own order. The lab's files are
+unchanged; `npm test` still checks their hashes.
 
 ### The ticket
 
@@ -97,15 +122,23 @@ the room's front layer beneath the pieces, as a pinboard would.
 ## Shared stage
 
 This study reuses the shared paper stage as extended in PR #72 (`75037b0`). It
-takes the configurable wardrobe, labels, workshop link, the one `primaryAction`
-(the decision button), `settle` (bench resting and the walk limits) and
-`foreground` (the seat and return over loose pieces and her). It has no garment
-editor of its own.
+takes the configurable wardrobe, labels, workshop link and the one
+`primaryAction` (the decision button). It also uses `settle` for the clip, the
+bench and the walk limits, and `foreground` for the seat and return over loose
+pieces and her. It has no garment editor of its own.
 
-One general change is a separate commit. A wardrobe may name its
-`outerLayer`, which the workshop's worn panels fit at the doll's neck whenever
-it is worn, over or without the gown. Plum's capelet fit is unchanged. The
-pavilion, gate and rain photographs are byte-identical with that commit.
+Three general shared-stage changes are their own commits:
+
+- A wardrobe may name its `outerLayer`, which the workshop's worn panels fit
+  at the doll's neck whenever it is worn, over or without the gown.
+- That fit asks for the configured garment by its item id, so a future
+  wardrobe with several outer garments fits the right one.
+- `draw` receives `drawLoose(part)`, and an optional `coversLoose` lets
+  scenery drawn over that piece take the press. This is how the gown hangs
+  behind the bench back.
+
+Plum's capelet fit is unchanged. The pavilion, gate and rain photographs are
+byte-identical with these changes.
 
 ## Saves
 
@@ -129,9 +162,11 @@ Set `PLAYWRIGHT_MODULE`, `CHROMIUM` and `OUT_DIR` as needed. The check drives
 real pointer, keyboard, button and CDP touch input through:
 
 - one scale and floor, the ticket's place and its words as text;
-- the four decisions with bench resting, the modest overlap, and exposed edges;
-- the coat dressed and rested by drag, and the return covering her with picks
-  that agree;
+- the four decisions, the gown hung by its strap and the coat on the bench,
+  exposed edges, the clip jaw and seat edge taking presses;
+- a 28 cm gown keeping its grip, with the bench back drawn over its hem;
+- the coat dressed and rested by drag, the gown hung by drag, and the return
+  covering her with picks that agree;
 - the selector reaching the coat behind the return;
 - a 26 cm coat and a print-turned gown with Cancel and Undo;
 - cancellation, exact reload and the downloaded photograph;
@@ -144,5 +179,5 @@ Pencil or physical paper was tried.
 ## Limits
 
 This is one elevation with no depth travel: she walks along the floor only.
-Spare garments stand on the bench as upright cards, by design. The lone gown's
-support is the open question above.
+The coat stands on the bench and the gown hangs from the clip as upright cards,
+by design; neither sways or drapes.

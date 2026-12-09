@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
-  PX_PER_M, GROUND_Y, REST, BENCH_CLEAR_M, RETURN_REACH_M, captureBounds, metres, placement, register, rest, restSpot, screen, walkLimits, walkTo,
+  PX_PER_M, GROUND_Y, BENCH_CLEAR_M, RETURN_REACH_M, CLIP, captureBounds, metres, placement, register, rest, restSpot, screen, walkLimits, walkTo,
+  clipGrip, upperEdge, hangSpot, hanging, hangIfNear,
 } from '../studies/recital/model';
+import { resizeSnapshot } from '../src/board/snapshot';
 import { UNIT } from '../studies/plum-stage/units';
 
 // Before the Recital: the waiting room study uses Diorama Lab's corrected open
@@ -41,28 +43,38 @@ assert.ok(Math.abs(at.y + nook.groundY * at.k - GROUND_Y) < 1e-9, 'room ground l
 assert.ok(Math.abs(at.k - PX_PER_M * 12 / 1000) < 1e-12);
 assert.ok(at.x > 0 && at.x + at.w < 1200 && at.y > 0 && at.y + at.h < 900, 'whole room in the picture');
 
-// Resting garments, from the recital board's actual captures.
+// Resting and hanging, from the recital board's actual captures.
 const board = JSON.parse(readFileSync(new URL('../src/scenes/before-the-recital.board.json', import.meta.url), 'utf8'));
 const [gown, coat] = board.items;
 assert.equal(gown.foldRecipe.gown, 'print'); assert.equal(coat.foldRecipe.coat, 'print');
-const box = (part: string, item: typeof gown, together: boolean) => {
-  const b = captureBounds(item), p = restSpot(nook, part, item, together);
-  return { left: p.x + b.minX * UNIT, right: p.x + b.maxX * UNIT, bottom: p.y - b.minY * UNIT, top: p.y - b.maxY * UNIT, widthM: (b.maxX - b.minX) * UNIT / PX_PER_M, heightM: (b.maxY - b.minY) * UNIT / PX_PER_M };
+const extent = (item: typeof gown, at: { x: number; y: number }) => {
+  const b = captureBounds(item);
+  return { left: at.x + b.minX * UNIT, right: at.x + b.maxX * UNIT, bottom: at.y - b.minY * UNIT, top: at.y - b.maxY * UNIT, widthM: (b.maxX - b.minX) * UNIT / PX_PER_M, heightM: (b.maxY - b.minY) * UNIT / PX_PER_M };
 };
-const g1 = box('gown', gown, false), c1 = box('coat', coat, false), g2 = box('gown', gown, true), c2 = box('coat', coat, true);
+const c1 = extent(coat, restSpot(nook, coat));
 assert.ok(Math.abs(c1.widthM - .91) < .01 && Math.abs(c1.heightM - .94) < .01, 'coat folds to 0.91 × 0.94 m');
+assert.ok(Math.abs(c1.bottom - s.seatFront) < 1e-9, 'the coat rests on the seat, just behind its front edge');
+assert.ok(c1.left >= s.X(nook.backL) - 1e-9 && c1.right <= s.X(nook.backR) + 1e-9, 'centred on the backrest');
+// The wall clip holds the gown by its upper paper edge, its one-shoulder strap.
+const grip = clipGrip(), edge = upperEdge(gown), hung = hangSpot(gown), g1 = extent(gown, hung);
 assert.ok(Math.abs(g1.widthM - .61) < .01 && Math.abs(g1.heightM - 1.13) < .01, 'gown folds to 0.61 × 1.13 m');
-for (const b of [g1, c1, g2, c2]) {
-  assert.ok(Math.abs(b.bottom - s.seatFront) < 1e-9, 'resting on the seat, just behind its front edge');
-  assert.ok(b.left >= s.benchL - 1e-9 && b.right <= s.benchR + 1e-9, 'never overhanging the seat');
-}
-for (const b of [g1, c1]) assert.ok(b.left >= s.X(nook.backL) - 1e-9 && b.right <= s.X(nook.backR) + 1e-9, 'alone, centred on the backrest');
-assert.ok(Math.abs(g2.left - s.benchL - REST.gownInset * PX_PER_M) < 1e-9 && Math.abs(c2.right - s.benchR) < 1e-9, 'together, at the seat ends');
-const overlapM = (g2.right - c2.left) / PX_PER_M;
-assert.ok(overlapM > 0 && overlapM < .25, `together they overlap modestly (${overlapM.toFixed(2)} m)`);
-// Alone on the bench the gown still rises well above the backrest.
-const aboveRail = (s.backTop - g1.top) / PX_PER_M;
-assert.ok(aboveRail > .6, 'the lone gown stands 0.6 m above the rail: shown as the open support question');
+assert.ok(edge.x > .2 && edge.x < .45, 'its upper edge is the shoulder strap');
+assert.ok(Math.abs(hung.x + edge.x * UNIT - grip.x) < 1e-9 && Math.abs(hung.y - edge.y * UNIT - grip.y) < 1e-9, 'strap in the jaw');
+assert.ok(Math.abs((GROUND_Y - grip.y) / PX_PER_M - CLIP.gripM) < 1e-9);
+assert.ok(g1.left >= s.benchL && g1.right < s.windowL, 'hung above the bench, clear of the window');
+const hemAboveRail = (s.backTop - g1.bottom) / PX_PER_M;
+assert.ok(hemAboveRail > .03 && hemAboveRail < .1, `its hem hangs just above the back rail (${hemAboveRail.toFixed(3)} m)`);
+assert.ok(hanging(hung, gown) && !hanging({ x: hung.x + 2, y: hung.y }, gown));
+// A resized gown keeps its grip; its hem goes where its length takes it.
+const larger = { snapshot: resizeSnapshot(gown.snapshot, 28 / 24)! };
+const rehung = hangIfNear(hung, larger)!, g2 = extent(larger, rehung);
+assert.ok(rehung, 'a resized gown at the clip is hung again');
+assert.ok(Math.abs(rehung.x + upperEdge(larger).x * UNIT - grip.x) < 1e-9 && Math.abs(rehung.y - upperEdge(larger).y * UNIT - grip.y) < 1e-9, 'the same grip after resizing');
+assert.ok(g2.bottom > s.backTop && g2.bottom < s.seatTop, 'a 28 cm gown hangs behind the bench back, above the seat');
+assert.equal(hangIfNear({ x: hung.x + CLIP.snap + 40, y: hung.y }, gown), undefined, 'released far from the clip, it is not hung');
+// Hung gown and resting coat overlap: the coat is in front; the gown's upper half shows above it.
+const shown = (c1.top - g1.top) / PX_PER_M;
+assert.ok(shown > .6, `the gown shows ${shown.toFixed(2)} m above the coat`);
 // Snapping: released over the bench, a garment rests on the seat; elsewhere it stays.
 const near = rest(nook, { x: 300, y: 650 }, coat);
 assert.ok(Math.abs(near.y - captureBounds(coat).minY * UNIT - s.seatFront) < 1e-9, 'a coat dropped over the bench rests on the seat');
@@ -75,4 +87,4 @@ assert.ok(Math.abs(lo + sil.minX * UNIT - s.benchR - BENCH_CLEAR_M * PX_PER_M) <
 assert.ok(Math.abs(hi + sil.maxX * UNIT - s.returnL - RETURN_REACH_M * PX_PER_M) < 1e-9 && RETURN_REACH_M < m(8.3333) + 1e-3, 'never past the return');
 assert.deepEqual(walkTo(nook, sil, { x: -999, depth: .7 }), { x: lo, depth: 0 });
 assert.deepEqual(walkTo(nook, sil, { x: 9999, depth: 0 }), { x: hi, depth: 0 });
-console.log(`Recital room geometry passed: ${PX_PER_M.toFixed(1)} px/m, bench ${m(nook.benchR - nook.benchL).toFixed(2)} m, resting overlap ${overlapM.toFixed(2)} m, lone gown ${aboveRail.toFixed(2)} m above the rail.`);
+console.log(`Recital room geometry passed: ${PX_PER_M.toFixed(1)} px/m, bench ${m(nook.benchR - nook.benchL).toFixed(2)} m, gown clipped at ${CLIP.gripM} m with its hem ${hemAboveRail.toFixed(2)} m above the rail (28 cm: ${((g2.bottom - s.backTop) / PX_PER_M).toFixed(2)} m behind it).`);

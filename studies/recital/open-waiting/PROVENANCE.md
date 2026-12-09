@@ -44,7 +44,11 @@ commit reports 41 PASS / 0 FAIL, both here and in Astra's independent rerun.
 - **Foreground**: the bench's front legs, seat front, seat top and two bolts,
   and the 0.10 m wall return with its edge.
 
-The study draws both layers with one transform from this registration. Nothing
+The study draws both layers with one transform from this registration. To
+hang the gown behind the bench back, it draws the background file in two runs,
+wall and window and then the bench back, in the file's own order. The small
+wall clip that holds the gown is the study's own scenery piece, not part of
+these exports. Nothing
 is nudged, redrawn or recoloured; see the [study notes](../README.md) for the
 fit and the two rendering adaptations. The lab's reference photograph places
 the spare coat beside her as a free card; that is not this study's arrangement.

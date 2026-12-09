@@ -25,6 +25,7 @@ const report = {};
     const pixels = () => page.locator('#garden').evaluate(c => c.toDataURL());
     const digest = async () => crypto.createHash('sha256').update(await pixels()).digest('hex');
     const point = async p => { const b = await page.locator('#garden').boundingBox(); return { x: b.x + p.x * b.width / 1200, y: b.y + p.y * b.height / 900 }; };
+    const colours = pts => page.locator('#garden').evaluate((c, pts) => { const d = c.getContext('2d').getImageData(0, 0, 1200, 900).data; return pts.map(([x, y]) => [...d.slice((y * 1200 + x) * 4, (y * 1200 + x) * 4 + 4)].join()); }, pts);
     const photo = async name => fs.writeFileSync(path.join(out, name + '.png'), Buffer.from((await pixels()).split(',')[1], 'base64'));
     /** A visible point of a piece: the doll's head, or any pickable pixel of a garment. */
     const pickPoint = part => page.evaluate(part => {
@@ -81,30 +82,51 @@ const report = {};
     await photo('compare-1-gown-coat-beside-her');
 
     // The four decisions, by the decision button.
-    const sequence = [['Coat over the gown', { gown: true, coat: true }, 'compare-2-coat-over-gown'], ['Coat alone', { gown: false, coat: true }, 'compare-3-coat-alone'],
-      ['Both on the bench', { gown: false, coat: false }, 'compare-4-both-on-bench'], ['Gown, coat beside her', { gown: true, coat: false }, null]];
+    const hungAtClip = async () => { const i = await inspect(); return i.gownHung && Math.abs(i.gownEdge.x - i.clip.x) < 1e-6 && Math.abs(i.gownEdge.y - i.clip.y) < 1e-6; };
+    const sequence = [['Coat over the gown', { gown: true, coat: true }, 'compare-2-coat-over-gown'], ['Coat alone', { gown: false, coat: true }, 'compare-3-gown-alone-on-clip'],
+      ['Both set aside', { gown: false, coat: false }, 'compare-4-both-set-aside'], ['Gown, coat beside her', { gown: true, coat: false }, null]];
     for (const [name, worn, shot] of sequence) {
       assert.equal(await button('Next: ' + name.toLowerCase()).count(), 1);
       await page.locator('#decision').click();
       const s = await state(); assert.deepEqual(s.worn, worn, name); assert.equal(await page.locator('#status').textContent(), name + '.');
-      for (const p of ['gown', 'coat']) if (!worn[p]) assert.ok(await onSeat(p), `${p} rests on the seat in "${name}"`);
+      if (!worn.coat) assert.ok(await onSeat('coat'), `the coat rests on the seat in "${name}"`);
+      if (!worn.gown) assert.ok(await hungAtClip(), `the gown hangs by its upper edge from the clip in "${name}"`);
       if (worn.coat) { const fit = (await inspect()).coatFit; assert.ok(Math.abs(fit.x) < 1e-6 && Math.abs(fit.y - .0738) < .002, 'the coat fits at her neck'); }
       if (shot) await photo(shot);
       if (name === 'Coat alone') {
-        const g = (await inspect()).resting.gown, rail = (await inspect()).room.backTop;
-        report.loneGown = { aboveRailM: +((rail - g.top) / opened.pxPerMetre).toFixed(2), centredOnBackrest: true };
+        const i = await inspect(), g = i.resting.gown;
+        assert.ok(g.right < i.room.windowL && g.left >= i.room.benchL, 'hung above the bench, clear of the window');
+        report.gownAlone = { clipM: +((i.groundY - i.clip.y) / i.pxPerMetre).toFixed(2), hemAboveRailM: +((i.room.backTop - g.bottom) / i.pxPerMetre).toFixed(3), exposedPoints: await exposed('gown') };
+        assert.ok(report.gownAlone.hemAboveRailM > 0, 'at 24 cm the hem clears the back rail');
+        assert.match(await page.locator('#garden').getAttribute('aria-label'), /gown hangs from a clip on the wall above the bench/);
       }
-      if (name === 'Both on the bench') {
+      if (name === 'Both set aside') {
         const r = (await inspect()).resting;
-        report.together = { overlapM: +((r.gown.right - r.coat.left) / opened.pxPerMetre).toFixed(2), gownExposedPoints: await exposed('gown'), coatExposedPoints: await exposed('coat') };
-        assert.ok(report.together.overlapM > 0 && report.together.overlapM < .25, 'a modest overlap');
-        assert.ok(report.together.gownExposedPoints > 200 && report.together.coatExposedPoints > 400, 'each keeps an exposed edge to pick');
-        // The bench seat stands in front of their lower edges and takes the press there.
-        const seatHits = await page.evaluate(() => { const i = recitalStudy.inspect(); let blocked = 0; for (let x = Math.ceil(i.resting.gown.left) + 2; x < i.resting.coat.right; x += 6) { const y = i.room.seatTop + 2; if (recitalStudy.occludes(x, y)) { blocked++; if (recitalStudy.hit(x, y)) return -1; } } return blocked; });
-        assert.ok(seatHits > 20, 'the seat edge covers their hems and never picks them');
-        // The selector reaches each, and an exposed edge picks it by hand.
+        report.bothSetAside = { gownShownAboveCoatM: +((r.coat.top - r.gown.top) / opened.pxPerMetre).toFixed(2), gownExposedPoints: await exposed('gown'), coatExposedPoints: await exposed('coat') };
+        assert.ok(report.bothSetAside.gownExposedPoints > 400 && report.bothSetAside.coatExposedPoints > 400, 'each keeps an exposed edge to pick');
+        // The clip's jaw and the seat edge take the press where they cover paper.
+        const clipBlocks = await page.evaluate(() => { const c = recitalStudy.inspect().clip; let n = 0; for (let dx = -8; dx <= 8; dx += 2) for (let dy = 2; dy <= 9; dy += 2) { if (recitalStudy.hit(c.x + dx, c.y + dy) === 'gown') return -1; n++; } return n; });
+        assert.ok(clipBlocks > 0, 'the clip jaw over the gown never picks it');
+        const seatHits = await page.evaluate(() => { const i = recitalStudy.inspect(); let blocked = 0; for (let x = Math.ceil(i.resting.coat.left) + 2; x < i.resting.coat.right; x += 6) { const y = i.room.seatTop + 2; if (recitalStudy.occludes(x, y)) { blocked++; if (recitalStudy.hit(x, y)) return -1; } } return blocked; });
+        assert.ok(seatHits > 20, 'the seat edge covers the coat hem and never picks it');
+        // The selector reaches each, and an exposed edge picks each by hand.
         await choose('gown'); await button('Put on').click(); assert.equal((await state()).worn.gown, true); await button('Undo').click();
-        const edge = await pickPoint('gown'); assert(edge, 'the gown has a pickable exposed edge');
+        await choose('coat'); await button('Put on').click(); assert.equal((await state()).worn.coat, true); await button('Undo').click();
+        assert(await pickPoint('gown'), 'the gown has a pickable exposed edge'); assert(await pickPoint('coat'));
+
+        // A resized gown keeps its grip; its hem drops behind the bench back, which covers it.
+        await choose('gown'); const beforeGown = await state(), gownImage = await digest();
+        await page.getByLabel('Paper square (cm)', { exact: true }).fill('28'); await button('Apply paper size').click();
+        assert.equal((await state()).items[0].paperSize.sideCm, 28); assert.ok(await hungAtClip(), 'the 28 cm gown is held at the same grip');
+        const big = await inspect();
+        assert.ok(big.resting.gown.bottom > big.room.backTop, 'its hem now hangs behind the bench back');
+        const behind = big.benchOverGown; assert.ok(behind.length > 20, 'the bench back stands over the longer hem');
+        assert.equal(await page.evaluate(pts => pts.filter(([x, y]) => recitalStudy.hit(x, y) === 'gown').length, behind), 0, 'covered hem never picks');
+        const withGown = await colours(behind); await photo('compare-5-gown-resized-28cm');
+        report.resizedGown = { cm: 28, hemBehindRailM: +((big.resting.gown.bottom - big.room.backTop) / big.pxPerMetre).toFixed(3), benchOverGownPoints: behind.length };
+        await choose('gown'); await button('Put on').click();
+        assert.deepEqual(await colours(behind), withGown, 'those pixels are the bench back itself, drawn over the gown');
+        await button('Undo').click(); await button('Undo').click(); assert.deepEqual(await state(), beforeGown); assert.equal(await digest(), gownImage);
       }
     }
     assert.deepEqual(await state(), initial, 'the decisions come back round to the opening');
@@ -118,6 +140,13 @@ const report = {};
     assert.equal((await state()).worn.coat, false); assert.ok(await onSeat('coat'), 'dropped over the bench, the coat rests on its seat');
     assert.match(await page.locator('#status').textContent(), /rests on the bench/);
     await button('Undo').click(); await button('Undo').click(); assert.deepEqual(await state(), initial);
+    // Take the gown off by hand: released with its strap near the clip, it hangs there.
+    // Aim 30 px right and 25 px below its hanging place (within the clip's 90 px reach).
+    const hangAt = initial.loose.gown, wornCentre = await page.evaluate(() => recitalStudy.garmentCentre('gown')), gownGrip = await pickPoint('gown');
+    await drag(gownGrip, { x: gownGrip.x + hangAt.x + 30 - wornCentre.x, y: gownGrip.y + hangAt.y + 25 - wornCentre.y });
+    assert.equal((await state()).worn.gown, false); assert.ok(await hungAtClip(), 'released near the clip, the gown hangs from it');
+    assert.match(await page.locator('#status').textContent(), /hangs from the wall clip/);
+    await button('Undo').click(); assert.deepEqual(await state(), initial);
 
     // Walk her by the head to the wall return; the return covers her, and covered pixels pick nothing.
     await page.locator('#decision').click(); // coat over gown, for her widest outline
@@ -132,7 +161,6 @@ const report = {};
       return { covered, seen: seen.length, picks: covered.filter(([x, y]) => recitalStudy.hit(x, y) !== undefined).length };
     }, atReturn.dollBox);
     assert.ok(sampled.covered.length > 40, 'the wall return stands over part of her'); assert.equal(sampled.picks, 0); assert.ok(sampled.seen > 1000);
-    const colours = pts => page.locator('#garden').evaluate((c, pts) => { const d = c.getContext('2d').getImageData(0, 0, 1200, 900).data; return pts.map(([x, y]) => [...d.slice((y * 1200 + x) * 4, (y * 1200 + x) * 4 + 4)].join()); }, pts);
     const withHer = await colours(sampled.covered); await photo('return-covers-her');
     // The selector still reaches the coat behind the return.
     await choose('coat'); await button('Lay beside her').click(); assert.equal((await state()).worn.coat, false); assert.ok(await onSeat('coat'));
@@ -159,14 +187,14 @@ const report = {};
     const refolded = await state();
     assert.notDeepEqual(refolded.items[0].snapshot, resizedState.items[0].snapshot, 'the gown print turned');
     assert.equal(refolded.items[0].foldRecipe.design, 'gown'); assert.deepEqual(refolded.worn, resizedState.worn);
-    assert.ok(await onSeat('gown'), 'the refolded gown still rests on the bench');
+    assert.ok(await hungAtClip(), 'the refolded gown still hangs from the clip');
     const refoldedImage = await digest();
     await button('Undo').click(); assert.deepEqual(await state(), resizedState); assert.equal(await digest(), resizedImage);
     await refold(); await printTurn(); await button('Fold and return').click(); await page.locator('.refold-table').waitFor({ state: 'detached' });
     assert.deepEqual(await state(), refolded); assert.equal(await digest(), refoldedImage);
-    // Both off after play: the resized coat and refolded gown rest together.
+    // Both off after play: the refolded gown on its clip, the resized coat on the bench.
     await page.locator('#decision').click(); assert.deepEqual((await state()).worn, { gown: false, coat: false });
-    assert.ok(await onSeat('gown') && await onSeat('coat')); assert.ok(await exposed('gown') > 100, 'the refolded gown still shows an edge');
+    assert.ok(await hungAtClip() && await onSeat('coat')); assert.ok(await exposed('gown') > 100, 'the refolded gown still shows an edge');
     await page.locator('#decision').click(); await page.locator('#decision').click(); // back to coat over the gown
     assert.deepEqual((await state()).worn, { gown: true, coat: true });
     report.afterPlay = { coatCm: 26, gownPrintTurned: true, decision: 'coat over the gown' };
@@ -231,6 +259,6 @@ const report = {};
     assert.deepEqual(errors, []);
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
-    console.log('PASS recital room: one scale and floor, ticket beside the window with its words as text, four clothing decisions with bench resting, modest overlap with exposed edges, coat dressed and rested by drag, return occlusion agrees with picking, selector behind the return, coat resize and gown print Refold with Cancel and Undo, cancellation, exact reload and photograph, isolated saves, tablet touch emulation, 390/320px phone layout.');
+    console.log('PASS recital room: one scale and floor, ticket beside the window with its words as text, four clothing decisions, gown hung by its upper edge from the wall clip and coat resting on the bench with exposed edges, a 28 cm gown keeping its grip behind the bench back, coat dressed and rested by drag, return occlusion agrees with picking, selector behind the return, coat resize and gown print Refold with Cancel and Undo, cancellation, exact reload and photograph, isolated saves, tablet touch emulation, 390/320px phone layout.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

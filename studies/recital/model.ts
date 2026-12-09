@@ -77,17 +77,47 @@ export function captureBounds(item: Pick<BoardItem, 'snapshot'>): Area {
   return { minX, maxX, minY, maxY };
 }
 
-/** Where a laid-aside garment rests: standing on the bench seat, propped on the
- * backrest, its lower edge just behind the seat's front edge. Alone, a garment
- * is centred on the backrest. Together they take the seat's two ends, gown at
- * the far end and coat toward her, so they overlap modestly and each keeps an
- * exposed edge. Neither overhangs the seat. */
-export const REST = { gownInset: .015 } as const;
-export function restSpot(nook: Nook, part: string, item: Pick<BoardItem, 'snapshot'>, together: boolean) {
+/** Where a laid-aside coat rests: standing on the bench seat, centred on the
+ * backrest, its lower edge just behind the seat's front edge. */
+export function restSpot(nook: Nook, item: Pick<BoardItem, 'snapshot'>) {
   const s = screen(nook), b = captureBounds(item), w = (b.maxX - b.minX) * UNIT;
-  const backL = s.X(nook.backL), backR = s.X(nook.backR);
-  const left = !together ? (backL + backR - w) / 2 : part === 'gown' ? s.benchL + REST.gownInset * PX_PER_M : s.benchR - w;
+  const left = (s.X(nook.backL) + s.X(nook.backR) - w) / 2;
   return { x: left - b.minX * UNIT, y: s.seatFront + b.minY * UNIT };
+}
+
+/** The wall clip: an additional scenery piece, not part of the lab's export.
+ * It is fixed to the wall above the bench, left of the window. Its jaw grips
+ * the gown's upper paper edge (her one-shoulder strap) at 2.12 m, so the gown
+ * hangs upright with its hem just above the back rail. A resized or refolded
+ * gown keeps that grip, and its hem goes where its length takes it. */
+/** `lip` is how far the jaw stands above the paper edge; the rest of `jawH` bites over the paper. */
+export const CLIP = { x: 285, gripM: 2.12, jawW: 24, jawH: 16, lip: 4, snap: 90 } as const;
+export const clipGrip = () => ({ x: CLIP.x, y: GROUND_Y - CLIP.gripM * PX_PER_M });
+/** The gown's highest paper edge in capture units: the middle of everything
+ * within 0.02 units of its top. */
+export function upperEdge(item: Pick<BoardItem, 'snapshot'>) {
+  const s = item.snapshot as unknown as { geometries: { position: number[] }[]; parts: { geometry?: number; matrix: number[] }[] };
+  const points: [number, number][] = [];
+  for (const part of s.parts) {
+    if (part.geometry == null) continue;
+    const g = s.geometries[part.geometry].position, m = part.matrix;
+    for (let i = 0; i < g.length; i += 3) points.push([m[0] * g[i] + m[4] * g[i + 1] + m[8] * g[i + 2] + m[12], m[1] * g[i] + m[5] * g[i + 1] + m[9] * g[i + 2] + m[13]]);
+  }
+  const top = Math.max(...points.map(p => p[1])), edge = points.filter(p => p[1] > top - .02).map(p => p[0]);
+  return { x: (Math.min(...edge) + Math.max(...edge)) / 2, y: top };
+}
+/** Where the gown hangs: its upper edge in the clip's jaw. */
+export function hangSpot(item: Pick<BoardItem, 'snapshot'>) {
+  const grip = clipGrip(), e = upperEdge(item);
+  return { x: grip.x - e.x * UNIT, y: grip.y + e.y * UNIT };
+}
+export const hanging = (at: { x: number; y: number }, item: Pick<BoardItem, 'snapshot'>) => {
+  const h = hangSpot(item); return Math.abs(at.x - h.x) < .5 && Math.abs(at.y - h.y) < .5;
+};
+/** A gown released with its upper edge near the clip is hung there again. */
+export function hangIfNear(at: { x: number; y: number }, item: Pick<BoardItem, 'snapshot'>) {
+  const grip = clipGrip(), e = upperEdge(item), x = at.x + e.x * UNIT, y = at.y - e.y * UNIT;
+  return Math.hypot(x - grip.x, y - grip.y) <= CLIP.snap ? hangSpot(item) : undefined;
 }
 /** Snap a garment released over the bench onto the seat; elsewhere it stays put. */
 export function rest(nook: Nook, at: { x: number; y: number }, item: Pick<BoardItem, 'snapshot'>) {
