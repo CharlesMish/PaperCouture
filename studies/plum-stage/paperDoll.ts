@@ -117,10 +117,11 @@ export class PaperDoll {
     this.decor.sync({ ...this.board, items }, active, 4.8, 5.6, true);
     const outer = this.outerLayer;
     if (outer && worn[outer]) {
-      const pair = this.decor.wornPanels.outerLayer(null), doll = this.decor.guideInfo('one')!;
+      // Name the configured garment, so a wardrobe with several outer layers fits the right one.
+      const index = this.parts.indexOf(outer), pair = this.decor.wornPanels.outerLayer(this.board.items[index].id), doll = this.decor.guideInfo('one')!;
       if (pair) {
         const fit = pair.uprightPosition(doll.pose.x, doll.pose.y + PAPER_FIGURE_NECK.y * doll.baseScale * doll.pose.scale);
-        Object.assign(this.board.items[this.parts.indexOf(outer)], fit); pair.garment.position.x = fit.x; pair.garment.position.y = fit.y;
+        Object.assign(this.board.items[index], fit); pair.garment.position.x = fit.x; pair.garment.position.y = fit.y;
         pair.garment.updateMatrixWorld(true);
         this.decor.sync({ ...this.board, items }, active, 4.8, 5.6, true);
       }
