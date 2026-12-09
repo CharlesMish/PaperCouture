@@ -63,7 +63,9 @@ const report = {};
     const deeper = await state();
     assert.deepEqual({ ...deeper, items: deeper.items.slice(1) }, { ...initial, items: initial.items.slice(1) }, 'skirt, capelet, her place and outfit are kept');
     const [a, b] = [initial.items[0], deeper.items[0]];
-    assert.deepEqual({ ...b, snapshot: null }, { ...a, snapshot: null }, 'the top keeps its place, size and title');
+    assert.deepEqual({ ...b, snapshot: null, foldRecipe: null }, { ...a, snapshot: null, foldRecipe: null }, 'the top keeps its place, size and title');
+    assert.deepEqual(b.foldRecipe, { design: 'wrap-top', shoulder: 'deeper' }, 'and its recipe records the deeper shoulders');
+    assert.deepEqual(a.foldRecipe, { design: 'wrap-top' }, 'the shipped top was saved before the choice');
     assert.deepEqual(b.snapshot.materials, a.snapshot.materials, 'and its paper and print'); assert.deepEqual(b.snapshot.parts, a.snapshot.parts);
     assert.notDeepEqual(b.snapshot.geometries, a.snapshot.geometries);
     const after = report.deeper = { proudPx: await proud(), oatBeyondCapeletCm2: await oat() };
@@ -97,20 +99,32 @@ const report = {};
     for (let i = 0; i < 6; i++) await button('Undo').click();
     assert.deepEqual(await state(), deeper);
 
-    // Refold: Cancel keeps the deeper top; Fold and return folds the shared design, which keeps the shipped shoulders.
+    // Refold: Cancel keeps the deeper top; Fold and return folds the recorded deeper shoulders again.
     await choose('top');
-    const open = async () => { await button('Paper, pattern & Refold').click(); await page.frameLocator('.refold-table iframe').getByLabel('Folding steps').waitFor(); };
-    await open(); assert.equal(await page.frameLocator('.refold-table iframe').locator('body').evaluate(() => paperCouture.garmentId), 'wrap-top');
+    const table = page.frameLocator('.refold-table iframe');
+    const open = async () => { await button('Paper, pattern & Refold').click(); await table.getByLabel('Folding steps').waitFor(); };
+    await open(); assert.equal(await table.locator('body').evaluate(() => paperCouture.garmentId), 'wrap-top');
+    assert.equal(await table.locator('body').evaluate(() => new URLSearchParams(location.search).get('shoulder')), 'deeper', 'the table opens with the recorded shoulders');
     await button('Cancel refold').click(); await page.locator('.refold-table').waitFor({ state: 'detached' });
     assert.deepEqual(await state(), deeper, 'a cancelled Refold changes nothing');
     await open(); await button('Fold and return').click(); await page.locator('.refold-table').waitFor({ state: 'detached' });
-    const refolded = await state();
-    assert.equal(await fold(), 0, 'Refold folds the shipped construction');
-    assert.deepEqual(refolded.items[0].snapshot.geometries, initial.items[0].snapshot.geometries);
-    assert.deepEqual({ ...refolded, items: refolded.items.slice(1) }, { ...deeper, items: deeper.items.slice(1) }, 'and returns the top to her, the rest unchanged');
-    assert.equal(refolded.items[0].x, deeper.items[0].x); assert.equal(refolded.items[0].y, deeper.items[0].y);
-    assert.match(await page.locator('#shoulder').textContent(), /Try the deeper/);
-    await button('Undo').click(); assert.deepEqual(await state(), deeper, 'Undo brings the deeper top back');
+    assert.equal(await fold(), 1, 'an unchanged Refold keeps the deeper shoulders');
+    assert.deepEqual(await state(), deeper, 'and returns the same top to her');
+    // A new paper through Refold keeps them too.
+    await open(); await table.locator('button[aria-label="Plum seed"]').click();
+    await button('Fold and return').click(); await page.locator('.refold-table').waitFor({ state: 'detached' });
+    const repapered = await state(); assert.equal(await fold(), 1, 'a top in a new paper keeps the deeper shoulders');
+    assert.equal(repapered.items[0].snapshot.materials.find(m => m.paper?.side === 'front').paper.id, 'plum-seed', 'in its new paper');
+    assert.deepEqual(repapered.items[0].foldRecipe, { design: 'wrap-top', shoulder: 'deeper' });
+    assert.deepEqual(repapered.items[0].snapshot.geometries, deeper.items[0].snapshot.geometries, 'the same folded sheet');
+    await photo('deeper-plum-seed');
+    // The shoulder choice itself can be changed at the Refold table.
+    await open(); await page.getByLabel('Jump to a fold choice', { exact: true }).selectOption('wrapShoulder');
+    await table.getByRole('button', { name: 'Classic shoulders', exact: true }).click();
+    await button('Fold and return').click(); await page.locator('.refold-table').waitFor({ state: 'detached' });
+    assert.equal(await fold(), 0, 'chosen at the table, the classic shoulders return');
+    assert.deepEqual((await state()).items[0].foldRecipe, { design: 'wrap-top', shoulder: 'classic' });
+    await button('Undo').click(); await button('Undo').click(); assert.deepEqual(await state(), deeper, 'Undo brings back the deeper Oat top');
 
     // Reload is exact; the photograph is the displayed picture.
     const png = await picture(), saved = await raw();
@@ -133,6 +147,6 @@ const report = {};
     assert.deepEqual(errors, []);
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
-    console.log('PASS plum shoulder: shipped top proud of her arms and visible beyond the capelet; deeper fold flush and covered; only the top\'s fold changes; removal and replacement, Undo, sizing, Refold cancel and return, exact reload, photograph, isolated saves, tablet and phone layout emulation.');
+    console.log('PASS plum shoulder: shipped top proud of her arms and visible beyond the capelet; deeper fold flush and covered; only the top\'s fold changes; removal and replacement, Undo, sizing, Refold cancel, unchanged return and new paper keeping the deeper shoulders, the shoulder choice at the table, exact reload, photograph, isolated saves, tablet and phone layout emulation.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

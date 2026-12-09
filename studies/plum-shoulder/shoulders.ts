@@ -1,27 +1,21 @@
 import type { BoardItem, FrozenPiece } from '../../src/board/model';
 import deeper from './deeper-shoulder-top.json';
+import { WRAP_SHOULDER_INSET, wrapShoulderCrease } from '../../src/fold/outfitCollection';
 
-/** The Cross-wrap top's shoulder: its two `wrap-shoulder` folds turn the outer
- * top corners behind the front along a sloping crease. As shipped, the crease
- * runs from (∓0.60, 0.68) to (∓0.43, 1) in the square's own coordinates
- * (half-square units, so 1 is 9 cm on the 18 cm Oat square). On the doll that
- * sloping edge stands 3 px at 200 px per unit (0.8 cm at her 1.75 m scale)
- * outside her arm, while the capelet, fitted at her neck, follows the arm line.
- *
- * The proposed construction moves each crease parallel to itself by
- * `SHOULDER_INSET` towards the middle: 0.0175 of a half-square in x, 1.6 mm
- * across the 18 cm paper. It still starts on the side edge and ends on the top
- * edge, and it is still one valley fold of the same corner. Nothing else in
- * the sequence changes. */
-export const SHOULDER_INSET = 0.0175;
-export const SHIPPED_CREASE = { a: [.60, .68], b: [.43, 1] } as const;
-export function shoulderCrease(inset: number) {
-  const slope = (SHIPPED_CREASE.b[1] - SHIPPED_CREASE.a[1]) / (SHIPPED_CREASE.a[0] - SHIPPED_CREASE.b[0]);
-  return { a: [SHIPPED_CREASE.a[0], SHIPPED_CREASE.a[1] - slope * inset], b: [SHIPPED_CREASE.b[0] - inset, 1] } as const;
-}
+/** The Cross-wrap top's shoulder folds turn the outer top corners behind the
+ * front along a sloping crease (`wrapShoulderCrease` in
+ * src/fold/outfitCollection.ts). With the classic crease, (∓0.60, 0.68) to
+ * (∓0.43, 1) in half-square units, the sloping edge stands 3 px at 200 px per
+ * unit (0.8 cm at her 1.75 m scale) outside her arm, while the capelet, fitted
+ * at her neck, follows the arm line. The deeper crease is the same fold moved
+ * `SHOULDER_INSET` inwards: 1.6 mm across the 18 cm paper. The fold recipe
+ * records which one a top was folded with (`shoulder`). */
+export const SHOULDER_INSET = WRAP_SHOULDER_INSET.deeper;
+export const SHIPPED_CREASE = wrapShoulderCrease('classic');
+export const shoulderCrease = (inset: number) => inset === SHOULDER_INSET ? wrapShoulderCrease('deeper') : inset === 0 ? SHIPPED_CREASE : (() => { throw new Error('Unrecorded shoulder inset'); })();
 
-/** The deeper-shoulder top, folded through the workshop's own buttons from the
- * proposed construction in Oat linen at 18 cm, then pinned (see the README).
+/** The deeper-shoulder top, folded through the workshop's own buttons
+ * (`?design=wrap-top&shoulder=deeper&paper=oat-linen`) at 18 cm and pinned.
  * Its folded geometry is in sheet coordinates; only the shoulder corners differ
  * from the shipped top. `scripts/check-plum-shoulder.ts` proves both captures
  * are exactly the engine's folds of their constructions. */
@@ -47,10 +41,14 @@ export function shoulderOf(top: BoardItem, shipped: FrozenPiece) {
 
 /** The same top with the other shoulder fold. The top keeps its place, size,
  * print and tilt: only the folded sheet geometry is exchanged, which the two
- * captures share vertex for vertex except at the shoulder corners. */
+ * captures share vertex for vertex except at the shoulder corners. The fold
+ * recipe records the deeper shoulders, so Refold, resizing and a new paper
+ * keep them; a top with the shipped fold keeps the recipe it had, or none. */
 export function withShoulder(top: BoardItem, index: 0 | 1, shipped: FrozenPiece): BoardItem | undefined {
   const from = shoulderOf(top, shipped);
   if (from < 0 || !sameParts(top.snapshot, shipped) || !sameParts(shipped, DEEPER_TOP)) return;
   const geometries = structuredClone((index ? DEEPER_TOP : shipped).geometries);
-  return { ...top, snapshot: { ...top.snapshot, geometries } };
+  const { shoulder: _, ...recipe } = top.foldRecipe ?? { design: 'wrap-top' };
+  const foldRecipe = index ? { ...recipe, shoulder: 'deeper' } : top.foldRecipe?.shoulder === 'deeper' ? recipe : top.foldRecipe;
+  return { ...top, snapshot: { ...top.snapshot, geometries }, ...(foldRecipe ? { foldRecipe } : {}) };
 }

@@ -1,6 +1,6 @@
 import './refoldTable.css';
 import type { BoardItem, FrozenPiece, RefoldPattern } from '../board/model';
-import { garmentDecisions, type DecisionId } from '../fold/garmentOptions';
+import { completePattern, garmentDecisions, type DecisionId } from '../fold/garmentOptions';
 import { GARMENTS, type GarmentId } from '../fold/garments';
 import { positionToParams } from '../papers/printPosition';
 
@@ -26,7 +26,7 @@ export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: 
   if (!paper || !item.paperSize) return;
   const url = new URL(tableUrl ?? location.pathname, location.origin);
   const params = url.searchParams;
-  for (const [key, value] of Object.entries(pattern)) params.set(key, value);
+  for (const [key, value] of Object.entries(completePattern(pattern))) params.set(key, value);
   params.set('paper', paper.id);
   params.set('turn', String(paper.turns));
   positionToParams(paper.position, params);
@@ -50,7 +50,10 @@ export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: 
   notice.className = 'editor-readout'; notice.setAttribute('role', 'status'); notice.hidden = true;
   frame.finishRefold = (name, snapshot, updated) => {
     if (!dialog.open) return;
-    const problem = apply(name, structuredClone(snapshot), structuredClone(updated));
+    // Unchanged choices keep the saved pattern exactly, so a piece saved before
+    // a decision existed is not rewritten by an unchanged Refold.
+    const same = JSON.stringify(updated) === JSON.stringify(completePattern(pattern));
+    const problem = apply(name, structuredClone(snapshot), structuredClone(same ? pattern : updated));
     if (problem) { notice.textContent = problem; notice.hidden = false; return; }
     dialog.close();
   };

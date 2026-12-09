@@ -12,6 +12,7 @@ import type { KimonoSide } from './kimono';
 import type { ZoriSide } from './zori';
 import type { SensuSide } from './sensu';
 import type { UmbrellaState } from './umbrella';
+import type { WrapShoulder } from './outfitCollection';
 
 export interface GarmentOptions {
   broochShape: BroochShape;
@@ -30,12 +31,13 @@ export interface GarmentOptions {
   zoriSide: ZoriSide;
   sensuSide: SensuSide;
   umbrellaState: UmbrellaState;
+  wrapShoulder: WrapShoulder;
 }
 export const DEFAULT_OPTIONS: GarmentOptions = {
   broochShape: 'square', silhouette: 'classic', sleeves: 'classic', jacketLength: 'cropped',
   wrap: 'original', band: 'double', vestLength: 'short',
   pleatDepth: 'classic', cuffs: 'plain', skirtLength: 'classic', coatSide: 'reverse', gownSide: 'print', kimonoSide: 'print',
-  zoriSide: 'print', sensuSide: 'print', umbrellaState: 'open',
+  zoriSide: 'print', sensuSide: 'print', umbrellaState: 'open', wrapShoulder: 'classic',
 };
 export type DecisionId = keyof GarmentOptions;
 export interface FoldChoice { id: string; name: string }
@@ -45,6 +47,10 @@ export interface FoldDecision {
   title: string;
   before: string;
   choices: FoldChoice[];
+  /** For a decision added after pieces were already saved: the choice a saved
+   * fold pattern without this key was made with. Such a pattern stays valid,
+   * and Refold folds it with this choice, whatever the current default. */
+  absent?: string;
 }
 const DECISIONS: Record<string, FoldDecision[]> = {
   umbrella: [{ id: 'umbrellaState', label: 'Umbrella', title: 'Choose the umbrella arrangement', before: 'umbrella-start', choices: [{id:'open',name:'Open canopy'}, {id:'closed',name:'Closed canopy'}] }],
@@ -116,6 +122,11 @@ const DECISIONS: Record<string, FoldDecision[]> = {
   sensu: [{ id: 'sensuSide', label: 'Fan colour', title: 'Choose which side of the paper the fan shows', before: 'sensu-half', choices: [
     { id: 'print', name: 'Printed fan' }, { id: 'reverse', name: 'Reverse-colour fan' },
   ] }],
+  // The shoulder creases come after the hem is set, from the back. Tops saved
+  // before this choice keep the classic shoulders they were folded with.
+  'wrap-top': [{ id: 'wrapShoulder', label: 'Shoulders', title: 'Choose the shoulder folds', before: 'wrap-shoulder-left', absent: 'classic', choices: [
+    { id: 'classic', name: 'Classic shoulders' }, { id: 'deeper', name: 'Deeper shoulders' },
+  ] }],
   vest: [{ id: 'vestLength', label: 'Body length', title: 'Choose the body length and hem', before: 'vest-shorten', choices: [
     { id: 'short', name: 'Short' }, { id: 'longline', name: 'Longline' }, { id: 'pointed', name: 'Tapered hem' },
   ] }],
@@ -139,7 +150,7 @@ export function sharedFoldPrefix(a: Construction, b: Construction): number {
   while (i < a.ops.length && i < b.ops.length && signature(a.ops[i]) === signature(b.ops[i])) i++;
   return i;
 }
-const keys: Record<DecisionId, string> = { broochShape: 'broochShape', silhouette: 'shape', sleeves: 'sleeves', jacketLength: 'jacketLength', wrap: 'wrap', band: 'band', vestLength: 'vestLength', pleatDepth: 'pleats', cuffs: 'cuffs', skirtLength: 'skirtLength', coatSide: 'coat', gownSide: 'gown', kimonoSide: 'kimono', zoriSide: 'zori', sensuSide: 'sensu', umbrellaState: 'umbrella' };
+const keys: Record<DecisionId, string> = { broochShape: 'broochShape', silhouette: 'shape', sleeves: 'sleeves', jacketLength: 'jacketLength', wrap: 'wrap', band: 'band', vestLength: 'vestLength', pleatDepth: 'pleats', cuffs: 'cuffs', skirtLength: 'skirtLength', coatSide: 'coat', gownSide: 'gown', kimonoSide: 'kimono', zoriSide: 'zori', sensuSide: 'sensu', umbrellaState: 'umbrella', wrapShoulder: 'shoulder' };
 /** Board captures keep only decisions used by this construction. The keys also
  * form the workshop URL, so returning to a piece follows the same loading path. */
 export interface RefoldPattern { design: GarmentId; [parameter: string]: string }
@@ -150,9 +161,17 @@ export function refoldPattern(design: GarmentId, options: GarmentOptions): Refol
 }
 
 export function validFoldChoices(design: GarmentId, pattern: Record<string, unknown>) {
-  const decisions = garmentDecisions(design);
-  return Object.keys(pattern).length === 1 + decisions.length &&
-    decisions.every(({ id, choices }) => choices.some(choice => choice.id === pattern[keys[id]]));
+  const decisions = garmentDecisions(design), known = new Set(['design', ...decisions.map(d => keys[d.id])]);
+  return Object.keys(pattern).every(key => known.has(key)) &&
+    decisions.every(({ id, choices, absent }) => (absent !== undefined && !(keys[id] in pattern)) || choices.some(choice => choice.id === pattern[keys[id]]));
+}
+/** A saved pattern with every decision spelled out: one saved before a
+ * decision existed gets that decision's `absent` choice, so Refold folds the
+ * piece as it was made rather than with today's default. */
+export function completePattern(pattern: RefoldPattern): RefoldPattern {
+  const full: RefoldPattern = { ...pattern };
+  for (const { id, absent } of garmentDecisions(pattern.design)) if (absent !== undefined && !(keys[id] in full)) full[keys[id]] = absent;
+  return full;
 }
 
 export function optionsToParams(options: GarmentOptions, params: URLSearchParams): void {
