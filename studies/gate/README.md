@@ -71,11 +71,13 @@ Measured in the browser check (`OUT_DIR/report.json`):
 
 | Outfit | Painted width | Room for her centre in the gateway | Lowest skirt edge above sole |
 | --- | --- | --- | --- |
-| Opening (top + skirt) | 0.85 m | x 488–632 px | 0.23 m |
-| Capelet on, skirt 22 cm, print moved left by Refold | 0.94 m | x 499–620 px | 0.16 m |
+| Opening (top + skirt) | 0.90 m | x 506–637 px | 0.23 m |
+| Capelet on, skirt 22 cm, print moved left by Refold | 0.94 m | x 517–637 px | 0.16 m |
 
 At the right end of that room, the resized outfit clears the right post by
-exactly 0.03 m and the left by 0.48 m. Her feet stay on stone: a narrow path in
+exactly 0.03 m and the left by 0.47 m. (Measured with the skirt's waistband
+centred on her, as fresh Plum openings now start; see the
+[waist fit study](../plum-fit/README.md).) Her feet stay on stone: a narrow path in
 front, the threshold, and a wider landing beyond. The walk bounds keep them
 there.
 

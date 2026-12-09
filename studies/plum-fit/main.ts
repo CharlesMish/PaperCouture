@@ -1,6 +1,6 @@
 import { runStageStudy } from '../plum-stage/study';
 import type { PaperDoll } from '../plum-stage/paperDoll';
-import { originalBoard, originalItems, readStored, type Arrangement } from '../plum-stage/garments';
+import { EARLIER_SKIRT_X, originalBoard, originalItems, readStored, type Arrangement } from '../plum-stage/garments';
 import { resizeSnapshot } from '../../src/board/snapshot';
 import { backdrop, pavilionBack, pavilionFront, frontAt } from '../pavilion/scenery';
 import { LOOSE_AREA, projection, boundedDoll, depthTravel } from '../pavilion/model';
@@ -9,9 +9,10 @@ import { classify, identify, waist, OWNERS, type Owner } from './identify';
 
 /** Plum Blossom: a waist fit study. The pavilion's own scenery, doll, pose and
  * projection, with the skirt placed by one of three fits. Nothing else changes,
- * so the waist is the only difference between them. */
+ * so the waist is the only difference between them. It opens on the earlier
+ * fit, so the chosen centred fit is one step away, as in the comparison. */
 const SAVE_KEY = 'paper-couture:plum-fit-study:1';
-const skirts = () => FITS.map(fit => fittedSkirt(originalItems()[1], fit, resizeSnapshot));
+const skirts = () => FITS.map(fit => fittedSkirt(originalItems()[1], fit, EARLIER_SKIRT_X, resizeSnapshot));
 const withFit = (index: number) => { const items = originalItems(); items[1] = skirts()[index]; return items; };
 const opening = (): Arrangement => ({ version: 2, items: withFit(0), mode: 'stage', doll: { x: 610, depth: 0 },
   worn: { top: true, skirt: true, capelet: false },

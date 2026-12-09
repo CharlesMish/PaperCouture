@@ -3,11 +3,15 @@ import type { BoardItem } from '../../src/board/model';
 /** Fit candidates for the Plum outfit's waist. Each changes only the skirt's
  * placement and, for one, its paper size, using the existing folds. The doll,
  * pose, top, capelet, prints and scenery stay exactly as they are, so a
- * difference between candidates comes from that change alone. */
-export interface Fit { id: string; name: string; summary: string; centre: boolean; skirtCm?: number }
+ * difference between candidates comes from that change alone.
+ *
+ * Fit A, the centred waistband, was chosen and is now the skirt's place in the
+ * fresh Plum scene, pavilion and gate. The study keeps the earlier placement
+ * (`EARLIER_SKIRT_X`) as its first fit, so the comparison stays as evidence. */
+export interface Fit { id: string; name: string; summary: string; earlier?: boolean; centre?: boolean; skirtCm?: number }
 export const FITS: readonly Fit[] = [
-  { id: 'current', name: 'Current fit', summary: 'The skirt as placed today.', centre: false },
-  { id: 'centred', name: 'Centred waistband', summary: 'The same skirt, moved so its waistband is centred on her.', centre: true },
+  { id: 'earlier', name: 'Earlier fit', summary: 'The skirt where the scene first placed it, its waistband 6 cm to one side.', earlier: true },
+  { id: 'centred', name: 'Centred waistband', summary: 'The same skirt, its waistband centred on her. The chosen fit: fresh Plum arrangements now start here.' },
   { id: 'centred-21', name: 'Centred, 21 cm skirt', summary: 'Centred, and folded from a 21 cm square so the band overlaps the top a little at each side.', centre: true, skirtCm: 21 },
 ];
 
@@ -28,11 +32,12 @@ export function waistband(item: Pick<BoardItem, 'snapshot'>) {
   const left = Math.min(...band), right = Math.max(...band);
   return { top, left, right, centre: (left + right) / 2, width: right - left };
 }
-/** The skirt for a fit, from the original skirt item. `resize` is the
- * workshop's own `resizeSnapshot`; the waistband (upper edge) stays where it
- * was, as the stage's resize keeps it. */
-export function fittedSkirt(original: BoardItem, fit: Fit, resize: (snapshot: BoardItem['snapshot'], ratio: number) => BoardItem['snapshot'] | undefined): BoardItem {
+/** The skirt for a fit, from the shipped (centred) skirt item. `earlierX` is
+ * where the skirt first sat; `resize` is the workshop's own `resizeSnapshot`.
+ * The waistband (upper edge) stays at her waist, as the stage's resize keeps it. */
+export function fittedSkirt(original: BoardItem, fit: Fit, earlierX: number, resize: (snapshot: BoardItem['snapshot'], ratio: number) => BoardItem['snapshot'] | undefined): BoardItem {
   let item: BoardItem = structuredClone(original);
+  if (fit.earlier) item.x = earlierX;
   if (fit.skirtCm && fit.skirtCm !== original.paperSize!.sideCm) {
     const ratio = fit.skirtCm / original.paperSize!.sideCm, top = waistband(original).top, snapshot = resize(original.snapshot, ratio);
     if (!snapshot) throw new Error(`No ${fit.skirtCm} cm skirt`);
@@ -42,8 +47,11 @@ export function fittedSkirt(original: BoardItem, fit: Fit, resize: (snapshot: Bo
   if (fit.centre) item.x = -waistband(item).centre;
   return item;
 }
-/** Which fit an arrangement's skirt matches, if any. */
+/** Which fit an arrangement's skirt matches, if any. Places agree within
+ * 0.001 board units (0.05 cm at her scale), so a study save from before the
+ * centred skirt shipped (centred exactly, not to the scene's 0.123) is still
+ * recognised. */
 export function fitOf(skirt: BoardItem, candidates: BoardItem[]) {
-  return candidates.findIndex(c => Math.abs(c.x - skirt.x) < 1e-9 && Math.abs(c.y - skirt.y) < 1e-9 && c.paperSize?.sideCm === skirt.paperSize?.sideCm
+  return candidates.findIndex(c => Math.abs(c.x - skirt.x) < 1e-3 && Math.abs(c.y - skirt.y) < 1e-9 && c.paperSize?.sideCm === skirt.paperSize?.sideCm
     && JSON.stringify(c.snapshot) === JSON.stringify(skirt.snapshot));
 }

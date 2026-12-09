@@ -7,11 +7,15 @@ import { PAPERS } from '../../src/papers';
  * are the workshop's own `BoardItem`s, edited by the same resize and Refold. */
 export const originalBoard = (): BoardState => JSON.parse(source);
 export const originalItems = (): BoardItem[] => originalBoard().items.map((item, i) => ({ ...item, x: i === 2 ? 0 : item.x }));
+/** The garments as they were before the skirt was centred. */
+export const earlierItems = (): BoardItem[] => originalItems().map((item, i) => i === 1 ? { ...item, x: EARLIER_SKIRT_X } : item);
 export * from './units';
-import { PARTS, clampLoose, type Area, type Arrangement, type DollPlace } from './units';
+import { EARLIER_SKIRT_X, PARTS, clampLoose, type Area, type Arrangement, type DollPlace } from './units';
 
 /** Validate a stored arrangement. `legacy` accepts the pavilion's version 1,
- * which stored placements only and restores the original garments. */
+ * which stored placements only and restores the garments as they were then,
+ * with the skirt in its earlier place. Version 2 stores its own garments, so
+ * an existing arrangement is never recentred. */
 export function readStored(raw: string | null, o: { legacy: boolean; loose: Area; doll: (d: DollPlace) => DollPlace }): Arrangement | undefined {
   try {
     const a = JSON.parse(raw ?? 'null');
@@ -19,7 +23,7 @@ export function readStored(raw: string | null, o: { legacy: boolean; loose: Area
       || !Number.isFinite(a.doll?.x) || !Number.isFinite(a.doll?.depth)) return;
     for (const part of PARTS) if (typeof a.worn?.[part] !== 'boolean'
       || !Number.isFinite(a.loose?.[part]?.x) || !Number.isFinite(a.loose?.[part]?.y)) return;
-    const items = a.version === 1 ? originalItems() : parseBoard(JSON.stringify({ ...originalBoard(), items: a.items }), PAPERS.map(p => p.id)).items;
+    const items = a.version === 1 ? earlierItems() : parseBoard(JSON.stringify({ ...originalBoard(), items: a.items }), PAPERS.map(p => p.id)).items;
     const originals = originalItems();
     if (items.length !== 3 || items.some((item, i) => item.id !== originals[i].id || item.foldRecipe?.design !== originals[i].foldRecipe?.design || !item.paperSize)) return;
     return { version: 2, items, mode: a.mode, doll: o.doll({ x: a.doll.x, depth: a.doll.depth }),

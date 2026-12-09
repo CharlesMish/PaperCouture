@@ -50,6 +50,13 @@ In **Before the Recital**, choose **Try the coat on**, then **Refold this coat-d
 
 **Try the capelet on** fits the outer layer at her neck. Its pink folded fronts lie over the Oat top and the skirt stays tucked. You can lift it off by a pink panel or put it back beside her with Undo.
 
+The skirt's waistband is centred on her, flush with the Oat top's sides; the
+[waist fit study](#plum-blossom-a-waist-fit-study) chose this placement (its
+fit A). Fresh openings of this scene, the pavilion and the gate all start
+there. A board you saved before keeps its skirt where it was, and nothing
+recentres a skirt you move, resize or Refold. The twig now stands 0.08 units
+further left, so it stays clear of the skirt's hem.
+
 ![The Oat wrap and the capelet on the doll](plum-necklines.jpg)
 
 Open **View board → The First Plum Blossom** and dress her in the capelet. Select the wrap skirt, then **Refold this skirt**. In **Position print**, choose **As drawn** to take the large blossom off her hip, or slide the print to find a placement of your own. Work through the folds and choose **Put skirt back**. The skirt returns to its place above the tucked top. One Undo brings back the previous fold. Cancel partway through to return to the board.
@@ -155,15 +162,25 @@ grip on the clip, and its hem hangs behind the bench back. See the
 ## Plum Blossom: a waist fit study
 
 **Paper studies → Plum Blossom, a waist fit study** compares the same folded
-Plum skirt in three places at her waist: as placed today, centred on her
-(recommended), and centred from a 21 cm square. **Next fit: …** steps through
-them; the capelet, dressing, resize, Refold, Undo and photograph work as in the
-pavilion. **Which paper is which** colours each part of her render by the
-paper it belongs to. The current band is as wide as the top but 6 cm to one
-side, so a corner of the top shows beneath it; centring closes that without
-changing a fold. See the [study notes](../../studies/plum-fit/README.md).
+Plum skirt in three places at her waist: where the scene first placed it,
+centred on her (fit A, now chosen), and centred from a 21 cm square. **Next
+fit: …** steps through them; the capelet, dressing, resize, Refold, Undo and
+photograph work as in the pavilion. **Which paper is which** colours each part
+of her render by the paper it belongs to. The earlier band was as wide as the
+top but 6 cm to one side, so a corner of the top showed beneath it; centring
+closes that without changing a fold. The study keeps the earlier placement as
+its first fit, so the comparison stays available as evidence. See the
+[study notes](../../studies/plum-fit/README.md).
 
-![The current, centred and centred 21 cm skirt, each with the capelet off and on](plum-waist-fit.jpg)
+![The earlier, centred and centred 21 cm skirt, each with the capelet off and on](plum-waist-fit.jpg)
+
+Every fresh Plum opening now uses fit A. The production check
+`scripts/check-plum-centred-browser.cjs` reads the waist by picking in the
+pinboard scene, the pavilion and the gate, with the capelet off and on, and
+after the skirt is taken off and put back; it also reopens arrangements saved
+with the earlier skirt and with a player-moved skirt, unchanged.
+
+![Fresh openings of the pinboard scene, pavilion and gate: capelet off and on, skirt off and put back, and an earlier save kept as it was](plum-centred-openings.jpg)
 
 ## A Little Rain at an editable doorway (study)
 
