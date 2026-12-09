@@ -72,6 +72,12 @@ assert.ok(rehung, 'a resized gown at the clip is hung again');
 assert.ok(Math.abs(rehung.x + upperEdge(larger).x * UNIT - grip.x) < 1e-9 && Math.abs(rehung.y - upperEdge(larger).y * UNIT - grip.y) < 1e-9, 'the same grip after resizing');
 assert.ok(g2.bottom > s.backTop && g2.bottom < s.seatTop, 'a 28 cm gown hangs behind the bench back, above the seat');
 assert.equal(hangIfNear({ x: hung.x + CLIP.snap + 40, y: hung.y }, gown), undefined, 'released far from the clip, it is not hung');
+// A large change carries the strap beyond the clip's drag reach: keeping the grip
+// then depends on remembering the attachment, not on proximity.
+const small = { snapshot: resizeSnapshot(gown.snapshot, 8 / 24)! }, e0 = upperEdge(gown), e1 = upperEdge(small);
+const travel = Math.hypot((e1.x - e0.x) * UNIT, (e1.y - e0.y) * UNIT);
+assert.ok(travel > CLIP.snap, `an 8 cm gown's strap moves ${travel.toFixed(0)} px, beyond the ${CLIP.snap} px reach`);
+assert.equal(hangIfNear(hung, small), undefined, 'so proximity alone would drop it');
 // Hung gown and resting coat overlap: the coat is in front; the gown's upper half shows above it.
 const shown = (c1.top - g1.top) / PX_PER_M;
 assert.ok(shown > .6, `the gown shows ${shown.toFixed(2)} m above the coat`);

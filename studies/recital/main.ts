@@ -8,7 +8,7 @@ import { clampLoose, UNIT, type Arrangement } from '../plum-stage/units';
 import { nook, prepareRoom, room, benchBack, benchBackAt, drawClip, clipAt, front, frontAt, ticketPlace } from './scenery';
 import {
   PARTS, LABELS, SAVE_KEY, GROUND_Y, PX_PER_M, MODULE_M, FIGURE_UNITS, depthTravel, metres, placement, screen,
-  captureBounds, rest, restSpot, walkLimits, walkTo, clipGrip, upperEdge, hangSpot, hanging, hangIfNear,
+  captureBounds, rest, restSpot, walkLimits, walkTo, clipGrip, upperEdge, hangSpot, hanging, hangIfNear, reseat, support,
 } from './model';
 
 /** The Before the Recital board, translated so the doll stands at the origin.
@@ -35,6 +35,13 @@ const DECISIONS = [
 ] as const;
 const decision = (a: Arrangement) => DECISIONS.findIndex(d => PARTS.every(p => a.worn[p] === d.worn[p]));
 const START_X = 840;
+/** A garment whose capture a resize or Refold has just replaced, with its old
+ * capture. `settle` runs straight after, in the same step, and uses it to keep
+ * the support the garment had before: hung stays hung, resting stays resting,
+ * free stays free. It applies only if that new capture is the one in place, so
+ * a rejected or cancelled edit never acts on it later. */
+let replaced: { index: number; old: Arrangement['items'][number]; snapshot: unknown } | undefined;
+const LAY = spots();
 const opening = (): Arrangement => ({ version: 2, items: board().items, mode: 'stage', doll: { x: START_X, depth: 0 },
   worn: { gown: true, coat: false }, loose: spots() });
 
@@ -64,13 +71,30 @@ prepareRoom().then(() => {
     workshopPath: 'index.html?scene=before-the-recital',
     readArrangement, opening, projection: project, depthTravel,
     walk: (_, to, paper) => walkTo(nook, paper.silhouette(), to),
+    replacement(old, next) {
+      replaced = { index: PARTS.findIndex((_, i) => board().items[i].id === old.id), old, snapshot: next.snapshot };
+      return next;
+    },
     settle(a, paper) {
-      const notes: string[] = [];
-      // A gown released near the clip hangs from it again, keeping that grip
-      // through a resize or Refold; anything released over the bench rests on its seat.
+      const notes: string[] = [], change = replaced; replaced = undefined;
       for (const [i, p] of PARTS.entries()) if (!a.worn[p]) {
-        const before = a.loose[p], hung = p === 'gown' ? hangIfNear(before, a.items[i]) : undefined, after = hung ?? rest(nook, before, a.items[i]);
-        if (after !== before) { a.loose[p] = after; if (Math.hypot(after.x - before.x, after.y - before.y) > 1) notes.push(hung ? 'The gown hangs from the wall clip.' : `The ${LABELS[p].toLowerCase()} rests on the bench.`); }
+        const before = a.loose[p], item = a.items[i];
+        let after = before;
+        if (change?.index === i && change.snapshot === item.snapshot) {
+          // A resize or Refold: keep exactly the support it had with its old capture.
+          const was = support(nook, p, before, change.old);
+          after = was === 'clip' ? hangSpot(item) : was === 'bench' ? reseat(nook, before, change.old, item) : before;
+        } else if (before.x === LAY[p].x && before.y === LAY[p].y) {
+          // Just laid aside by the selector: its own place, for its current size.
+          after = spots(a.items)[p];
+        } else {
+          // An ordinary move: a gown released near the clip hangs from it;
+          // anything released over the bench rests on its seat.
+          const hung = p === 'gown' ? hangIfNear(before, item) : undefined;
+          after = hung ?? rest(nook, before, item);
+          if (Math.hypot(after.x - before.x, after.y - before.y) > 1) notes.push(hung ? 'The gown hangs from the wall clip.' : `The ${LABELS[p].toLowerCase()} rests on the bench.`);
+        }
+        a.loose[p] = after;
       }
       const [lo, hi] = walkLimits(nook, paper.silhouette());
       if (a.doll.x < lo) { a.doll.x = Math.min(lo, hi); notes.push('She steps clear of the bench.'); }
@@ -102,7 +126,7 @@ prepareRoom().then(() => {
     foreground: (ctx, a) => { if (stage(a)) front(ctx, a.mode); else drawClip(ctx, a.mode); },
     occludes: (p, a) => stage(a) && frontAt(p.x, p.y, a.mode),
     coversLoose: (p, a, part) => stage(a) && part === 'gown' && hanging(a.loose.gown, a.items[0]) && (benchBackAt(p.x, p.y, a.mode) || clipAt(p.x, p.y)),
-    looseArea: loose, laySpots: spots(),
+    looseArea: loose, laySpots: LAY,
     walks: [
       { id: 'near', to: { x: 0, depth: 0 }, message: 'Beside the bench, near her spare clothes.' },
       { id: 'wall', to: { x: START_X, depth: 0 }, message: 'Back by the quiet wall, under her ticket.' },

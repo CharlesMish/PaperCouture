@@ -127,6 +127,7 @@ const report = {};
         await choose('gown'); await button('Put on').click();
         assert.deepEqual(await colours(behind), withGown, 'those pixels are the bench back itself, drawn over the gown');
         await button('Undo').click(); await button('Undo').click(); assert.deepEqual(await state(), beforeGown); assert.equal(await digest(), gownImage);
+
       }
     }
     assert.deepEqual(await state(), initial, 'the decisions come back round to the opening');
@@ -221,6 +222,40 @@ const report = {};
     const storage = await page.evaluate(o => Object.fromEntries(Object.keys(o).map(k => [k, localStorage.getItem(k)])), others);
     assert.deepEqual(storage, others, 'pinboard, pavilion, gate, rain and unrelated saves are untouched');
 
+    // Attachment through large size changes, with Undo and reload. The clip's
+    // 90 px reach is for drags; a resize or Refold keeps whatever support the
+    // garment already had.
+    await button('Restore opening').click(); await page.locator('#decision').click(); await page.locator('#decision').click(); await page.locator('#decision').click();
+    assert.deepEqual((await state()).worn, { gown: false, coat: false }); assert.ok(await hungAtClip() && await onSeat('coat'));
+    const sizeTo = async (part, cm) => { await choose(part); await page.getByLabel('Paper square (cm)', { exact: true }).fill(String(cm)); await button('Apply paper size').click(); };
+    report.attachment = {};
+    for (const cm of [8, 30]) {
+      const base = await state(), baseImage = await digest();
+      await sizeTo('gown', cm);
+      assert.ok(await hungAtClip(), `a ${cm} cm gown keeps its grip on the clip`);
+      assert.equal((await state()).items[0].paperSize.sideCm, cm);
+      await button('Undo').click(); assert.deepEqual(await state(), base); assert.equal(await digest(), baseImage, `${cm} cm: Undo restores the gown exactly`);
+      await sizeTo('gown', cm); const saved = await state(), png = await pixels();
+      await page.reload(); await page.waitForFunction(() => window.recitalStudy);
+      assert.deepEqual(await state(), saved); assert.equal(await pixels(), png, `${cm} cm: reload renders it identically`); assert.ok(await hungAtClip(), `${cm} cm: still hung after reload`);
+      const g = (await inspect()).resting.gown;
+      report.attachment[`${cm}cm`] = { heldAtClip: true, hemAboveFloorM: +((opened.groundY - g.bottom) / opened.pxPerMetre).toFixed(2) };
+      await photo(`attachment-gown-${cm}cm`);
+      await sizeTo('gown', 24); assert.ok(await hungAtClip(), 'back to 24 cm, still on the clip');
+    }
+    // A coat resting on the bench stays seated through a large change.
+    await sizeTo('coat', 30); assert.ok(await onSeat('coat'), 'a 30 cm coat still rests on the seat');
+    await sizeTo('coat', 24); assert.ok(await onSeat('coat'));
+    // A gown released away from the clip is free, and a resize does not pull it onto the clip.
+    const freeGrip = await pickPoint('gown'); await drag(freeGrip, { x: freeGrip.x + 360, y: freeGrip.y + 60 });
+    assert.equal((await inspect()).gownHung, false, 'released far away, the gown is free');
+    const free = (await state()).loose.gown;
+    await sizeTo('gown', 30); assert.equal((await inspect()).gownHung, false, 'a free gown stays free when resized'); assert.deepEqual((await state()).loose.gown, free, 'and keeps its place');
+    await button('Undo').click(); await button('Undo').click(); assert.ok(await hungAtClip(), 'Undo returns it to the clip');
+    // A worn gown resized and then laid aside by the selector goes to the clip at its new size.
+    await choose('gown'); await button('Put on').click(); await sizeTo('gown', 8); await choose('gown'); await button('Lay beside her').click();
+    assert.ok(await hungAtClip(), 'a gown resized while worn and then laid aside hangs at its new size');
+
     // Tablet-size touch emulation: a finger walks her toward the bench.
     await page.setViewportSize({ width: 1024, height: 1366 }); await button('Restore opening').click();
     await page.locator('#garden').scrollIntoViewIfNeeded(); const th = await point(await pickPoint('doll'));
@@ -259,6 +294,6 @@ const report = {};
     assert.deepEqual(errors, []);
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
-    console.log('PASS recital room: one scale and floor, ticket beside the window with its words as text, four clothing decisions, gown hung by its upper edge from the wall clip and coat resting on the bench with exposed edges, a 28 cm gown keeping its grip behind the bench back, coat dressed and rested by drag, return occlusion agrees with picking, selector behind the return, coat resize and gown print Refold with Cancel and Undo, cancellation, exact reload and photograph, isolated saves, tablet touch emulation, 390/320px phone layout.');
+    console.log('PASS recital room: one scale and floor, ticket beside the window with its words as text, four clothing decisions, gown hung by its upper edge from the wall clip and coat resting on the bench with exposed edges, a 28 cm gown keeping its grip behind the bench back, attachment kept through 8 and 30 cm resizes with Undo and reload, coat dressed and rested by drag, return occlusion agrees with picking, selector behind the return, coat resize and gown print Refold with Cancel and Undo, cancellation, exact reload and photograph, isolated saves, tablet touch emulation, 390/320px phone layout.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

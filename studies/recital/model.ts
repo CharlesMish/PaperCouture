@@ -119,6 +119,24 @@ export function hangIfNear(at: { x: number; y: number }, item: Pick<BoardItem, '
   const grip = clipGrip(), e = upperEdge(item), x = at.x + e.x * UNIT, y = at.y - e.y * UNIT;
   return Math.hypot(x - grip.x, y - grip.y) <= CLIP.snap ? hangSpot(item) : undefined;
 }
+/** True when a garment stands on the bench seat (as `rest` or `restSpot` leaves it). */
+export function onBench(nook: Nook, at: { x: number; y: number }, item: Pick<BoardItem, 'snapshot'>) {
+  const s = screen(nook), b = captureBounds(item), centre = at.x + (b.minX + b.maxX) / 2 * UNIT;
+  return Math.abs(at.y - b.minY * UNIT - s.seatFront) < .5 && centre >= s.benchL && centre <= s.benchR;
+}
+/** Keep a resting garment on the seat after its capture changes: same centre,
+ * lower edge back on the seat, still within the bench's ends. */
+export function reseat(nook: Nook, at: { x: number; y: number }, old: Pick<BoardItem, 'snapshot'>, next: Pick<BoardItem, 'snapshot'>) {
+  const s = screen(nook), a = captureBounds(old), b = captureBounds(next), centre = at.x + (a.minX + a.maxX) / 2 * UNIT;
+  const half = Math.min((b.maxX - b.minX) / 2 * UNIT, (s.benchR - s.benchL) / 2), mid = clamp(centre, s.benchL + half, s.benchR - half);
+  return { x: mid - (b.minX + b.maxX) / 2 * UNIT, y: s.seatFront + b.minY * UNIT };
+}
+/** How a set-aside garment is supported: hung on the clip, resting on the bench, or neither. */
+export type Support = 'clip' | 'bench' | 'free';
+export function support(nook: Nook, part: string, at: { x: number; y: number }, item: Pick<BoardItem, 'snapshot'>): Support {
+  return part === 'gown' && hanging(at, item) ? 'clip' : onBench(nook, at, item) ? 'bench' : 'free';
+}
+
 /** Snap a garment released over the bench onto the seat; elsewhere it stays put. */
 export function rest(nook: Nook, at: { x: number; y: number }, item: Pick<BoardItem, 'snapshot'>) {
   const s = screen(nook), b = captureBounds(item), bottom = at.y - b.minY * UNIT;

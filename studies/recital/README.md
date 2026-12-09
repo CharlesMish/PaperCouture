@@ -62,9 +62,17 @@ gown's upper paper edge, its one-shoulder strap, at 2.12 m, left of the window.
 The gown always takes that hanging position, upright and held at that point.
 
 - At its 24 cm square, the hem hangs 6 cm above the 0.93 m back rail.
-- Resizing or refolding keeps the grip, and the hem goes wherever the new
-  length takes it. At 28 cm it hangs 13 cm behind the bench back, which is
-  drawn over it.
+- Resizing or refolding keeps the support the garment had before. The study
+  notes how a replaced garment was held, from its old capture: on the clip, on
+  the bench, or free. It then restores that same support for the new capture.
+  A hung gown keeps its grip at any size, a resting coat stays on the seat, and
+  a free gown stays where it was. The hem goes wherever the new length takes it.
+  At 28 cm it hangs 13 cm behind the bench back, which is drawn over it; at
+  8 cm the strap would move about 113 px, beyond the clip's 90 px reach, and it
+  is still held.
+- The 90 px reach applies only to ordinary moves, such as a drag or arrow nudge
+  toward the clip. A gown laid aside by the selector goes to the clip at its
+  current size.
 - When both garments are off, the coat on the bench stands in front of the
   gown, and the gown's upper 0.75 m shows above it.
 - Both keep exposed edges that pick by hand (1,378 and 3,403 sample points),
@@ -164,6 +172,9 @@ real pointer, keyboard, button and CDP touch input through:
 - one scale and floor, the ticket's place and its words as text;
 - the four decisions, the gown hung by its strap and the coat on the bench,
   exposed edges, the clip jaw and seat edge taking presses;
+- attachment through large changes: an 8 cm and a 30 cm gown, each with Undo
+  and reload; a 30 cm coat still seated; a free gown left free by a resize; a
+  gown resized while worn, then laid aside;
 - a 28 cm gown keeping its grip, with the bench back drawn over its hem;
 - the coat dressed and rested by drag, the gown hung by drag, and the return
   covering her with picks that agree;
