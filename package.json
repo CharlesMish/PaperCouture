@@ -12,7 +12,7 @@
     "sheet-map": "node --import tsx scripts/sheet_map.ts",
     "crease-pattern": "node --import tsx scripts/crease_pattern.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p scripts",
-    "test": "npm run check && npm run check:collection && npm run check:integrated && npm run check:positioning && npm run check:curation && npm run check:board && npm run check:sizing && npm run check:outfit-folds && npm run check:companions && npm run check:necktie && npm run check:camp-shirt && npm run check:fit-flare && npm run check:swing-coat && npm run check:design-pass && npm run check:mittens && npm run check:coat-dress && npm run check:gown && npm run check:kimono && npm run check:zori-sensu && npm run check:previews && npm run check:starting-points && npm run check:umbrella && npm run check:gate && npm run check:recital-room",
+    "test": "npm run check && npm run check:collection && npm run check:integrated && npm run check:positioning && npm run check:curation && npm run check:board && npm run check:sizing && npm run check:outfit-folds && npm run check:companions && npm run check:necktie && npm run check:camp-shirt && npm run check:fit-flare && npm run check:swing-coat && npm run check:design-pass && npm run check:mittens && npm run check:coat-dress && npm run check:gown && npm run check:kimono && npm run check:zori-sensu && npm run check:previews && npm run check:starting-points && npm run check:umbrella && npm run check:gate && npm run check:recital-room && npm run check:plum-fit",
     "check:collection": "node --import tsx scripts/check-collection.ts",
     "build:experiment": "tsc --noEmit -p experiments/fold-study && vite build --config vite.experiment.config.ts",
     "test:experiment": "node --import tsx scripts/check-fold-study.ts",
@@ -45,7 +45,8 @@
     "zori-sensu-pattern": "node --import tsx scripts/zori-sensu-pattern.ts",
     "check:umbrella": "node --import tsx scripts/check-umbrella.ts",
     "check:gate": "node --import tsx scripts/check-gate.ts",
-    "check:recital-room": "node --import tsx scripts/check-recital-room.ts"
+    "check:recital-room": "node --import tsx scripts/check-recital-room.ts",
+    "check:plum-fit": "node --import tsx scripts/check-plum-fit.ts"
   },
   "dependencies": {
     "three": "0.170.0"

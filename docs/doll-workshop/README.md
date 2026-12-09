@@ -152,6 +152,19 @@ grip on the clip, and its hem hangs behind the bench back. See the
 
 ![The gown on its wall clip: alone, with the coat resting on the bench in front of it, and resized to 28 cm with its hem behind the bench back](recital-wall-clip.jpg)
 
+## Plum Blossom: a waist fit study
+
+**Paper studies → Plum Blossom, a waist fit study** compares the same folded
+Plum skirt in three places at her waist: as placed today, centred on her
+(recommended), and centred from a 21 cm square. **Next fit: …** steps through
+them; the capelet, dressing, resize, Refold, Undo and photograph work as in the
+pavilion. **Which paper is which** colours each part of her render by the
+paper it belongs to. The current band is as wide as the top but 6 cm to one
+side, so a corner of the top shows beneath it; centring closes that without
+changing a fold. See the [study notes](../../studies/plum-fit/README.md).
+
+![The current, centred and centred 21 cm skirt, each with the capelet off and on](plum-waist-fit.jpg)
+
 ## A Little Rain at an editable doorway (study)
 
 **Paper studies → Try the editable rain doorway** brings the existing rain

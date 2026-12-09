@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Plum Blossom · Waist fit study</title><link rel="stylesheet" href="../plum-stage/style.css"><link rel="stylesheet" href="./fit.css"><script type="module" src="./main.ts"></script></head>
+<body><main>
+<header><a id="back" href="../index.html">← Paper studies</a><span>Paper Couture <i>/</i> a fit study</span></header>
+<section class="intro"><div><p class="eyebrow">THE FIRST PLUM BLOSSOM</p><h1>Where the top meets the skirt</h1><p>Three ways to place the same folded skirt at her waist.</p></div>
+<div class="comparison" role="group" aria-label="Compare the setting"><button id="flat" aria-pressed="false">Flat arrangement</button><button id="stage" aria-pressed="true">Shallow stage</button></div></section>
+<div class="workspace">
+<div class="picture"><canvas id="garden" width="1200" height="900" tabindex="0" aria-label="Garden pavilion. Drag the doll by her head to walk, or drag a garment on or off. Arrow keys move the selected piece." aria-describedby="instructions"></canvas><p id="instructions">Step through the fits, then try the capelet on and off, or take the top or skirt off. Drag a garment on or off; the controls also reach pieces behind a post.</p>
+<details id="which" class="which"><summary>Which paper is which</summary><canvas id="which-map" width="480" height="380" aria-label="Her torso and waist, each paper coloured by the piece it belongs to."></canvas><ul id="which-legend" class="which-legend"></ul><p class="small">Read from the same render as the picture: each piece's paper in one colour, its reverse side in a paler one.</p></details></div>
+<aside aria-label="Compare the fits"><p class="eyebrow">THE WAIST</p><h2>One skirt, three fits</h2><p class="invitation">The doll, top, capelet, prints and garden never change. Only the skirt's place and, once, its paper size.</p>
+<button id="fit" class="primary">Next fit: centred waistband</button>
+<button id="capelet">Try the capelet on</button>
+<div class="walk"><button id="shelter">Walk beneath the roof</button><button id="path">Back to the path</button></div>
+<label for="selected">Choose a piece</label><select id="selected"><option value="doll">Doll and her outfit</option><option value="top">Oat linen top</option><option value="skirt">Plum wrap skirt</option><option value="capelet">Blossom capelet</option></select>
+<button id="dress" hidden>Put on</button>
+<section id="garment-edit" hidden aria-label="Edit selected garment">
+<label for="paper-size">Paper square (cm)</label>
+<form id="resize"><div class="size-row"><button type="button" id="smaller" aria-label="Reduce paper square by 1 cm">−1</button><input id="paper-size" type="number" min="1" max="30" step="any" inputmode="decimal"><button type="button" id="larger" aria-label="Increase paper square by 1 cm">+1</button></div><button type="submit">Apply paper size</button></form>
+<button id="refold">Paper, pattern &amp; Refold</button>
+<p id="refold-note" class="small">Resize here to see the fit. Refold opens the folding table; Fold and return brings this piece back to her. Cancel keeps it as it was.</p>
+</section>
+<div class="nudges" role="group" aria-label="Move the selected piece"><button data-nudge="left" aria-label="Move left">←</button><button data-nudge="up" aria-label="Move farther back or up">↑</button><button data-nudge="down" aria-label="Move nearer or down">↓</button><button data-nudge="right" aria-label="Move right">→</button></div>
+<p id="depth" class="small"></p>
+<div class="actions"><button id="undo" disabled>Undo</button><button id="reset">Restore opening</button></div>
+<button id="photo">Photograph</button>
+<p id="status" role="status" aria-live="polite"></p>
+<p><a id="workshop" href="../../index.html?scene=the-first-plum-blossom">Open the separate pinboard →</a></p>
+<details><summary>About this study</summary><p>The current skirt's waistband is as wide as the Oat top, but sits 6 cm to her left, so one corner of the top shows below it and the band overhangs the other side. The centred fit moves the same skirt; the third also folds it from a 21 cm square.</p><p>This study saves separately. The published Plum scene, the pavilion and gate studies and your workshop board stay as they were.</p></details>
+</aside></div>
+<footer>Cut-card architecture · Oat linen &amp; Plum scatter · A study in fit</footer>
+</main></body></html>
