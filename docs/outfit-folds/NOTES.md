@@ -18,6 +18,17 @@ The suggestions use the collection's 20 cm reference square. They scale an entir
 
 **Cross-wrap top:** work with the print underneath, bring in two diagonal panels sequentially, turn over, fold the shoulder corners behind, and shorten the hem. The panels overlap lower down; the V above them exposes the continuous backing. Initial side folds left too much reverse across the chest and resembled the previously rejected robe study. The retained version has a smaller lining V (11.5% front exposure in the normal-projection diagnostic) and printed diagonal panels.
 
+**Cross-wrap top shoulders (later):**
+- The shoulder corners now have a **Shoulders** choice, recorded in the fold
+  recipe as `shoulder`.
+  - **Classic** is the original crease, (∓0.60, 0.68) to (∓0.43, 1).
+  - **Deeper** moves it 0.0175 inwards: 1.6 mm on 18 cm.
+- With deeper shoulders the top follows a paper doll's arm line, rather than
+  standing about 0.8 cm proud of it, so an outer layer fitted at her neck covers
+  it.
+- Tops saved before the choice keep classic shoulders through Refold.
+- See [the Plum shoulder study](../../studies/plum-shoulder/README.md).
+
 **Folded hat:** first put the print underneath and fold the lower panel upward. Shape both crown corners through the whole retained stack, flatten the top, turn over, and lift the brim. Doing the crown corners before the lower panel left rectangular backing wings outside the crown; that sequence was rejected. In the retained sequence the lower panel is inside the crown outline. The final brim turns two layers as one, so its visible face remains printed. Its instructions deliberately do not claim a reverse-colour brim.
 
 **Rejected Funnel coat:** the first narrow-shoulder proportions failed the engine's trapped-flap check. A wider version passed all sampled geometry checks, but its finished silhouette remained too similar to the straight dress. Its source and three rendered views are retained here as a rejected study, excluded from the registry and production module. A broader shoulder-wrap candidate was not added because the existing neckerchief already covers a similar triangular retained-paper construction and the earlier broad cape was rejected on visual grounds.

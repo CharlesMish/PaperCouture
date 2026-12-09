@@ -185,17 +185,48 @@ with the earlier skirt and with a player-moved skirt, unchanged.
 ## Plum Blossom: a shoulder fit study
 
 **Paper studies → Plum Blossom, a shoulder fit study** looks at where the Oat
-top meets her shoulders and arms in the pavilion, with the centred skirt kept.
+top meets her shoulders and arms in the pavilion, keeping the centred skirt.
 With the capelet on, a strip of Oat showed beyond its edge on both shoulders.
-The top's folded shoulders stand 0.8 cm outside her arm line, while the
-capelet, fitted at her neck, follows it. **Try the deeper shoulder fold**
-swaps in the same top folded with each shoulder crease 1.6 mm further in: a
-real fold of a changed construction, not a redrawn outline. Its shoulders then
-follow her arms and the capelet covers them. The shared design is unchanged;
-see the [study notes](../../studies/plum-shoulder/README.md) for the
-diagnosis, the remedies compared and the proposed shared change.
+
+The cause is a mismatch between the two layers. The top's folded shoulders
+stand 0.8 cm outside her arm line, while the capelet, fitted at her neck,
+follows that line.
+
+**Try the deeper shoulder fold** swaps in the same top with each shoulder
+crease folded 1.6 mm further in. It is a real fold of the changed
+construction, not a redrawn outline. Its shoulders then follow her arms, and
+the capelet covers them. See the [study notes](../../studies/plum-shoulder/README.md).
 
 ![Shipped and deeper shoulder fold, capelet off and on, top removed, and in the pavilion](plum-shoulder-comparison.jpg)
+
+### Cross-wrap top shoulders in the workshop
+
+The Cross-wrap top now has a **Shoulders** fold choice, **Classic** or
+**Deeper**. You can make it while folding, or through **Change a fold…** at
+the Refold table.
+
+- **The recipe.** The fold recipe records the choice, so Refold, a new paper
+  size and a new paper keep the shoulders you chose.
+- **Older tops.** A top saved before the choice existed keeps classic
+  shoulders. An unchanged Refold leaves it exactly as saved.
+- **The default** for a newly folded top is still classic.
+
+The **First Tracks** comparison uses the same board with only the top's
+shoulder folds changed:
+
+- **Coat laid aside:** the classic top stands 1.0 cm beyond her arm line on
+  average, and the deeper one 0.2 cm. Her outline runs on from the top's
+  shoulder down her arm without a step.
+- **Coat on:** neither top shows beyond the coat, because the collar covers
+  the shoulders. Only the top's shoulder corners against the collar change, and
+  its brass pin moves by under a pixel.
+- **No new bare card** shows at her shoulders (22.3 and 22.5 cm², the same
+  neckline).
+
+`scripts/compare-wrap-shoulders-browser.cjs` reproduces these photographs and
+measurements.
+
+![First Tracks with classic and deeper shoulders, coat laid aside and on, and what changes](wrap-shoulder-first-tracks.jpg)
 
 ## A Little Rain at an editable doorway (study)
 

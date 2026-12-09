@@ -118,6 +118,33 @@ resizing and a new paper all keep the deeper shoulders.
 - **Digital checks only.** These checks do not certify physical foldability.
   Nothing has been tried in paper or on a real device.
 
+## First Tracks, and the default
+
+First Tracks wears the same Oat top, at 18 cm, under a swing coat. With only
+the top's shoulder folds changed on its board:
+
+- **Coat laid aside:** the classic top stands 1.0 cm beyond her arm line, and
+  the deeper top 0.2 cm.
+- **Coat on:** neither top shows beyond the coat (0 cm²). Only the top's
+  shoulder corners against the collar change, and its brass pin moves by under
+  a pixel.
+- **No new bare card:** 22.3 and 22.5 cm² at the shoulders, the same neckline
+  in both.
+
+The photographs are in the [workshop notes](../../docs/doll-workshop/README.md#cross-wrap-top-shoulders-in-the-workshop).
+
+**Recommendation:** make deeper shoulders the default for newly folded
+Cross-wrap tops. The default is still classic in this branch, because flipping
+it is a separate change:
+
+- Every recorded choice and every saved top keeps its shoulders.
+- The shipped scene boards keep theirs until a scene is deliberately rebuilt.
+  Their recipes would then state the shoulders they want.
+- The browser checks that measure a default Cross-wrap top need their figures
+  re-taken: `check-camp-shirt-outfits`, `check-external-outfits`,
+  `check-companion-browser`, `check-necktie-browser` and
+  `check-capelet-brooch-browser`.
+
 ## Checks
 
 - `npm run check:plum-shoulder` checks the construction and the captures.
@@ -127,6 +154,9 @@ resizing and a new paper all keep the deeper shoulders.
   It also checks that a newly folded deeper top records its shoulders and keeps
   them through an unchanged Refold, resizing, a new paper at the new size, and
   reload.
+- `scripts/compare-wrap-shoulders-browser.cjs` photographs First Tracks with
+  each shoulder fold, the coat worn and laid aside, and measures the shoulders
+  from the board itself.
 - `scripts/check-plum-shoulder-browser.cjs` runs against a production build
   (`BASE_URL`, `PLAYWRIGHT_MODULE`, `CHROMIUM`, `OUT_DIR`). It covers:
   - the shipped top proud of her arms, with Oat beyond the capelet;
