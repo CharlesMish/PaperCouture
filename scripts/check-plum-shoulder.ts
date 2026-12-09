@@ -17,9 +17,16 @@ import { DEEPER_TOP, SHIPPED_CREASE, SHOULDER_INSET, shoulderCrease, shoulderOf,
 // that capture is exactly the engine's fold of that construction, that the
 // construction keeps the checks every outfit fold meets, and that only the
 // shoulder corners change.
-const board = JSON.parse(readFileSync(new URL('../src/scenes/the-first-plum-blossom.board.json', import.meta.url), 'utf8')) as { items: BoardItem[] };
+// The classic top is the frozen historical one: rebuilding the scene with
+// deeper shoulders must not change what this study calls classic.
+const board = JSON.parse(readFileSync(new URL('../studies/plum-stage/historical-garments.json', import.meta.url), 'utf8')) as { items: BoardItem[] };
 const shipped = board.items[0];
-assert.equal(shipped.title, 'Cross-wrap top · Oat linen');
+assert.equal(shipped.title, 'Cross-wrap top · Oat linen'); assert.deepEqual(shipped.foldRecipe, { design: 'wrap-top' });
+// The scene now ships the deeper top, recorded as such.
+const scene = JSON.parse(readFileSync(new URL('../src/scenes/the-first-plum-blossom.board.json', import.meta.url), 'utf8')) as { items: BoardItem[] };
+assert.deepEqual(scene.items[0].snapshot, DEEPER_TOP, 'the scene wears the deeper top'); assert.deepEqual(scene.items[0].foldRecipe, { design: 'wrap-top', shoulder: 'deeper' });
+assert.deepEqual({ ...scene.items[0], snapshot: null, foldRecipe: null }, { ...shipped, snapshot: null, foldRecipe: null }, 'in the same place');
+assert.deepEqual(scene.items.slice(1).map(i => i.snapshot), board.items.slice(1).map(i => i.snapshot), 'skirt and capelet are the same folds');
 
 // The construction now lives in the shared design, chosen by the fold recipe's
 // `shoulder`. The classic crease is the one every saved top was folded with.
@@ -109,7 +116,8 @@ for (const defaults of [DEFAULT_OPTIONS, { ...DEFAULT_OPTIONS, wrapShoulder: 'de
   assert.deepEqual(buildGarment('wrap-top', options).ops, construction(0).ops, 'an old top refolds unchanged');
 }
 assert.deepEqual(refoldPattern('wrap-top', { ...DEFAULT_OPTIONS, wrapShoulder: 'deeper' }), { design: 'wrap-top', shoulder: 'deeper' });
-assert.deepEqual(refoldPattern('wrap-top', DEFAULT_OPTIONS), { design: 'wrap-top', shoulder: DEFAULT_OPTIONS.wrapShoulder });
+assert.equal(DEFAULT_OPTIONS.wrapShoulder, 'deeper', 'new tops fold deeper shoulders');
+assert.deepEqual(refoldPattern('wrap-top', DEFAULT_OPTIONS), { design: 'wrap-top', shoulder: 'deeper' });
 assert.deepEqual(completePattern({ design: 'wrap-top', shoulder: 'deeper' }), { design: 'wrap-top', shoulder: 'deeper' }, 'a recorded choice is kept');
 const [decision] = garmentDecisions('wrap-top'), deeperOps = buildCrossWrapTop('deeper').ops, classicOps = buildCrossWrapTop('classic').ops;
 assert.equal(sharedFoldPrefix(buildCrossWrapTop('classic'), buildCrossWrapTop('deeper')), classicOps.findIndex(op => op.id === decision.before), 'the folds before the shoulders are shared');

@@ -34,6 +34,10 @@ the flat view retains them.
 The study owns `paper-couture:pavilion-study:1` only. It never reads or writes
 the workshop's board or folding settings. Version 2 stores validated workshop garment records alongside the arrangement;
 version 1 placements load with the original garments, without a load-time write.
+Those are the frozen historical garments (`historicalItems()`: the classic-shouldered
+top and the skirt in its earlier place), not today's scene garments, so a rebuilt
+scene never changes an old save. Fresh openings use the scene's current garments:
+the centred skirt and the deeper-shouldered top.
 Unsupported saves and saves changed in another tab are left untouched. The
 separate pinboard link still uses an explicit Plum scene invitation; it is not
 needed for garden editing. Refold reuses the same-origin table and does not

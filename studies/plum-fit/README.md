@@ -17,9 +17,13 @@ comparison and the ownership diagnostic stay available as evidence:
 - [full comparison](../../docs/doll-workshop/plum-waist-comparison.jpg)
 - [the corrected openings, verified](../../docs/doll-workshop/plum-centred-openings.jpg)
 
+The study's top and capelet are the frozen historical garments
+(`historicalItems()`), with classic shoulders, so the comparison stays as it
+was made after the scene began shipping deeper shoulders.
+
 Saved arrangements keep their own skirt: a workshop board or study saved before
 the change reopens unchanged, the pavilion's oldest saves (placements only)
-restore the earlier skirt, and nothing recentres a skirt the player moves,
+restore the historical garments (the earlier skirt and the classic top), and nothing recentres a skirt the player moves,
 resizes or refolds.
 
 Open it from **Paper studies → Plum Blossom, a waist fit study**. It saves to

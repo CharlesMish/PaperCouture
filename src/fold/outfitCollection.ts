@@ -32,8 +32,8 @@ export const WRAP_TOP_FOLDS = { panelAtTop: 0.6, panelAtBottom: 0.36, hem: -0.25
  * parallel to itself 0.0175 inwards (1.6 mm on an 18 cm square), so the
  * shoulders follow a paper doll's arm line rather than standing 0.8 cm proud
  * of it; an outer layer fitted at her neck then covers them (see
- * studies/plum-shoulder). A top folded before the choice existed has classic
- * shoulders. */
+ * studies/plum-shoulder). New tops fold deeper shoulders by default; a top
+ * folded before the choice existed has classic shoulders. */
 export type WrapShoulder = 'classic' | 'deeper';
 export const WRAP_SHOULDER_INSET: Record<WrapShoulder, number> = { classic: 0, deeper: 0.0175 };
 export function wrapShoulderCrease(shoulder: WrapShoulder): { a: Point; b: Point } {
