@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>A Little Rain · At the doorway</title><link rel="stylesheet" href="../plum-stage/style.css"><script type="module" src="./main.ts"></script></head>
+<body><main>
+<header><a id="back" href="../index.html">← Paper studies</a><span>Paper Couture <i>/</i> a rain study</span></header>
+<section class="intro"><div><p class="eyebrow">A LITTLE RAIN</p><h1>At the doorway</h1><p>A copper umbrella, wet pavement, and a quiet place to pause.</p></div>
+<div class="comparison" role="group" aria-label="Compare the setting"><button id="flat" aria-pressed="false">Flat arrangement</button><button id="stage" aria-pressed="true">Shallow stage</button></div></section>
+<div class="workspace">
+<div class="picture"><canvas id="garden" width="1200" height="900" tabindex="0" aria-label="Rain doorway. Drag her head to walk, or a garment to dress her. Arrow keys move the selected piece." aria-describedby="instructions"></canvas><p id="instructions">Drag her head toward the doorway. Drag clothes on or off. Choose a piece also reaches anything behind the return. Scenery stays fixed.</p></div>
+<aside aria-label="Arrange the rain scene"><p class="eyebrow">BEFORE STEPPING INSIDE</p><h2>A little shelter</h2><p class="invitation">Open her umbrella, walk to the doorway and close it there. Try another paper or fit along the way.</p>
+<button id="umbrella" class="primary">Open umbrella</button>
+<div class="walk"><button id="door">Approach the doorway</button><button id="pavement">Back to the pavement</button></div>
+<label for="selected">Choose a piece</label><select id="selected"><option value="doll">Doll and her outfit</option><option value="top">Oat linen top</option><option value="skirt">Plum wrap skirt</option><option value="capelet">Blossom capelet</option></select>
+<button id="dress" hidden>Put on</button>
+<section id="garment-edit" hidden aria-label="Edit selected garment">
+<label for="paper-size">Paper square (cm)</label>
+<form id="resize"><div class="size-row"><button type="button" id="smaller" aria-label="Reduce paper square by 1 cm">−1</button><input id="paper-size" type="number" min="1" max="30" step="any" inputmode="decimal"><button type="button" id="larger" aria-label="Increase paper square by 1 cm">+1</button></div><button type="submit">Apply paper size</button></form>
+<button id="refold">Paper, pattern &amp; Refold</button>
+<p id="refold-note" class="small">Resize here to see the fit. Refold opens the folding table; Fold and return brings this piece back to her. Cancel keeps it as it was.</p>
+</section>
+<div class="nudges" role="group" aria-label="Move the selected piece"><button data-nudge="left" aria-label="Move left">←</button><button data-nudge="up" aria-label="Move farther back or up">↑</button><button data-nudge="down" aria-label="Move nearer or down">↓</button><button data-nudge="right" aria-label="Move right">→</button></div>
+<p id="depth" class="small"></p>
+<div class="actions"><button id="undo" disabled>Undo</button><button id="reset">Restore opening</button></div>
+<button id="photo">Photograph</button>
+<p id="status" role="status" aria-live="polite"></p>
+<p><a id="workshop" href="../../index.html?scene=rain-shelter-planter">Open the separate pinboard →</a></p>
+<details><summary>About this study</summary><p>The established rain doll, five folded pieces, doorway, pavement, newspaper puddle and planter. The shallow return adds a little depth. The door stays closed; this is an approach, not an entrance.</p><p>The umbrella keeps its raised-hand grip. Its two arrangements remain a digital folding study awaiting a physical paper trial. This study has its own save; your other scenes stay as they were.</p></details>
+</aside></div>
+<footer>Copper fleck &amp; Slate grain · A study in shelter and a little depth</footer>
+</main></body></html>

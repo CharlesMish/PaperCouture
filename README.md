@@ -81,7 +81,7 @@ and matplotlib. They are optional and are not required to run or build the app.
 | Reversible folding controls | `src/app/controller.ts`, `src/app/viewSwitch.ts` |
 | Paper art and starting positions | `src/papers/`, `src/ui/printPositionPanel.ts` |
 | Paper meshes, views and previews | `src/render/`, `src/ui/designPreviews.ts` |
-| Separate studies | `studies/` (pavilion, gate and recital share `studies/plum-stage/`), `experiments/figure/`, `experiments/placement/` |
+| Separate studies | `studies/` (pavilion, gate, rain and recital share `studies/plum-stage/`), `experiments/figure/`, `experiments/placement/` |
 | Numerical and browser checks | `scripts/`, `package.json`, `.github/workflows/` |
 
 The six-step construction in `src/fold/construction.ts` belongs to the original
