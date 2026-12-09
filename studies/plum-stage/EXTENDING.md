@@ -25,6 +25,11 @@ Optional extension points:
   arrangement on rejection.
 - `foreground`: draw fixed scenery over both loose pieces and the doll. When
   supplied, `occludes` also blocks picks on loose pieces beneath that scenery.
+- `drawLoose` and `coversLoose`: `draw` receives `drawLoose(part)`, so a scene
+  can set one loose piece among its own layers, such as a garment hung on a
+  wall behind furniture; the controller then skips it. `coversLoose` says
+  where scenery drawn over that piece takes the press instead. The recital
+  waiting room hangs its gown this way, behind the bench back.
 
 A scene remains responsible for its opening, save validation and unique key,
 projection, walking limits, scenery, and inspection data. The selector always
