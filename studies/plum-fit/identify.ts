@@ -51,8 +51,11 @@ export function identify(paper: PaperDoll, ids: Record<string, 'top' | 'skirt' |
 }
 
 /** Nearest owner for each pixel of an identity map, ignoring pixels that are
- * nearly transparent. Antialiased edges fall to whichever colour is closest. */
-export function classify(map: HTMLCanvasElement) {
+ * nearly transparent. Antialiased edges fall to whichever colour is closest,
+ * unless a `tolerance` (Euclidean distance in sRGB levels) is given: then an
+ * edge pixel that matches no owner that closely is left unowned, for
+ * measurements that must not guess. */
+export function classify(map: HTMLCanvasElement, tolerance?: number) {
   const data = map.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, map.width, map.height).data;
   // Compare in the canvas's sRGB, as the renderer wrote it (Three.js keeps colours linear).
   const srgb = (c: THREE.Color) => { const t = { r: 0, g: 0, b: 0 }; c.getRGB(t, THREE.SRGBColorSpace); return [t.r * 255, t.g * 255, t.b * 255]; };
@@ -64,7 +67,7 @@ export function classify(map: HTMLCanvasElement) {
     for (const [k, plain, dark] of owners) for (const [R, G, B] of [plain, dark]) {
       const e = (data[i * 4] - R) ** 2 + (data[i * 4 + 1] - G) ** 2 + (data[i * 4 + 2] - B) ** 2; if (e < d) { d = e; best = k; }
     }
-    out[i] = best;
+    out[i] = tolerance === undefined || d <= tolerance ** 2 ? best : null;
   }
   return out;
 }
