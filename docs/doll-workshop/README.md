@@ -129,6 +129,16 @@ clearance measurements, provenance and its production browser check.
 
 ![Before and after: in front of the open gate, through it, partly behind a post, and with a 22 cm refolded skirt](garden-gate.jpg)
 
+## A Little Rain at an editable doorway (study)
+
+**Paper studies → Try the editable rain doorway** brings the existing rain
+outfit and doorway/planter into the shared shallow stage. Open her umbrella,
+approach the door and close it there. Select clothes to resize, change paper or
+Refold; the umbrella keeps its raised-hand grip. The selector also reaches
+pieces partly hidden by the return or planter. Her study saves separately.
+The earlier rain boards remain available. See the [rain study notes](../../studies/rain/README.md)
+for the comparison and focused checks.
+
 ## Necktie comparison
 
 The [necktie study](../necktie/contrast-study/README.md) shows the studio tie beside a diagonal fold in two papers. On the Oat linen tie, the diagonal fold brings a plum band across the neck. Both versions are ready to compare in the photographs.

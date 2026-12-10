@@ -1,14 +1,24 @@
 import { resizeSnapshot } from '../../src/board/snapshot';
 import { openRefoldTable } from '../../src/ui/refoldTable';
 import { appLink } from '../../src/app/links';
-import { PaperDoll } from './paperDoll';
+import { PaperDoll, type StageWardrobe } from './paperDoll';
 import { contact } from './paperCards';
 import { H, W, UNIT, PARTS, clamp, clampLoose, type Area, type Arrangement, type DollPlace, type Mode, type Part, type Point } from './garments';
 
-/** What differs between the Plum stage studies. Everything else, including
+/** What differs between the paper stage studies. Everything else, including
  * dressing, walking, resize, Refold, Undo, saving and photographs, is shared
- * by this one controller so neither study keeps a second garment editor. */
+ * by this one controller so studies do not keep independent garment editors. */
 export interface StageScene {
+  /** Optional wardrobe; existing Plum callers retain their original defaults. */
+  wardrobe?: StageWardrobe;
+  labels?: Record<Part, string>;
+  workshopPath?: string;
+  primaryPart?: Part;
+  primaryAction?: { id: string; label(a: Arrangement): string; apply(a: Arrangement): string };
+  /** Preserve a design's anchor when resize or Refold replaces its capture. */
+  replacement?(old: Arrangement['items'][number], next: Arrangement['items'][number], reason: 'resize' | 'refold'): Arrangement['items'][number];
+  /** Reject an edit without changing the arrangement or its save. */
+  validate?(a: Arrangement, paper: PaperDoll): string | undefined;
   /** Read-only inspection object exposed on `window` for the browser checks. */
   hook: string;
   saveKey: string;
@@ -23,6 +33,8 @@ export interface StageScene {
   settle?(a: Arrangement, paper: PaperDoll): string | undefined;
   /** Scenery and the doll in depth order. */
   draw(ctx: CanvasRenderingContext2D, a: Arrangement, drawDoll: () => void, paper: PaperDoll): void;
+  /** Optional foreground above loose pieces as well as the doll. */
+  foreground?(ctx: CanvasRenderingContext2D, a: Arrangement): void;
   /** True where drawn scenery stands in front of the doll and takes the press. */
   occludes(p: Point, a: Arrangement, paper: PaperDoll): boolean;
   looseArea: Area;
@@ -36,18 +48,22 @@ export interface StageScene {
 const labels: Record<Part, string> = { top: 'Wrap top', skirt: 'Wrap skirt', capelet: 'Capelet' };
 
 export function runStageStudy(scene: StageScene) {
+  const parts = scene.wardrobe?.parts ?? PARTS;
+  const names = scene.labels ?? labels;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const canvas = $<HTMLCanvasElement>('garden'), ctx = canvas.getContext('2d')!;
   $<HTMLAnchorElement>('back').href = appLink('studies/index.html', '../../');
-  $<HTMLAnchorElement>('workshop').href = appLink('index.html?scene=the-first-plum-blossom', '../../');
+  $<HTMLAnchorElement>('workshop').href = appLink(scene.workshopPath ?? 'index.html?scene=the-first-plum-blossom', '../../');
+  const picker = $<HTMLSelectElement>('selected');
+  picker.replaceChildren(new Option('Doll and her outfit', 'doll'), ...parts.map(p => new Option(names[p] ?? p, p)));
   const status = $('status'), selected = $<HTMLSelectElement>('selected');
   const clone = (a: Arrangement): Arrangement => structuredClone(a);
   const history: Arrangement[] = [];
   let paper: PaperDoll;
-  try { paper = new PaperDoll(); } catch {
+  try { paper = new PaperDoll(scene.wardrobe); } catch {
     status.textContent = 'This study needs WebGL. Please try another browser or return to Paper studies.';
     document.querySelectorAll('button, select').forEach(e => { (e as HTMLButtonElement).disabled = true; });
-    throw new Error('Plum stage paper renderer unavailable');
+    throw new Error('Stage paper renderer unavailable');
   }
   let state = scene.opening(), storageAvailable = true, savedBytes: string | null = null, unreadableSave = false;
   try {
@@ -69,7 +85,7 @@ export function runStageStudy(scene: StageScene) {
   }
   function drawImage(image: HTMLCanvasElement, x: number, y: number, scale: number, shadow: boolean) {
     ctx.save(); if (shadow) { ctx.shadowColor = 'rgba(42,44,30,.13)'; ctx.shadowBlur = 4; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 3; }
-    ctx.drawImage(image, x - 2.4 * UNIT * scale, y - 2.8 * UNIT * scale, 4.8 * UNIT * scale, 5.6 * UNIT * scale); ctx.restore();
+    ctx.drawImage(image, x - paper.halfWidth * UNIT * scale, y - paper.halfHeight * UNIT * scale, 2 * paper.halfWidth * UNIT * scale, 2 * paper.halfHeight * UNIT * scale); ctx.restore();
   }
   function drawDoll() {
     const t = projection();
@@ -80,9 +96,10 @@ export function runStageStudy(scene: StageScene) {
   function draw(photograph = false) {
     sync(); ctx.clearRect(0, 0, W, H);
     scene.draw(ctx, state, drawDoll, paper);
-    for (const part of PARTS) if (!state.worn[part]) {
+    for (const part of parts) if (!state.worn[part]) {
       const p = state.loose[part]; drawImage(paper.loose.get(part)!, p.x, p.y, 1, true);
     }
+    scene.foreground?.(ctx, state);
     if (drag?.moving && !photograph && drag.part !== 'doll') {
       const target = dollPoint(paper.centre(drag.part)), s = projection().scale;
       ctx.save(); ctx.setLineDash([4, 5]); ctx.strokeStyle = '#6b825c'; ctx.lineWidth = 2;
@@ -92,22 +109,23 @@ export function runStageStudy(scene: StageScene) {
   function describe() {
     $<HTMLButtonElement>('flat').setAttribute('aria-pressed', String(state.mode === 'flat'));
     $<HTMLButtonElement>('stage').setAttribute('aria-pressed', String(state.mode === 'stage'));
-    $('capelet').textContent = state.worn.capelet ? 'Lay the capelet beside her' : 'Try the capelet on';
+    if ($('capelet')) $('capelet').textContent = state.worn[scene.primaryPart ?? 'capelet'] ? 'Lay the capelet beside her' : 'Try the capelet on';
+    if (scene.primaryAction) $(scene.primaryAction.id).textContent = scene.primaryAction.label(state);
     const part = selected.value as Selection, dress = $<HTMLButtonElement>('dress');
     dress.hidden = part === 'doll'; if (part !== 'doll') dress.textContent = state.worn[part] ? 'Lay beside her' : 'Put on';
     $('garment-edit').hidden = part === 'doll';
-    for (const [i, p] of PARTS.entries()) selected.querySelector<HTMLOptionElement>(`option[value="${p}"]`)!.textContent = state.items[i].title;
+    for (const [i, p] of parts.entries()) selected.querySelector<HTMLOptionElement>(`option[value="${p}"]`)!.textContent = state.items[i].title;
     const hosted = new URL(appLink('index.html', '../../')).origin === location.origin && location.protocol !== 'file:';
     $<HTMLButtonElement>('refold').disabled = !hosted;
-    if (!hosted) $('refold-note').textContent = 'This offline copy supports dressing and resizing. Refolding needs the hosted garden, where the folding table can return your piece.';
+    if (!hosted) $('refold-note').textContent = 'This offline copy supports dressing and resizing. Refolding needs the hosted study, where the folding table can return your piece.';
     if (part !== 'doll') {
-      const item = state.items[PARTS.indexOf(part)];
+      const item = state.items[parts.indexOf(part)];
       $<HTMLInputElement>('paper-size').value = String(item.paperSize!.sideCm);
     }
     $('depth').textContent = part === 'doll' ? scene.dollHint(state, paper)
-      : `${labels[part]} · ${state.worn[part] ? 'on the doll' : 'laid beside her'}. Put on / lay beside her also works behind a post.`;
+      : `${names[part]} · ${state.worn[part] ? 'on the doll' : 'laid beside her'}. Put on / lay beside her also works behind a post.`;
     $<HTMLButtonElement>('undo').disabled = !history.length;
-    canvas.setAttribute('aria-label', scene.canvasLabel(state, PARTS.filter(p => state.worn[p]).map(p => labels[p]).join(', ') || 'no garments'));
+    canvas.setAttribute('aria-label', scene.canvasLabel(state, parts.filter(p => state.worn[p]).map(p => names[p]).join(', ') || 'no garments'));
   }
   function save() {
     try {
@@ -117,6 +135,10 @@ export function runStageStudy(scene: StageScene) {
     catch { storageAvailable = false; status.textContent += ' This arrangement could not be saved. An unreadable or newer save is left untouched; keep this tab open.'; }
   }
   function commit(before: Arrangement, message: string) {
+    if (scene.validate) {
+      sync(); const problem = scene.validate(state, paper);
+      if (problem) { state = before; draw(); describe(); status.textContent = problem; return; }
+    }
     let note: string | undefined;
     if (scene.settle) { sync(); note = scene.settle(state, paper); }
     if (JSON.stringify(before) !== JSON.stringify(state)) { history.push(before); if (history.length > 40) history.shift(); }
@@ -132,7 +154,7 @@ export function runStageStudy(scene: StageScene) {
     state.loose[part] = { ...scene.laySpots[part] };
   }
   function toggle(part: Part) {
-    change(() => { if (state.worn[part]) lay(part); else state.worn[part] = true; }, `${labels[part]} ${state.worn[part] ? 'laid beside her.' : 'put on.'}`);
+    change(() => { if (state.worn[part]) lay(part); else state.worn[part] = true; }, `${names[part]} ${state.worn[part] ? 'laid beside her.' : 'put on.'}`);
   }
   function cancelDrag() {
     if (!drag) return; const id = drag.pointer; state = drag.before; drag = undefined;
@@ -140,7 +162,8 @@ export function runStageStudy(scene: StageScene) {
   }
   function pointer(e: PointerEvent): Point { const b = canvas.getBoundingClientRect(); return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height }; }
   function hit(p: Point): Selection | undefined {
-    for (const part of [...PARTS].reverse()) if (!state.worn[part]) {
+    if (scene.foreground && scene.occludes(p, state, paper)) return;
+    for (const part of [...parts].reverse()) if (!state.worn[part]) {
       const at = state.loose[part]; if (paper.pickLoose(part, (p.x - at.x) / UNIT, (at.y - p.y) / UNIT)) return part;
     }
     if (scene.occludes(p, state, paper)) return;
@@ -170,7 +193,7 @@ export function runStageStudy(scene: StageScene) {
       const target = dollPoint(paper.centre(done.part)), at = state.loose[done.part], s = projection().scale;
       if (Math.abs(at.x - target.x) < 85 * s && Math.abs(at.y - target.y) < 85 * s) state.worn[done.part] = true;
     }
-    commit(done.before, done.part === 'doll' ? 'She moves with everything she is wearing.' : `${labels[done.part]} ${state.worn[done.part] ? 'put on.' : 'laid down.'}`);
+    commit(done.before, done.part === 'doll' ? 'She moves with everything she is wearing.' : `${names[done.part]} ${state.worn[done.part] ? 'put on.' : 'laid down.'}`);
   });
   canvas.addEventListener('pointercancel', cancelDrag);
   canvas.addEventListener('lostpointercapture', () => { if (drag) cancelDrag(); });
@@ -179,7 +202,7 @@ export function runStageStudy(scene: StageScene) {
     change(() => {
       if (part === 'doll') walkTo({ x: state.doll.x + dx, depth: state.doll.depth - dy / scene.depthTravel(state.mode) });
       else { if (state.worn[part]) { state.loose[part] = dollPoint(paper.centre(part)); state.worn[part] = false; } const p = state.loose[part]; state.loose[part] = clampLoose({ x: p.x + dx, y: p.y + dy }, scene.looseArea); }
-    }, part === 'doll' ? 'Doll and outfit moved together.' : `${labels[part]} moved separately. Use Put on to dress her again.`);
+    }, part === 'doll' ? 'Doll and outfit moved together.' : `${names[part]} moved separately. Use Put on to dress her again.`);
   }
   canvas.addEventListener('keydown', e => {
     const direction: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
@@ -194,25 +217,29 @@ export function runStageStudy(scene: StageScene) {
   };
   $('resize').onsubmit = e => {
     e.preventDefault(); const part = selected.value as Selection; if (part === 'doll') return;
-    const index = PARTS.indexOf(part), item = state.items[index], side = Math.round(Number(sizeInput.value) * 100) / 100;
+    const index = parts.indexOf(part), item = state.items[index], side = Math.round(Number(sizeInput.value) * 100) / 100;
     if (!Number.isFinite(side) || side < 1 || side > 30) { status.textContent = 'Choose a square from 1 to 30 cm.'; return; }
     const ratio = side / item.paperSize!.sideCm, snapshot = resizeSnapshot(item.snapshot, ratio);
     if (!snapshot) { status.textContent = 'Choose a closer size for this garment.'; return; }
     // The same upper-edge anchor as the workshop: the skirt keeps its waistband.
     const top = paper.bounds.get(part)!.max.y;
-    change(() => { state.items = state.items.map((old, i) => i === index ? { ...old, snapshot, paperSize: { sideCm: side }, y: old.y + top * (1 - ratio) } : old); },
-      `${labels[part]} fitted from a ${side} cm square. Her place and outfit are kept; Undo restores the size.`);
+    change(() => { state.items = state.items.map((old, i) => { if (i !== index) return old; const next = { ...old, snapshot, paperSize: { ...old.paperSize!, sideCm: side, ...(old.paperSize?.companionCm ? { companionCm: old.paperSize.companionCm.map(cm => Math.round(cm * ratio * 100) / 100) } : {}) }, y: old.y + top * (1 - ratio) }; return scene.replacement?.(old, next, 'resize') ?? next; }); },
+      `${names[part]} fitted from a ${side} cm square. Her place and outfit are kept; Undo restores the size.`);
   };
   $('refold').onclick = () => {
     cancelDrag(); const part = selected.value as Selection; if (part === 'doll') return;
-    const index = PARTS.indexOf(part), item = structuredClone(state.items[index]);
+    const index = parts.indexOf(part), item = structuredClone(state.items[index]);
     if (!item.foldRecipe) return;
     openRefoldTable(item, item.foldRecipe, (title, snapshot, foldRecipe) => {
-      change(() => { state.items = state.items.map((old, i) => i === index ? { ...old, title, snapshot, foldRecipe } : old); },
-        `${labels[part]} returned to the garden. Her position, outfit and layers are kept. Undo restores the previous fold.`);
+      const candidate = clone(state);
+      candidate.items = state.items.map((old, i) => i === index ? (scene.replacement?.(old, { ...old, title, snapshot, foldRecipe }, 'refold') ?? { ...old, title, snapshot, foldRecipe }) : old);
+      if (scene.validate) { paper.setItems(candidate.items); paper.update(candidate.worn, candidate.mode === 'flat'); const problem = scene.validate(candidate, paper); sync(); if (problem) return problem; }
+      change(() => { state = candidate; },
+        `${names[part]} returned to the scene. Her position, outfit and layers are kept. Undo restores the previous fold.`);
     }, appLink('index.html', '../../'));
   };
-  $('capelet').onclick = () => toggle('capelet');
+  if ($('capelet')) $('capelet').onclick = () => toggle(scene.primaryPart ?? 'capelet');
+  if (scene.primaryAction) $(scene.primaryAction.id).onclick = () => { cancelDrag(); const before = clone(state); const message = scene.primaryAction!.apply(state); commit(before, message); };
   $('dress').onclick = () => { if (selected.value !== 'doll') toggle(selected.value as Part); };
   for (const w of scene.walks) $(w.id).onclick = () => change(() => { walkTo(w.to); }, w.message);
   for (const mode of ['flat', 'stage'] as const) $(mode).onclick = () => change(() => { state.mode = mode; }, mode === 'flat' ? 'Flat arrangement: every garment keeps its full apparent size.' : 'Shallow stage: upright paper cards, with the whole outfit receding together.');
@@ -224,7 +251,7 @@ export function runStageStudy(scene: StageScene) {
       const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `${scene.photoName}-${state.mode}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); status.textContent = 'Photograph saved.';
     }, 'image/png');
   };
-  draw(); describe(); status.textContent = unreadableSave ? 'The saved garden could not be read and has been left untouched. This opening is a temporary view.' : storageAvailable ? 'This study saves separately from your workshop board.' : 'Saving is unavailable; you can still arrange and photograph this study.';
+  draw(); describe(); status.textContent = unreadableSave ? 'The saved study could not be read and has been left untouched. This opening is a temporary view.' : storageAvailable ? 'This study saves separately from your workshop board.' : 'Saving is unavailable; you can still arrange and photograph this study.';
   // Read-only inspection for the focused browser checks. The normal controls and
   // real pointer events perform all tested actions.
   Object.assign(window, { [scene.hook]: { getState: () => clone(state), hit: (x: number, y: number) => hit({ x, y }),

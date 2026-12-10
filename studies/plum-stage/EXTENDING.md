@@ -1,0 +1,33 @@
+# Shared stage ownership and extension
+
+The gate PR #71 extracted this controller from the pavilion. The rain study
+extends that same controller; it does not add another editor. Existing Plum
+callers use the same defaults and save records.
+
+For the parallel recital study, supply `StageScene.wardrobe` with a fresh
+`BoardState` and an ordered, unique list of part keys matching its items. The
+keys must not include `doll`. Supply labels and the appropriate workshop link.
+The renderer uses the board's actual doll pose, folded captures, tilt, and worn
+panels. Capture extents can be widened for tall held pieces. `fitCapelet` is a
+legacy Plum-specific option; custom wardrobes default it off.
+
+Optional extension points:
+
+- `primaryAction`: one study action (rain's open/close), using the shared Undo,
+  validation and saving path. Existing capelet controls keep their behavior.
+- `replacement`: adjust the anchor of a replaced capture after resize or Refold.
+  Rain preserves the tilted umbrella grip; it does not change the fold engine.
+- `validate`: reject an edit before saving. Refold stays open with the reason,
+  so the player's work is not discarded. Ordinary edits restore their prior
+  arrangement on rejection.
+- `foreground`: draw fixed scenery over both loose pieces and the doll. When
+  supplied, `occludes` also blocks picks on loose pieces beneath that scenery.
+
+A scene remains responsible for its opening, save validation and unique key,
+projection, walking limits, scenery, and inspection data. The selector always
+reaches its garments even when scenery hides their pixels.
+
+Astra's rain work owns `studies/rain/`, its focused browser check, and its notes.
+The generic extension is a separate commit based on gate head `33f7771` for
+Claude to reuse in recital. Keep integration with other branches explicit;
+do not replace their copies of these files wholesale.
