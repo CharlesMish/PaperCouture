@@ -30,7 +30,8 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:4173/';
       localStorage.setItem('paper-couture.pinboard.v1','leave-main-board-alone');
     },legacy);
     await page.reload();await page.waitForFunction(()=>window.pavilionStudy);
-    assert.deepEqual(await state(),initial);
+    // It keeps the skirt where it was when saved, before the skirt was centred for fresh openings.
+    assert.deepEqual(await state(),{...initial,items:initial.items.map((item,i)=>i===1?{...item,x:-2.7755575615628914e-17}:item)});
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(pavilionStudy.saveKey)).version),1);
     const beforeStorage=await page.evaluate(()=>({...localStorage}));
     await button('Try the capelet on').click();await button('Walk beneath the roof').click();

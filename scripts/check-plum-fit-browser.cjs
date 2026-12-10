@@ -34,7 +34,7 @@ const report = {};
     await page.evaluate(o => { localStorage.clear(); for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); }, others);
     await page.goto(new URL('studies/plum-fit/index.html', base).href); await page.waitForFunction(() => window.plumFitStudy);
     const initial = await state();
-    assert.equal(await fit(), 0, 'opens on the current fit');
+    assert.equal(await fit(), 0, 'opens on the earlier fit, the evidence baseline');
     assert.deepEqual(initial.worn, { top: true, skirt: true, capelet: false });
 
     // The labelled map panel names the pieces it shows.
@@ -45,7 +45,7 @@ const report = {};
 
     // Each fit, capelet off and on, read from the ownership map.
     report.fits = {};
-    const names = ['current', 'centred', 'centred-21'];
+    const names = ['earlier', 'centred', 'centred-21'];
     for (let i = 0; i < 3; i++) {
       assert.equal(await fit(), i);
       const off = await waist(); await photo(`${names[i]}-off`);
@@ -55,7 +55,7 @@ const report = {};
       assert.ok(Math.abs(on.topBelowCm2 - off.topBelowCm2) < .5, 'and covers nothing at the waist');
       await capelet(false);
       report.fits[names[i]] = { bandCentreU: +off.band.centre.toFixed(3), bandU: [+off.band.left.toFixed(3), +off.band.right.toFixed(3)], topBelowBandCm2: +off.topBelowCm2.toFixed(1) };
-      if (i === 0) { assert.ok(off.topBelowCm2 > 30, 'the current fit shows the top below its band'); assert.ok(off.band.centre > .1, 'with the band off centre'); }
+      if (i === 0) { assert.ok(off.topBelowCm2 > 30, 'the earlier fit shows the top below its band'); assert.ok(off.band.centre > .1, 'with the band off centre'); }
       else { assert.equal(off.topBelowCm2, 0, `${names[i]}: no top below the band`); assert.ok(Math.abs(off.band.centre) < .01, `${names[i]}: band centred`); }
 
       // She removes a garment: the skirt alone stays centred on her (or not, today), and the top alone is untouched.
@@ -71,7 +71,7 @@ const report = {};
       await page.locator('#fit').click();
     }
     delete report.topOnly;
-    assert.equal(await fit(), 0, 'the button cycles back to the current fit');
+    assert.equal(await fit(), 0, 'the button cycles back to the earlier fit');
 
     // Undo steps back through the fits; the outfit and her place are kept.
     await page.locator('#fit').click(); const centred = await state(); await page.locator('#fit').click();

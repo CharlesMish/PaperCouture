@@ -9,10 +9,10 @@
   },
   "pieces": [
     { "name": "top", "fold": "design=wrap-top", "paper": "oat-linen", "turn": 0, "square": 18, "on": "one", "y": 0.37 },
-    { "name": "skirt", "fold": "design=skirt", "paper": "plum-scatter", "placement": "Blossom on the wrap", "square": 20, "on": "one", "y": -0.6 },
+    { "name": "skirt", "fold": "design=skirt", "paper": "plum-scatter", "placement": "Blossom on the wrap", "square": 20, "on": "one", "x": -0.123, "y": -0.6 },
     { "name": "capelet", "fold": "design=capelet", "paper": "plum-scatter", "placement": "Blossom on one front", "square": 18, "on": "one", "y": 0.53, "laid": { "x": 1.6 } }
   ],
   "scenery": [
-    { "kind": "twig", "x": -1.55, "y": -0.42 }
+    { "kind": "twig", "x": -1.63, "y": -0.42 }
   ]
 }
