@@ -32,10 +32,10 @@ const key = 'paper-couture.pinboard.v1';
  const walk = async (from,dx) => { const before=await look(); await drag(from,{x:from.x+dx,y:from.y}); const after=await look(), went=after.doll.x-before.doll.x; assert(Math.abs(went-dx)<.03,`She walked ${went}`);
    return {went,moved:['gown','coat'].filter(n=>Math.abs(after[n].x-before[n].x-went)<1e-9).sort(),stayed:['gown','coat'].filter(n=>after[n].x===before[n].x&&after[n].y===before[n].y).sort(),scenery:after.scenery,text:await status()}; };
  try {
-  // A fresh board offers every scene on the board itself.
+  // Five main scenes remain on the pinboard. Rain is reached from Paper studies.
   await page.goto(new URL('?studio=1', base).href); await settle(); await page.getByRole('button',{name:/^View board \(0\//}).click();
   const welcome = page.locator('.board-welcome'); assert(await welcome.isVisible());
-  for (const title of ['Fish Market Saturday',recipe.title,'The First Plum Blossom','At the Print Fair','First Tracks','A Little Rain']) { const b=await btn(`Open ${title}`).boundingBox(); assert(b&&b.y+b.height<=900&&b.height>=36,`${title} can be opened from the board`); }
+  for (const title of ['Fish Market Saturday',recipe.title,'The First Plum Blossom','At the Print Fair','First Tracks']) { const b=await btn(`Open ${title}`).boundingBox(); assert(b&&b.y+b.height<=900&&b.height>=36,`${title} can be opened from the board`); }
   assert(await welcome.getByText('What will she wear tonight?',{exact:true}).isVisible());
   await btn(`Open ${recipe.title}`).click(); await page.waitForFunction(()=>paperCouture.pinboard.state.items.length===2);
   let state = await board(), s = await look();
@@ -120,7 +120,7 @@ const key = 'paper-couture.pinboard.v1';
   await small.goto(new URL('?studio=1', base).href); await small.waitForFunction(()=>window.paperCouture&&!paperCouture.controller.moving); await small.getByRole('button',{name:/^View board \(0\//}).click();
   const stage = await small.locator('.pinboard-canvas').boundingBox(), card = await small.locator('.board-welcome').boundingBox();
   assert(card.y>=stage.y&&card.y+card.height<=stage.y+stage.height&&card.x>=stage.x&&card.x+card.width<=stage.x+stage.width,'The entry stays on the board at 320 px');
-  for (const title of ['Fish Market Saturday',recipe.title,'The First Plum Blossom','At the Print Fair','First Tracks','A Little Rain']) { const b=await small.getByRole('button',{name:`Open ${title}`,exact:true}).boundingBox(); assert(b&&b.height>=36&&b.y>=card.y&&b.y+b.height<=card.y+card.height); }
+  for (const title of ['Fish Market Saturday',recipe.title,'The First Plum Blossom','At the Print Fair','First Tracks']) { const b=await small.getByRole('button',{name:`Open ${title}`,exact:true}).boundingBox(); assert(b&&b.height>=36&&b.y>=card.y&&b.y+b.height<=card.y+card.height); }
   await small.screenshot({path:path.join(out,'fresh-320.png')});
   await small.getByRole('button',{name:`Open ${recipe.title}`,exact:true}).tap(); await small.waitForFunction(()=>paperCouture.pinboard.state.items.length===2);
   assert.equal(await small.evaluate(()=>document.documentElement.scrollWidth),320); await phone.close();

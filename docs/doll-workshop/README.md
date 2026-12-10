@@ -1,5 +1,10 @@
 # Paper doll workshop
 
+The [editable-scenes milestone](../editable-scenes/README.md) features Rain,
+Plum's pavilion, the recital waiting room and First Tracks together. Original
+pinboards and comparison studies keep their URLs and saves.
+
+
 ## Choose a scene
 
 A fresh visit opens five photographed scenes with one invitation each. **Continue my board** resumes a saved arrangement. **Fold a piece** opens the folding table; explicit garment and refold links still go directly there. The whole chooser page scrolls on a phone. Choosing a different scene asks before replacing an arrangement and creates one Undo step.

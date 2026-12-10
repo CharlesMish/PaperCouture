@@ -29,11 +29,27 @@ Ctrl+C stops it. Without --wifi, only this computer can access the workshop.
 The iPad and computer each keep their own saved board.
 
 Choose a scene
-The workshop opens with five photographed scenes. Choose one to begin.
-Continue my board returns to your saved arrangement. Fold a piece opens
-the folding table. Scenes in the studio brings the photographs back.
-A new scene asks before replacing an arrangement; Undo brings it back
-until you leave or reload the page.
+The workshop opens with four editable dioramas, followed by the five original
+pinboard scenes. Each diorama saves its own arrangement on this device. The
+pinboard and older studies keep their existing saves.
+
+Editable dioramas
+A Little Rain: choose the wrap or pleated skirt, open the umbrella, approach
+the doorway and close it there.
+Plum Blossom: try the capelet and walk under the pavilion.
+Before the Recital: try the gown and coat. The gown hangs from its wall clip;
+the coat rests on the bench.
+First Tracks: put on the spare mitten and walk toward the tree.
+
+In every diorama, Choose a piece reaches partly hidden clothing. Lay it beside
+her or put it on, change Paper square (cm), or open Paper, pattern & Refold.
+Undo restores edits; Photograph saves the canvas. Restore opening is reversible
+with Undo. Matching boots and mittens can share paper, print and size, while
+keeping their own places and angles. Unlink this pair to edit separately.
+
+Continue my board returns to your saved pinboard. Fold a piece opens the folding
+table. Original pinboard scene instructions follow. A new pinboard scene asks
+before replacing your arrangement; Undo brings it back until you leave/reload.
 
 A Little Rain
 Open Paper studies, then A Little Rain. Choose Open umbrella. Its handle stays in her

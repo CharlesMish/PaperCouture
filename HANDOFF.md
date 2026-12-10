@@ -1,9 +1,13 @@
 # Current orientation and reference index
 
-Paper Couture now opens with playable paper-doll scenes; **Fold a piece** keeps
+Paper Couture now opens with four featured editable dioramas above the original
+pinboard scenes; **Fold a piece** keeps
 the general folding studio available. Clothes can return to the folding table
 and then to their arrangement. The December 1, 2026 publication separated
 A Little Rain and the Bookmark doll into **Paper studies**.
+
+The [editable-scenes milestone](docs/editable-scenes/README.md) records the shared
+controller, paired editing, new Rain/First Tracks saves and blouse/outerwear limits.
 
 Start with [AGENTS.md](AGENTS.md) for task guidance and [README.md](README.md)
 for setup and the source map. Read only the domain references relevant to the work:
