@@ -274,7 +274,8 @@ export function runStageStudy(scene: StageScene) {
       const candidate = clone(state);
       candidate.items = state.items.map((old, i) => i === index ? (scene.replacement?.(old, { ...old, title, snapshot, foldRecipe }, 'refold') ?? { ...old, title, snapshot, foldRecipe }) : old);
       matchEdited(candidate, index);
-      if (scene.validate) { paper.setItems(candidate.items); paper.update(candidate.worn, candidate.mode === 'flat'); const problem = scene.validate(candidate, paper); sync(); if (problem) return problem; }
+      // Keep a valid candidate rendered for commit; restore the old wardrobe only on rejection.
+      if (scene.validate) { paper.setItems(candidate.items); paper.update(candidate.worn, candidate.mode === 'flat'); const problem = scene.validate(candidate, paper); if (problem) { sync(); return problem; } }
       change(() => { state = candidate; },
         `${names[part]} returned to the scene. Her position, outfit and layers are kept. Undo restores the previous fold.`);
     }, appLink('index.html', '../../'));
