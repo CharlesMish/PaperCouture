@@ -5,7 +5,7 @@ import { umbrellaGrip } from '../../src/board/umbrella';
 import { projection, depthTravel, bounded, replace, toggleUmbrella } from '../rain/model';
 import { prepareScenery, backdrop, foreground, occludes } from '../rain/scenery';
 import { identify } from '../rain-sleeve/identify';
-import { PARTS, LABELS, SAVE_KEY, LOOSE_AREA, LAY_SPOTS, board, opening, readArrangement, skirtCentred, toggleWaistband } from './model';
+import { PARTS, LABELS, SAVE_KEY, LOOSE_AREA, LAY_SPOTS, board, opening, readArrangement, skirtCentred, skirtSlid, isOpeningSkirt, waistbandLabel, toggleWaistband } from './model';
 
 /** A Little Rain: the camp-collar shirt beside the Short-sleeved blouse. The
  * rain doorway study's stage, scenery, doll, pose, umbrella and opening are
@@ -46,7 +46,7 @@ runStageStudy({
   opening, readArrangement, projection, depthTravel,
   replacement: replace,
   primaryAction: { id: 'umbrella', label: a => a.items[UMBRELLA].foldRecipe!.umbrella === 'closed' ? 'Open umbrella' : 'Close umbrella', apply: toggleUmbrella },
-  actions: [{ id: 'fit', label: a => skirtCentred(a) ? 'Skirt back where the scene placed it' : 'Centre the skirt’s waistband', apply: toggleWaistband }],
+  actions: [{ id: 'fit', label: waistbandLabel, apply: toggleWaistband }],
   walk: (_, to) => bounded(to.x, to.depth),
   draw(ctx, a, drawDoll) { backdrop(ctx, a); drawDoll(); },
   occludes, foreground,
@@ -75,7 +75,7 @@ runStageStudy({
     (paper as unknown as { scene: THREE.Scene }).scene.traverse(o => { if (o.name === 'Paper figure') figure ??= o; });
     const h = figure!.children[10].localToWorld(new THREE.Vector3(0, -(.72 - .0675), 0));
     return { grip, hand: { x: h.x, y: h.y }, gripFromHandPx: Math.hypot(grip.x - h.x, grip.y - h.y) * 148 * t.scale,
-      skirtCentred: skirtCentred(a), ...measure(paper),
+      skirtCentred: skirtCentred(a), skirtSlid: skirtSlid(a), openingSkirt: isOpeningSkirt(a), ...measure(paper),
       tops: Object.fromEntries(['shirt', 'blouse', 'vest'].map(p => { const i = PARTS.indexOf(p), box = paper.bounds.get(p)!; return [p, { worn: a.worn[p], design: a.items[i].foldRecipe?.design, sideCm: a.items[i].paperSize?.sideCm, upperEdge: a.items[i].y + box.max.y, hem: a.items[i].y + box.min.y, halfWidth: box.max.x }]; })) };
   },
 });

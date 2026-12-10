@@ -34,17 +34,32 @@ export const opening = (): Arrangement => ({ version: 2, items: board().items, m
   worn: Object.fromEntries(PARTS.map(p => [p, RAIN_PARTS.includes(p)])), loose: structuredClone(LAY_SPOTS) });
 
 /** The one waist correction offered: the scene centres the skirt's paper on
- * her, but the wrap skirt's waistband sits 0.123 units to one side of that
- * (the Plum waist study's fit A measures the same fold). Sliding the skirt this
- * far puts the waistband under her centre. Nothing is resized or refolded. */
+ * her, but the wrap skirt's waistband sits 0.123 board units to one side of
+ * that (the Plum waist study's fit A measures the same fold). Sliding the skirt
+ * this far puts the waistband under her centre. Nothing is resized or refolded.
+ *
+ * The offset is a fixed measurement of the opening skirt: this fold from this
+ * square. It is not recomputed. Once the skirt is resized or refolded its
+ * waistband is somewhere else, so the button stops offering to centre it and
+ * says why; it can still put a slid skirt back where the scene placed it. */
 export const WAISTBAND_SHIFT = -.123;
-const SKIRT = PARTS.indexOf('skirt'), SKIRT_X = rainBoard().items[SKIRT].x;
-export const skirtCentred = (a: Arrangement) => Math.abs(a.items[SKIRT].x - (SKIRT_X + WAISTBAND_SHIFT)) < 1e-9;
+const SKIRT = PARTS.indexOf('skirt'), OPENING_SKIRT = rainBoard().items[SKIRT], SKIRT_X = OPENING_SKIRT.x;
+/** The same fold from the same square as the skirt the offset was measured on. Its paper may differ. */
+export const isOpeningSkirt = (a: Arrangement) => JSON.stringify(a.items[SKIRT].foldRecipe) === JSON.stringify(OPENING_SKIRT.foldRecipe)
+  && a.items[SKIRT].paperSize?.sideCm === OPENING_SKIRT.paperSize?.sideCm;
+/** Slid by the offset, whatever skirt it now is. */
+export const skirtSlid = (a: Arrangement) => Math.abs(a.items[SKIRT].x - (SKIRT_X + WAISTBAND_SHIFT)) < 1e-9;
+/** True only where the offset is known to centre the waistband. */
+export const skirtCentred = (a: Arrangement) => skirtSlid(a) && isOpeningSkirt(a);
+export const waistbandLabel = (a: Arrangement) => skirtSlid(a) ? 'Skirt back where the scene placed it'
+  : isOpeningSkirt(a) ? 'Centre the skirt’s waistband' : 'Waistband offset: opening skirt only';
 export function toggleWaistband(a: Arrangement): string {
-  const centred = skirtCentred(a);
+  const slid = skirtSlid(a);
+  if (!slid && !isOpeningSkirt(a))
+    return 'Not moved. The 1.2 cm offset was measured on the opening skirt (20 cm, original wrap, narrow band). This skirt has been resized or refolded, so its waistband is somewhere else. Undo or Restore opening brings the opening skirt back.';
   // A new list, so the doll rebuilds. Only the skirt's sideways place changes.
-  a.items = a.items.map((item, i) => i === SKIRT ? { ...item, x: SKIRT_X + (centred ? 0 : WAISTBAND_SHIFT) } : item);
-  return centred ? 'The skirt is back where the rain scene first placed it, its paper centred on her.'
+  a.items = a.items.map((item, i) => i === SKIRT ? { ...item, x: SKIRT_X + (slid ? 0 : WAISTBAND_SHIFT) } : item);
+  return slid ? 'The skirt is back where the rain scene first placed it, its paper centred on her.'
     : 'The skirt slides 1.2 cm so its waistband is centred under her. Its size and fold are unchanged.';
 }
 

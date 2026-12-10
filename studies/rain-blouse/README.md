@@ -71,6 +71,16 @@ waistband.
   no longer sits evenly over her boots.
 - **With the blouse removed,** the centred waistband sits evenly across her
   card; as first placed it stands out on her right.
+- **Only for the opening skirt.** The 0.123 is a fixed measurement of the
+  opening skirt: this fold from a 20 cm square. It is not recomputed.
+  - After the skirt is resized or refolded, the button reads **Waistband
+    offset: opening skirt only**. A press explains and moves nothing, and
+    makes no Undo step.
+  - A skirt that was already slid can always be put back where the scene
+    placed it.
+  - A new paper alone keeps the fold and the square, so the offset still
+    applies.
+  - A saved arrangement is never recentred on reload.
 - **Scope:** the correction lives on this page only. The original opening
   keeps the scene's placement. Applying it to the rain scenes would be a
   recipe change for a later, separate proposal.
