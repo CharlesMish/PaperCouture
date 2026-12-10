@@ -1,0 +1,4 @@
+.which { margin-top: .5rem; }
+.which canvas { display: block; width: 100%; max-width: 480px; height: auto; background: #ece8dc; border-radius: 4px; margin-top: .4rem; }
+.which-legend { list-style: none; padding: 0; margin: .5rem 0; display: flex; flex-wrap: wrap; gap: .35rem .9rem; font-size: .88rem; }
+.which-legend span { display: inline-block; width: .9em; height: .9em; border-radius: 2px; margin-right: .35em; vertical-align: -.1em; }
