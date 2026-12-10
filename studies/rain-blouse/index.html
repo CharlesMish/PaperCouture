@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>A Little Rain · Two tops for the doorway</title><link rel="stylesheet" href="../plum-stage/style.css"><script type="module" src="./main.ts"></script></head>
+<body><main>
+<header><a id="back" href="../index.html">← Paper studies</a><span>Paper Couture <i>/</i> a rain study</span></header>
+<section class="intro"><div><p class="eyebrow">A LITTLE RAIN</p><h1>A blouse for the umbrella arm</h1><p>She opens in her camp-collar shirt. A short-sleeved blouse folded for her arms lies beside her.</p></div>
+<div class="comparison" role="group" aria-label="Compare the setting"><button id="flat" aria-pressed="false">Flat arrangement</button><button id="stage" aria-pressed="true">Shallow stage</button></div></section>
+<div class="workspace">
+<div class="picture"><canvas id="garden" width="1200" height="900" tabindex="0" aria-label="Rain doorway. Drag her head to walk, or a garment to dress her. Arrow keys move the selected piece." aria-describedby="instructions"></canvas><p id="instructions">Drag the shirt off and the blouse on, or use Choose a piece. Drag her head toward the doorway. Choose a piece also reaches anything behind the return. Scenery stays fixed.</p></div>
+<aside aria-label="Arrange the rain scene"><p class="eyebrow">TWO TOPS, ONE DOLL</p><h2>Try the blouse on</h2><p class="invitation">Lay the camp-collar shirt beside her, then put the blouse on. Look at her raised arm, her other arm and her waist, with the umbrella open and closed, here and at the doorway. The lapel vest is there to compare.</p>
+<button id="umbrella" class="primary">Open umbrella</button>
+<div class="walk"><button id="door">Approach the doorway</button><button id="pavement">Back to the pavement</button></div>
+<label for="selected">Choose a piece</label><select id="selected"><option value="doll">Doll and her outfit</option></select>
+<button id="dress" hidden>Put on</button>
+<section id="garment-edit" hidden aria-label="Edit selected garment">
+<label for="paper-size">Paper square (cm)</label>
+<form id="resize"><div class="size-row"><button type="button" id="smaller" aria-label="Reduce paper square by 1 cm">−1</button><input id="paper-size" type="number" min="1" max="30" step="any" inputmode="decimal"><button type="button" id="larger" aria-label="Increase paper square by 1 cm">+1</button></div><button type="submit">Apply paper size</button></form>
+<button id="refold">Paper, pattern &amp; Refold</button>
+<p id="refold-note" class="small">Resize here to see the fit. Refold opens the folding table; Fold and return brings this piece back to her. Cancel keeps it as it was.</p>
+</section>
+<div class="nudges" role="group" aria-label="Move the selected piece"><button data-nudge="left" aria-label="Move left">←</button><button data-nudge="up" aria-label="Move farther back or up">↑</button><button data-nudge="down" aria-label="Move nearer or down">↓</button><button data-nudge="right" aria-label="Move right">→</button></div>
+<p id="depth" class="small"></p>
+<button id="fit">Centre the skirt’s waistband</button>
+<p class="small">The scene centres the skirt’s paper on her, which leaves its waistband 1.2 cm to one side. The camp-collar shirt covers that; a narrower top shows it. This slides the skirt across, and back.</p>
+<div class="actions"><button id="undo" disabled>Undo</button><button id="reset">Restore opening</button></div>
+<button id="photo">Photograph</button>
+<p id="status" role="status" aria-live="polite"></p>
+<p><a id="workshop" href="../../index.html?scene=rain-shelter-planter">Open the separate pinboard →</a></p>
+<details><summary>About this study</summary><p>The rain doll, her pose, skirt, boots, umbrella, papers and doorway are the established ones, and Restore opening always returns to her original outfit. The blouse is a design of its own: its sleeves are the corners of its two panels, shortened by wide strips folded behind, and her arms leave through their lower edges above the elbow. Changing its paper, its size or refolding it keeps it a blouse.</p><p>The blouse fits her from about 20 to 23 cm; 21 cm is the size it was folded for. Smaller, its hem no longer reaches the skirt; larger, its sleeves reach her elbows. It has been checked in the folding simulation only and awaits a trial in real paper. This study has its own save; the rain doorway study and your other scenes stay as they were.</p></details>
+</aside></div>
+<footer>Copper fleck &amp; Slate grain · A study in sleeves</footer>
+</main></body></html>
