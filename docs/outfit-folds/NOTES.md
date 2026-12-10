@@ -26,6 +26,7 @@ The suggestions use the collection's 20 cm reference square. They scale an entir
 - With deeper shoulders the top follows a paper doll's arm line, rather than
   standing about 0.8 cm proud of it, so an outer layer fitted at her neck covers
   it.
+- New tops fold deeper shoulders by default.
 - Tops saved before the choice keep classic shoulders through Refold.
 - See [the Plum shoulder study](../../studies/plum-shoulder/README.md).
 

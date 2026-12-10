@@ -1,18 +1,21 @@
 import { runStageStudy } from '../plum-stage/study';
 import type { PaperDoll } from '../plum-stage/paperDoll';
-import { originalBoard, originalItems, readStored, type Arrangement } from '../plum-stage/garments';
+import { historicalItems, originalBoard, originalItems, readStored, type Arrangement } from '../plum-stage/garments';
 import { backdrop, pavilionBack, pavilionFront, frontAt } from '../pavilion/scenery';
 import { LOOSE_AREA, projection, boundedDoll, depthTravel } from '../pavilion/model';
 import { classify, identify, OWNERS, type Owner } from '../plum-fit/identify';
 import { SHOULDER_FOLDS, shoulderOf, withShoulder } from './shoulders';
 
 /** Plum Blossom: a shoulder fit study. The pavilion's scenery, doll, pose and
- * projection, with the shipped outfit (the centred skirt, fit A) and one
- * change under test: the Oat top's shoulder fold. It opens on the shipped fold;
- * the deeper fold is one step away. */
+ * projection, with the centred skirt (fit A), the capelet and one change under
+ * test: the Oat top's shoulder fold. It opens on the classic fold, the fixed
+ * evidence (`historicalItems`), whatever the scene now ships; the deeper fold,
+ * now the scene's own, is one step away. */
 const SAVE_KEY = 'paper-couture:plum-shoulder-study:1';
-const SHIPPED = originalItems()[0].snapshot;
-const opening = (): Arrangement => ({ version: 2, items: originalItems(), mode: 'stage', doll: { x: 610, depth: 0 },
+const CLASSIC = historicalItems()[0];
+const SHIPPED = CLASSIC.snapshot;
+const items = () => originalItems().map((item, i) => i === 0 ? structuredClone(CLASSIC) : item);
+const opening = (): Arrangement => ({ version: 2, items: items(), mode: 'stage', doll: { x: 610, depth: 0 },
   worn: { top: true, skirt: true, capelet: false },
   loose: { top: { x: 1025, y: 400 }, skirt: { x: 1025, y: 635 }, capelet: { x: 1025, y: 360 } } });
 const shoulder = (a: Arrangement) => shoulderOf(a.items[0], SHIPPED);
@@ -69,7 +72,7 @@ runStageStudy({
   walk: (_, to) => boundedDoll(to.x, to.depth),
   primaryAction: {
     id: 'shoulder',
-    label: a => shoulder(a) === 1 ? 'Back to the shipped shoulder fold' : 'Try the deeper shoulder fold',
+    label: a => shoulder(a) === 1 ? 'Back to the classic shoulder fold' : 'Try the deeper shoulder fold',
     apply(a) {
       // Only the top's folded sheet changes; its place, size and print, the skirt, the capelet and her place are kept.
       const next = shoulder(a) === 1 ? 0 : 1, top = withShoulder(a.items[0], next, SHIPPED);

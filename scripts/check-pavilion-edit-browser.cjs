@@ -30,9 +30,19 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:4173/';
       localStorage.setItem('paper-couture.pinboard.v1','leave-main-board-alone');
     },legacy);
     await page.reload();await page.waitForFunction(()=>window.pavilionStudy);
-    // It keeps the skirt where it was when saved, before the skirt was centred for fresh openings.
-    assert.deepEqual(await state(),{...initial,items:initial.items.map((item,i)=>i===1?{...item,x:-2.7755575615628914e-17}:item)});
+    // It restores the garments of its own time, not today's scene garments: the classic-shouldered top
+    // and the skirt in its earlier place, before fresh openings were centred and deepened.
+    const historical=require('../studies/plum-stage/historical-garments.json').items.map((item,i)=>({...item,x:i===2?0:item.x}));
+    assert.equal(historical[1].x,-2.7755575615628914e-17); assert.deepEqual(historical[0].foldRecipe,{design:'wrap-top'});
+    assert.notDeepEqual(initial.items[0].snapshot,historical[0].snapshot,'fresh openings wear the deeper top');
+    assert.deepEqual(await state(),{...initial,items:historical});
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(pavilionStudy.saveKey)).version),1);
+    // With deeper shoulders now the default, its classic top still refolds unchanged.
+    await page.getByLabel('Choose a piece',{exact:true}).selectOption('top');
+    await button('Paper, pattern & Refold').click();const top=page.frameLocator('.refold-table iframe');await top.getByLabel('Folding steps').waitFor();
+    assert.equal(await top.locator('body').evaluate(()=>new URLSearchParams(location.search).get('shoulder')),'classic','the table opens with the classic shoulders it was folded with');
+    await button('Fold and return').click();await page.locator('.refold-table').waitFor({state:'detached'});
+    assert.deepEqual((await state()).items,historical,'an unchanged Refold keeps the historical top exactly');
     const beforeStorage=await page.evaluate(()=>({...localStorage}));
     await button('Try the capelet on').click();await button('Walk beneath the roof').click();
     await page.getByLabel('Choose a piece',{exact:true}).selectOption('skirt');
@@ -93,6 +103,6 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:4173/';
     await button('Back to the path').click();
     assert.equal(await page.evaluate(()=>localStorage.getItem(pavilionStudy.saveKey)),'newer-tab-save');
     assert.deepEqual(errors,[]);
-    console.log('PASS pavilion resize, actual print refold, cancellation, Undo, exact reload, subsequent refold, shared flat/stage outfit, legacy save and unrelated storage.');
+    console.log('PASS pavilion version 1 save with its historical garments and an unchanged classic-top Refold under the deeper default, resize, actual print refold, cancellation, Undo, exact reload, subsequent refold, shared flat/stage outfit, legacy save and unrelated storage.');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

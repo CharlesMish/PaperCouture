@@ -1,6 +1,6 @@
 import { PaperDoll } from '../plum-stage/paperDoll';
 import { classify, identify, OWNERS } from '../plum-fit/identify';
-import { originalBoard, originalItems } from '../plum-stage/garments';
+import { historicalItems, originalBoard, originalItems } from '../plum-stage/garments';
 import { resizeSnapshot } from '../../src/board/snapshot';
 import { withShoulder } from './shoulders';
 
@@ -13,9 +13,9 @@ interface Spec { topDx?: number; topDy?: number; capeletCm?: number; topCm?: num
 const dolls = new Map<string, { paper: PaperDoll; ids: Record<string, 'top' | 'skirt' | 'capelet'> }>();
 function doll(spec: Spec) {
   const key = JSON.stringify(spec); if (dolls.has(key)) return dolls.get(key)!;
-  const board = originalBoard(), items = originalItems(), parts = ['top', 'skirt', 'capelet'] as const;
+  const board = originalBoard(), items = originalItems().map((item, i) => i === 0 ? historicalItems()[0] : item), parts = ['top', 'skirt', 'capelet'] as const;
   items[0] = { ...items[0], x: items[0].x + (spec.topDx ?? 0), y: items[0].y + (spec.topDy ?? 0) };
-  if (spec.deeper) items[0] = withShoulder(items[0], 1, items[0].snapshot)!;
+  if (spec.deeper) items[0] = withShoulder(items[0], 1, historicalItems()[0].snapshot)!;
   for (const [i, cm] of [[0, spec.topCm], [2, spec.capeletCm]] as const) if (cm && cm !== items[i].paperSize!.sideCm) {
     // As the size controls do: the same folds, uniformly scaled with their print.
     items[i] = { ...items[i], snapshot: resizeSnapshot(items[i].snapshot, cm / items[i].paperSize!.sideCm)!, paperSize: { sideCm: cm } };

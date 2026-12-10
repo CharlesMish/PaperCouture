@@ -22,7 +22,7 @@
   "pieces": [
     {
       "name": "top",
-      "fold": "design=wrap-top",
+      "fold": "design=wrap-top&shoulder=deeper",
       "paper": "oat-linen",
       "turn": 0,
       "square": 18,

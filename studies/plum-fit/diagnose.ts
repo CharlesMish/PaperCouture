@@ -1,7 +1,7 @@
 import { PaperDoll } from '../plum-stage/paperDoll';
 import { resizeSnapshot } from '../../src/board/snapshot';
 import { classify, identify, OWNERS } from './identify';
-import { EARLIER_SKIRT_X, originalBoard, originalItems } from '../plum-stage/garments';
+import { EARLIER_SKIRT_X, historicalItems, originalBoard, originalItems } from '../plum-stage/garments';
 import { FITS, fittedSkirt } from './fits';
 
 /** Render the Plum outfit and its ownership map for a worn set and a fit
@@ -11,7 +11,8 @@ interface Spec { fit?: string; skirtDx?: number; skirtDy?: number; skirtCm?: num
 const dolls = new Map<string, { paper: PaperDoll; ids: Record<string, 'top' | 'skirt' | 'capelet'> }>();
 function doll(spec: Spec) {
   const key = JSON.stringify(spec); if (dolls.has(key)) return dolls.get(key)!;
-  const board = originalBoard(), items = originalItems();
+  const board = originalBoard(), items = historicalItems();
+  items[1] = originalItems()[1];
   if (spec.fit) items[1] = fittedSkirt(items[1], FITS.find(f => f.id === spec.fit)!, EARLIER_SKIRT_X, resizeSnapshot);
   const skirt = items[1];
   skirt.x += spec.skirtDx ?? 0; skirt.y += spec.skirtDy ?? 0;

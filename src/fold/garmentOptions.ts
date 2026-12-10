@@ -37,7 +37,7 @@ export const DEFAULT_OPTIONS: GarmentOptions = {
   broochShape: 'square', silhouette: 'classic', sleeves: 'classic', jacketLength: 'cropped',
   wrap: 'original', band: 'double', vestLength: 'short',
   pleatDepth: 'classic', cuffs: 'plain', skirtLength: 'classic', coatSide: 'reverse', gownSide: 'print', kimonoSide: 'print',
-  zoriSide: 'print', sensuSide: 'print', umbrellaState: 'open', wrapShoulder: 'classic',
+  zoriSide: 'print', sensuSide: 'print', umbrellaState: 'open', wrapShoulder: 'deeper',
 };
 export type DecisionId = keyof GarmentOptions;
 export interface FoldChoice { id: string; name: string }

@@ -93,13 +93,19 @@ const report = {};
       }
     }
 
-    // The pavilion's fresh opening is the fit study's centred fit, pixel for pixel.
+    // The pavilion's fresh opening is the centred skirt (fit A) with the deeper shoulders: the shoulder
+    // study's deeper fold, pixel for pixel. The waist fit study keeps its classic-shouldered evidence, so
+    // its centred fit is the same waist with the classic top: no Oat below the band either way.
     const picture = async (file, hook) => { await page.goto(new URL(file, base).href); await page.waitForFunction(h => window[h], hook); return page.locator('#garden').evaluate(c => c.toDataURL()); };
     const pavilion = await picture('studies/pavilion/index.html', 'pavilionStudy');
+    await page.goto(new URL('studies/plum-shoulder/index.html', base).href); await page.waitForFunction(() => window.plumShoulderStudy);
+    await page.locator('#shoulder').click(); assert.equal(await page.evaluate(() => plumShoulderStudy.inspect().shoulder), 1);
+    assert.equal(await page.locator('#garden').evaluate(c => c.toDataURL()), pavilion, 'the pavilion opens exactly as the shoulder study\'s deeper fold, on the centred skirt');
+    await page.evaluate(() => localStorage.removeItem(plumShoulderStudy.saveKey));
     await page.goto(new URL('studies/plum-fit/index.html', base).href); await page.waitForFunction(() => window.plumFitStudy);
     await page.locator('#fit').click(); assert.equal(await page.evaluate(() => plumFitStudy.inspect().fit), 1);
-    assert.equal(await page.locator('#garden').evaluate(c => c.toDataURL()), pavilion, 'the pavilion opens exactly as the fit study\'s centred fit');
-    assert.equal((await page.evaluate(() => plumFitWhich.measure())).topBelowCm2, 0, 'which the ownership map confirms');
+    assert.notEqual(await page.locator('#garden').evaluate(c => c.toDataURL()), pavilion, 'the waist study keeps its classic-shouldered evidence');
+    assert.equal((await page.evaluate(() => plumFitWhich.measure())).topBelowCm2, 0, 'and its centred fit closes the waist too');
     await page.evaluate(() => localStorage.removeItem(plumFitStudy.saveKey));
 
     // ---- The original scene's pinboard ----
@@ -154,6 +160,6 @@ const report = {};
     assert.deepEqual(errors, []);
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
-    console.log('PASS centred Plum skirt: fresh pinboard scene, pavilion and gate open with the waistband centred and no top below it, capelet on and off, skirt removed and replaced; the pavilion matches the fit study pixel for pixel; resizes keep the skirt\'s x; earlier and player-placed saves reopen as saved.');
+    console.log('PASS centred Plum skirt: fresh pinboard scene, pavilion and gate open with the waistband centred and no top below it, capelet on and off, skirt removed and replaced; the pavilion matches the shoulder study\'s deeper fold pixel for pixel; resizes keep the skirt\'s x; earlier and player-placed saves reopen as saved.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

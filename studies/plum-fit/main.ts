@@ -1,6 +1,6 @@
 import { runStageStudy } from '../plum-stage/study';
 import type { PaperDoll } from '../plum-stage/paperDoll';
-import { EARLIER_SKIRT_X, originalBoard, originalItems, readStored, type Arrangement } from '../plum-stage/garments';
+import { EARLIER_SKIRT_X, historicalItems, originalBoard, originalItems, readStored, type Arrangement } from '../plum-stage/garments';
 import { resizeSnapshot } from '../../src/board/snapshot';
 import { backdrop, pavilionBack, pavilionFront, frontAt } from '../pavilion/scenery';
 import { LOOSE_AREA, projection, boundedDoll, depthTravel } from '../pavilion/model';
@@ -13,7 +13,8 @@ import { classify, identify, waist, OWNERS, type Owner } from './identify';
  * fit, so the chosen centred fit is one step away, as in the comparison. */
 const SAVE_KEY = 'paper-couture:plum-fit-study:1';
 const skirts = () => FITS.map(fit => fittedSkirt(originalItems()[1], fit, EARLIER_SKIRT_X, resizeSnapshot));
-const withFit = (index: number) => { const items = originalItems(); items[1] = skirts()[index]; return items; };
+// Fixed evidence: the top and capelet as first compared (classic shoulders), whatever the scene now ships.
+const withFit = (index: number) => { const items = historicalItems(); items[1] = skirts()[index]; return items; };
 const opening = (): Arrangement => ({ version: 2, items: withFit(0), mode: 'stage', doll: { x: 610, depth: 0 },
   worn: { top: true, skirt: true, capelet: false },
   loose: { top: { x: 1025, y: 400 }, skirt: { x: 1025, y: 635 }, capelet: { x: 1025, y: 360 } } });

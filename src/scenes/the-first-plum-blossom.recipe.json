@@ -8,7 +8,7 @@
     "one": { "x": 0, "y": -0.1, "hair": "bob", "head": -6, "left": 12, "right": 12 }
   },
   "pieces": [
-    { "name": "top", "fold": "design=wrap-top", "paper": "oat-linen", "turn": 0, "square": 18, "on": "one", "y": 0.37 },
+    { "name": "top", "fold": "design=wrap-top&shoulder=deeper", "paper": "oat-linen", "turn": 0, "square": 18, "on": "one", "y": 0.37 },
     { "name": "skirt", "fold": "design=skirt", "paper": "plum-scatter", "placement": "Blossom on the wrap", "square": 20, "on": "one", "x": -0.123, "y": -0.6 },
     { "name": "capelet", "fold": "design=capelet", "paper": "plum-scatter", "placement": "Blossom on one front", "square": 18, "on": "one", "y": 0.53, "laid": { "x": 1.6 } }
   ],

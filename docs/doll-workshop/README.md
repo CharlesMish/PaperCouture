@@ -52,7 +52,8 @@ In **Before the Recital**, choose **Try the coat on**, then **Refold this coat-d
 
 The skirt's waistband is centred on her, flush with the Oat top's sides; the
 [waist fit study](#plum-blossom-a-waist-fit-study) chose this placement (its
-fit A). Fresh openings of this scene, the pavilion and the gate all start
+fit A). The Oat top has deeper shoulders, so a worn capelet covers them (the
+[shoulder fit study](#plum-blossom-a-shoulder-fit-study)). Fresh openings of this scene, the pavilion and the gate all start
 there. A board you saved before keeps its skirt where it was, and nothing
 recentres a skirt you move, resize or Refold. The twig now stands 0.08 units
 further left, so it stays clear of the skirt's hem.
@@ -209,10 +210,16 @@ the Refold table.
   size and a new paper keep the shoulders you chose.
 - **Older tops.** A top saved before the choice existed keeps classic
   shoulders. An unchanged Refold leaves it exactly as saved.
-- **The default** for a newly folded top is still classic.
+- **The default** for a newly folded top is deeper.
+- **Scenes.** The six scenes that wear the top (The First Plum Blossom, its two
+  garden patches, and the three First Tracks boards) record
+  `shoulder=deeper` in their recipes. They were rebuilt after checking each
+  fit: only the top changed.
 
-The **First Tracks** comparison uses the same board with only the top's
-shoulder folds changed:
+The comparison below checks each of those six scenes, with the outer layer
+worn and laid aside. **Classic** is the frozen historical top, so the rebuilt
+scenes cannot change it. On First Tracks, where only the top's shoulder folds
+differ:
 
 - **Coat laid aside:** the classic top stands 1.0 cm beyond her arm line on
   average, and the deeper one 0.2 cm. Her outline runs on from the top's
@@ -223,10 +230,15 @@ shoulder folds changed:
 - **No new bare card** shows at her shoulders (22.3 and 22.5 cm², the same
   neckline).
 
+With the capelet on, the Plum scenes show 29.2 cm² of Oat beyond it with the
+classic top and 4.8 cm² with the deeper one. The remainder is a hairline about
+0.2 cm wide: a capelet fitted at her neck lies that far inside her arm line.
 `scripts/compare-wrap-shoulders-browser.cjs` reproduces these photographs and
 measurements.
 
 ![First Tracks with classic and deeper shoulders, coat laid aside and on, and what changes](wrap-shoulder-first-tracks.jpg)
+
+![The six scenes with classic and deeper shoulders, outer layer aside and on](wrap-shoulder-six-scenes.jpg)
 
 ## A Little Rain at an editable doorway (study)
 

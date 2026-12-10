@@ -23,8 +23,8 @@ export const DEEPER_TOP = deeper as unknown as FrozenPiece;
 
 export interface ShoulderFold { id: 'shipped' | 'deeper'; name: string; summary: string }
 export const SHOULDER_FOLDS: readonly ShoulderFold[] = [
-  { id: 'shipped', name: 'Shipped shoulder fold', summary: 'The Oat top as folded today. Its sloping shoulders stand 0.8 cm proud of her arms, so a line of Oat shows beside the capelet.' },
-  { id: 'deeper', name: 'Deeper shoulder fold', summary: 'The same top with each shoulder corner folded 1.6 mm deeper. Its shoulders follow her arms, and the capelet covers them.' },
+  { id: 'shipped', name: 'Classic shoulder fold', summary: 'The Oat top as the scene first shipped it. Its sloping shoulders stand 0.8 cm proud of her arms, so a line of Oat shows beside the capelet.' },
+  { id: 'deeper', name: 'Deeper shoulder fold', summary: 'The same top with each shoulder corner folded 1.6 mm deeper, as fresh Plum arrangements now start. Its shoulders follow her arms, and the capelet covers them.' },
 ];
 
 const sameGeometry = (a: FrozenPiece, b: FrozenPiece) => a.geometries.length === b.geometries.length

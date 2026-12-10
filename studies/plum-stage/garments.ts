@@ -1,4 +1,5 @@
 import source from '../../src/scenes/the-first-plum-blossom.board.json?raw';
+import historical from './historical-garments.json';
 import { parseBoard, type BoardItem, type BoardState } from '../../src/board/model';
 import { PAPERS } from '../../src/papers';
 
@@ -7,15 +8,21 @@ import { PAPERS } from '../../src/papers';
  * are the workshop's own `BoardItem`s, edited by the same resize and Refold. */
 export const originalBoard = (): BoardState => JSON.parse(source);
 export const originalItems = (): BoardItem[] => originalBoard().items.map((item, i) => ({ ...item, x: i === 2 ? 0 : item.x }));
-/** The garments as they were before the skirt was centred. */
-export const earlierItems = (): BoardItem[] => originalItems().map((item, i) => i === 1 ? { ...item, x: EARLIER_SKIRT_X } : item);
+/** The garments exactly as the scene first shipped them, frozen: the Cross-wrap
+ * top with classic shoulders, the skirt in its earlier place (`EARLIER_SKIRT_X`)
+ * and the capelet. Rebuilding the scene never changes them. They are the
+ * garments of the pavilion's oldest saves and the fixed evidence of the waist
+ * and shoulder studies. */
+export const historicalItems = (): BoardItem[] => structuredClone((historical as unknown as { items: BoardItem[] }).items).map((item, i) => ({ ...item, x: i === 2 ? 0 : item.x }));
+/** The garments as they were before the skirt was centred and the shoulders deepened. */
+export const earlierItems = historicalItems;
 export * from './units';
-import { EARLIER_SKIRT_X, PARTS, clampLoose, type Area, type Arrangement, type DollPlace } from './units';
+import { PARTS, clampLoose, type Area, type Arrangement, type DollPlace } from './units';
 
 /** Validate a stored arrangement. `legacy` accepts the pavilion's version 1,
- * which stored placements only and restores the garments as they were then,
- * with the skirt in its earlier place. Version 2 stores its own garments, so
- * an existing arrangement is never recentred. */
+ * which stored placements only and restores the garments as they were then
+ * (`historicalItems`), not today's scene garments. Version 2 stores its own
+ * garments, so an existing arrangement is never recentred or refolded. */
 export function readStored(raw: string | null, o: { legacy: boolean; loose: Area; doll: (d: DollPlace) => DollPlace }): Arrangement | undefined {
   try {
     const a = JSON.parse(raw ?? 'null');
