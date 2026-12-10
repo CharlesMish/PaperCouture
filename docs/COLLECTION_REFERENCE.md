@@ -66,6 +66,13 @@ Oat linen and Slate grain add quiet companions; Ginkgo pairs is a positionable p
 See [earlier sizes, comparisons and verification](outfit-collection/NOTES.md)
 and the [portable brainstorming brief](outfit-papers/COMMISSION-BRIEF.md).
 
+The Short-sleeved blouse is a study design sized to the rain doll: the camp
+shirt's sequence with wide edge strips folded behind, a narrower body and short
+sleeves that hang along her upper arms. It has ten steps and no fold choices.
+Like the umbrella it is reached through its study, Refold or
+`?design=blouse`, not the general chooser, until it has had a paper trial. See
+[its notes](blouse/NOTES.md).
+
 ## Design and curation studies
 
 Running stitch and Arc study add two papers. Pointed tabard is an experimental

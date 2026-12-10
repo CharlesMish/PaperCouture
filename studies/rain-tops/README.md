@@ -90,7 +90,7 @@ card, to 0 px for all three tops at the opening and doorway, open and closed.
 
 ## Recommendation
 
-**Take the blouse forward.** It is the one that answers the brief. Both
+**Take the blouse forward.** *(Chosen. It is now the design `blouse`, playable in the [Rain blouse study](../rain-blouse/README.md).)* It is the one that answers the brief. Both
 sleeves are real panel corners, the arms leave through their hems above the
 elbow, and the raised forearm and the umbrella are clear. Recipe options and
 editor changes wait until it is chosen.
@@ -124,8 +124,11 @@ are the things to try first:
 
 - whether 2.9 cm strips folded behind stay put once the sleeve corners are
   opened through them;
-- whether a 21 cm square of Slate grain takes the body fold through up to
-  seven layers, the same as the camp shirt;
+- whether a 21 cm square of Slate grain takes the body fold. Its crease
+  passes through three layers for most of its width, and the raised stack is
+  up to eight layers thick near the sleeves, the same count as the camp
+  shirt's thickest place. (An earlier version of this note said "seven
+  layers"; that was the engine's hinge-gap measure, not a count of paper.)
 - that, like the camp shirt, nothing locks the raised body.
 
 The vest's physical notes are its own, in the collection reference.

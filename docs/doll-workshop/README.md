@@ -250,6 +250,27 @@ pieces partly hidden by the return or planter. Her study saves separately.
 The earlier rain boards remain available. See the [rain study notes](../../studies/rain/README.md)
 for the comparison and focused checks.
 
+## A Little Rain: a blouse for the umbrella arm (study)
+
+**Paper studies → Try the blouse at the rain doorway** opens the rain doll in
+her original outfit, with a short-sleeved blouse and the lapel vest beside her.
+Lay the camp-collar shirt aside and put the blouse on: both arms come out
+below its sleeves, above the elbow, and the umbrella stays in her hand.
+
+- **The blouse is a design of its own.** Changing its paper or its size, or
+  refolding it, keeps it a blouse. It fits her from 20 to 23 cm.
+- **Centre the skirt's waistband** slides the skirt 1.2 cm so its waistband
+  sits under her, and back. The scene's own placement is the opening.
+- **Restore opening** returns to the original outfit. The study saves
+  separately; the rain doorway study and the rain scenes are unchanged.
+
+The blouse has been checked in the folding simulation and in a desktop browser
+only. It awaits a trial in real paper. See the
+[study notes](../../studies/rain-blouse/README.md) and the
+[design notes and paper-trial instructions](../blouse/NOTES.md).
+
+![The camp shirt and the blouse at the opening and the doorway, and the waist as placed, corrected and with the blouse removed](rain-blouse-before-after.jpg)
+
 ## Necktie comparison
 
 The [necktie study](../necktie/contrast-study/README.md) shows the studio tie beside a diagonal fold in two papers. On the Oat linen tie, the diagonal fold brings a plum band across the neck. Both versions are ready to compare in the photographs.
