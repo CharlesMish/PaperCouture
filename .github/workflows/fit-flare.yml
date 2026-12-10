@@ -2,11 +2,14 @@ name: Fit-and-flare corrections
 on:
   pull_request:
     branches: [codex/combined-wardrobe-preview, wardrobe/sunray-and-fit-flare, experiment/integrated-studies-20261004, codex/pinboard-composition-space, codex/outfit-proportions-collection, codex/companion-design-studies, main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -31,15 +34,22 @@ jobs:
           PRESERVATION_REPORT: .fit-flare-qa/published-geometry.json
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium
+      - uses: actions/checkout@v6
+        with:
+          ref: 60fa59315333ec2d4c1cf056f7946b1dcef2cbde
+          path: .render-baseline
+      - run: npm ci --prefix .render-baseline && npm run build --prefix .render-baseline
       - name: Inspect motion, print placement, board captures and failure recovery
         env:
           BASE_URL: http://127.0.0.1:5501
           BASELINE_URL: http://127.0.0.1:5591
+          RENDER_BASELINE_URL: http://127.0.0.1:5592
           CAPTURE_DIR: .fit-flare-qa
         run: |
+          npm run preview --prefix .render-baseline -- --host 127.0.0.1 --port 5592 --strictPort > /tmp/render-baseline.log 2>&1 &
           npm run preview -- --host 127.0.0.1 --port 5501 --strictPort > /tmp/fit-flare-preview.log 2>&1 &
           npm run preview --prefix .fit-flare-baseline -- --host 127.0.0.1 --port 5591 --strictPort > /tmp/fit-flare-baseline.log 2>&1 &
-          for port in 5501 5591; do
+          for port in 5501 5591 5592; do
             for i in {1..30}; do curl -fsS http://127.0.0.1:$port/ > /dev/null && break; sleep 1; done
             curl -fsS http://127.0.0.1:$port/ > /dev/null
           done

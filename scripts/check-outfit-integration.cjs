@@ -13,7 +13,7 @@ fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const report = { base, before, baselineHead: 'feb9cc80f5ca0da7ef2e49619665458c2f923c5a', physicalPhoneTested: false,
+  const report = { base, before, baselineHead: 'cb6cfaf58637e041c404521aede7de2e91d9c9c2', physicalPhoneTested: false,
     checks: [], measurements: [], errors: [] };
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', hasTouch: true, acceptDownloads: true });
   const page = await context.newPage(); page.setDefaultTimeout(60000);
@@ -21,7 +21,7 @@ fs.mkdirSync(out, { recursive: true });
   const btn = name => page.getByRole('button', { name, exact: true });
   const settle = () => page.waitForFunction(() => window.paperCouture && !paperCouture.controller.moving
     && paperCouture.view.t === paperCouture.view.target && !paperCouture.displayCam.glide);
-  const load = async query => { const response = await page.goto(base + '/?' + query); assert(response.ok()); await settle(); };
+  const load = async query => { const response = await page.goto(base + '/?studio=1&' + query); assert(response.ok()); await settle(); };
   const open = async () => {
     if (await page.locator('.scene-entrance[open]').isVisible()) {
       await btn('Continue my board').click();
@@ -40,7 +40,7 @@ fs.mkdirSync(out, { recursive: true });
     const [download] = await Promise.all([page.waitForEvent('download'), btn('Save PNG').click()]);
     const filename = path.join(out, name + '.png'); await download.saveAs(filename); const bytes = fs.readFileSync(filename);
     assert.equal(bytes.readUInt32BE(16), 1800); assert.equal(bytes.readUInt32BE(20), 2100);
-    assert.deepEqual(bytes, Buffer.from(expected.split(',')[1], 'base64'), 'Export must equal the rendered scene without selection');
+    assert(bytes.equals(Buffer.from(expected.split(',')[1], 'base64')), 'Export must equal the rendered scene without selection');
     return bytes;
   };
   const metrics = () => page.evaluate(async () => {
@@ -61,29 +61,32 @@ fs.mkdirSync(out, { recursive: true });
   };
   const clearByRemoval = async () => { while ((await state()).items.length) await btn('Remove selected').click(); };
   try {
-    // Frozen legacy captures are the authority for old boards; metadata/defaults must not reinterpret them.
+    // The original PR23 JSON remains exact. Compare its picture to pre-milestone main:
+    // 8721e1b intentionally changed separated pieces from cumulative to overlap-only depth.
+    // The old PR23 renderer therefore has different shadows, despite identical saved paper.
     await context.addInitScript(({ key, fixture }) => { if (localStorage.getItem(key) === null) localStorage.setItem(key, fixture); }, { key, fixture });
     await load(''); await open(); assert.deepEqual(await state(), JSON.parse(fixture));
     assert.equal(await page.evaluate(k => localStorage.getItem(k), key), fixture);
-    const legacyPNG = await exportPNG('legacy-preserved');
+    const legacyPNG = await exportPNG('legacy-preserved'); console.log('CHECK outfit: original fixture and actual PNG export retained');
     assert(await page.getByLabel('Starting square size').isDisabled(), 'Export must keep an unfinished source disabled');
     await page.evaluate(() => { window.outfitOriginalBlob = HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob = function(callback) { callback(null); }; });
     await btn('Save PNG').click(); await page.waitForFunction(() => !paperCouture.pinboard.exporting);
     assert(await page.getByLabel('Starting square size').isDisabled(), 'Failed export must also restore the disabled size state');
     await page.evaluate(() => { HTMLCanvasElement.prototype.toBlob = window.outfitOriginalBlob; });
     assert.equal(await page.evaluate(k => localStorage.getItem(k), key), fixture);
+    console.log('CHECK outfit: failed export preserves the disabled source control');
     if (before) {
       const oldContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', acceptDownloads: true });
       await oldContext.addInitScript(({ key, fixture }) => localStorage.setItem(key, fixture), { key, fixture });
-      const oldPage = await oldContext.newPage(); await oldPage.goto(before); await oldPage.waitForFunction(() => window.paperCouture);
+      const oldPage = await oldContext.newPage(); await oldPage.goto(new URL('?studio=1', before).href); await oldPage.waitForFunction(() => window.paperCouture);
       await oldPage.getByRole('button', { name: /^View board/ }).click();
       const oldPNG = await oldPage.evaluate(() => { const b = paperCouture.pinboard; b.selection.visible = false; b.renderer.setSize(1800, 2100, false); b.renderer.render(b.scene, b.camera); return b.canvas.toDataURL('image/png'); });
-      assert.deepEqual(legacyPNG, Buffer.from(oldPNG.split(',')[1], 'base64'), 'Old captures render pixel-identically to PR23');
-      await oldContext.close();
+      assert(legacyPNG.equals(Buffer.from(oldPNG.split(',')[1], 'base64')), 'Frozen PR23 captures must render pixel-identically to pre-milestone main (cb6cfaf)');
+      await oldContext.close(); console.log('CHECK outfit: frozen fixture matches the pre-milestone renderer');
     }
     const legacy = await state(); await btn('Remove selected').click(); await btn('Undo').click(); assert.deepEqual(await state(), legacy);
     await page.reload(); await settle(); await open(); assert.deepEqual(await state(), legacy);
-    report.checks.push('Published four-piece board loads without rewriting storage, retains exact snapshots/positions/papers, and survives remove/Undo/reload; optional PR23 comparison is pixel-identical.');
+    report.checks.push('Published four-piece board loads without rewriting storage, retains exact snapshots/positions/papers, and survives remove/Undo/reload; comparison to pre-milestone main is pixel-identical.');
     await btn('Return to folding').click(); await load('design=clutch&paper=plum-scatter&step=99&view=display'); await open(); await btn('Pin current piece').click();
     const mixedLegacy = await state(); assert.equal(mixedLegacy.items.length, 5); assert.deepEqual(mixedLegacy.items.slice(0, 4), legacy.items); assert.equal(mixedLegacy.items[4].paperSize.sideCm, 8);
     await page.reload(); await settle(); await open(); assert.deepEqual(await state(), JSON.parse(JSON.stringify(mixedLegacy)));

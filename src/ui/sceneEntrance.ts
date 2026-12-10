@@ -73,7 +73,28 @@ export class SceneEntrance {
     }
     const studies = document.createElement('a'); studies.href = appLink('studies/index.html');
     studies.className = 'scene-studies-link'; studies.textContent = 'Paper studies';
-    page.append(header, intro, this.saved, grid, studies);
+    const editable = document.createElement('section'); editable.className = 'editable-scenes';
+    editable.setAttribute('aria-labelledby', 'editable-scenes-title');
+    const heading = document.createElement('h2'); heading.id = 'editable-scenes-title'; heading.textContent = 'Editable dioramas';
+    const note = document.createElement('p'); note.textContent = 'Dress, refold and walk through a little paper world. Each scene keeps its own arrangement on this device.';
+    const featured = document.createElement('div'); featured.className = 'scene-entrance-grid';
+    const scenes = [
+      ['rain-diorama', 'A Little Rain', 'Try her skirt, open the umbrella and step toward the door.', new URL('../assets/studies/rain-bottom.webp', import.meta.url).href],
+      ['pavilion', 'The First Plum Blossom', 'Try her capelet and walk beneath the pavilion.', new URL('../assets/studies/plum-pavilion.webp', import.meta.url).href],
+      ['recital', 'Before the Recital', 'Choose her gown and coat; leave the spare on the bench or clip.', new URL('../assets/studies/recital-waiting-room.webp', import.meta.url).href],
+      ['tracks', 'First Tracks', 'Find her other mitten and follow the bootprints.', new URL('../assets/studies/first-tracks-stage.webp', import.meta.url).href],
+    ];
+    for (const [path, title, invitation, source] of scenes) {
+      const a = document.createElement('a'); a.className = 'diorama-card'; a.href = appLink(`studies/${path}/index.html`);
+      const image = document.createElement('img'); image.src = source; image.alt = ''; image.width = 1200; image.height = 900;
+      const words = document.createElement('span'); words.className = 'scene-card-words';
+      const label = document.createElement('strong'); label.className = 'scene-card-title'; label.textContent = title;
+      const hint = document.createElement('span'); hint.className = 'scene-card-invitation'; hint.textContent = invitation;
+      words.append(label, hint); a.append(image, words); featured.append(a);
+    }
+    editable.append(heading, note, featured);
+    const pinboards = document.createElement('h2'); pinboards.className = 'pinboard-heading'; pinboards.textContent = 'Pinboard scenes';
+    page.append(header, intro, this.saved, editable, pinboards, grid, studies);
     this.dialog.append(page); parent.append(this.dialog);
     this.dialog.addEventListener('cancel', () => handlers.fold());
   }

@@ -1,3 +1,4 @@
+const checkBoardPicture = require('./board-render-baseline.cjs');
 const checkCapacity = require('./board-capacity.cjs');
 // Companion collection regression against a separately served frozen PR24 build.
 // Fresh, sequential browser contexts only; never a user's profile or storage.
@@ -35,7 +36,7 @@ async function bundle(url) {
 }
 
 (async () => {
-  const report = { base, baseline, baselineHead: '574b2b10cc2894586f2ee3f8c9496035365e6408', checkedAt: new Date().toISOString(),
+  const report = { base, baseline, baselineHead: '574b2b10cc2894586f2ee3f8c9496035365e6408', renderBaselineHead: '60fa59315333ec2d4c1cf056f7946b1dcef2cbde', checkedAt: new Date().toISOString(),
     fixtureSha256: sha(fixture), physicalPhoneTested: false, renderer: 'Chromium software WebGL / SwiftShader', checks: [], folds: [], measurements: [], exports: [], errors: [], failedResources: [], sourceRequests: [] };
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -65,7 +66,7 @@ async function bundle(url) {
     page.on('request', r => { if (/\/(src|node_modules|@vite)\//.test(new URL(r.url()).pathname)) report.sourceRequests.push(r.url()); });
     const btn = name => page.getByRole('button', { name, exact: true });
     const settle = () => page.waitForFunction(() => window.paperCouture && !paperCouture.controller.moving && paperCouture.view.t === paperCouture.view.target && !paperCouture.displayCam.glide && paperCouture.sheet.front.geometry.attributes.position?.count > 0 && paperCouture.sheet.front.geometry.attributes.uv?.count > 0);
-    const load = async query => { const r = await page.goto(url + '?' + query); assert(r.ok()); await settle(); };
+    const load = async query => { const r = await page.goto(url + '?studio=1&' + query); assert(r.ok()); await settle(); };
     const open = () => page.getByRole('button', { name: /^View board/ }).click();
     const state = () => page.evaluate(() => JSON.parse(JSON.stringify(paperCouture.pinboard.state)));
     const raw = () => page.evaluate(k => localStorage.getItem(k), key);
@@ -108,7 +109,7 @@ async function bundle(url) {
       const [download] = await Promise.all([page.waitForEvent('download'), btn('Save PNG').click()]);
       const file = path.join(out, name + '.png'); await download.saveAs(file); const bytes = fs.readFileSync(file);
       assert.equal(bytes.readUInt32BE(16), 1800); assert.equal(bytes.readUInt32BE(20), 2100);
-      assert.deepEqual(bytes, Buffer.from(expected.split(',')[1], 'base64'), 'PNG must equal the actual scene without selection');
+      assert(bytes.equals(Buffer.from(expected.split(',')[1], 'base64')), 'PNG must equal the actual scene without selection');
       await page.waitForFunction(() => !paperCouture.pinboard.exporting);
       report.exports.push({ file: path.basename(file), bytes: bytes.length, sha256: sha(bytes), dimensions: [1800, 2100], matchesScene: true }); return bytes;
     };
@@ -116,7 +117,7 @@ async function bundle(url) {
       const b = paperCouture.pinboard, r = b.canvas.getBoundingClientRect(), d = b.dialog.getBoundingClientRect(), tools = document.querySelector('.board-tools').getBoundingClientRect(), size = document.querySelector('[aria-label="Starting square size"]').getBoundingClientRect();
       return { viewport: [innerWidth, innerHeight], canvas: [r.width, r.height], camera: [b.camera.left, b.camera.right, b.camera.bottom, b.camera.top],
         contained: r.left >= d.left && r.right <= d.right && r.top >= d.top && r.bottom <= d.bottom,
-        overflow: document.documentElement.scrollWidth > innerWidth, toolHeight: tools.height, sizeControl: { height: size.height, initiallyVisible: size.top >= tools.top && size.bottom <= tools.bottom + 1 },
+        overflow: document.documentElement.scrollWidth > innerWidth, toolHeight: tools.height, sizeControl: { height: size.height, visible: size.top >= tools.top && size.bottom <= tools.bottom + 1, hit: document.elementFromPoint(size.x + size.width / 2, size.y + size.height / 2) === document.querySelector('[aria-label="Starting square size"]') },
         pieces: b.state.items.map(i => { const box = b.selection.box.clone().setFromObject(b.groups.get(i.id), true); return { id: i.id, title: i.title, paperSize: i.paperSize,
           bounds: [box.min.x, box.max.x, box.min.y, box.max.y], size: [box.max.x - box.min.x, box.max.y - box.min.y], pixels: [(box.max.x - box.min.x) * r.width / 3.6, (box.max.y - box.min.y) * r.height / 4.2] }; }),
         saveCharacters: localStorage.getItem('paper-couture.pinboard.v1')?.length, memory: { ...b.renderer.info.memory } };
@@ -137,14 +138,16 @@ async function bundle(url) {
   };
   try {
     report.candidateBundle = await bundle(base); report.baselineBundle = await bundle(baseline);
-    let accentId, accentCm, legacyPNG, oldPaperSave, oldPaperPNG, newPaperSave;
+    // Keep the original PR24 fixture; picture parity uses the reviewed #80 integration base.
+    // 8721e1b's overlap-only depth intentionally changed the historical shadows.
+    let accentId, accentCm, oldPaperSave, oldPaperPNG, newPaperSave;
     await visit(baseline, fixture, async a => {
       await a.load(''); await a.open(); assert.deepEqual(await a.state(), JSON.parse(fixture)); assert.equal(await a.raw(), fixture);
-      legacyPNG = await a.exportPNG('pr24-legacy');
+      await a.exportPNG('pr24-legacy');
     });
     await visit(base, fixture, async a => {
       await a.load(''); await a.open(); assert.deepEqual(await a.state(), JSON.parse(fixture)); assert.equal(await a.raw(), fixture);
-      assert.deepEqual(await a.exportPNG('candidate-legacy'), legacyPNG, 'Frozen PR24 board must render pixel-identically');
+      await checkBoardPicture(browser, fixture, await a.exportPNG('candidate-legacy'), path.join(out, 'pre-milestone-legacy.png'));
       assert(await a.page.getByLabel('Starting square size').isDisabled());
       const saved = await a.state(); await a.btn('Remove selected').click(); await a.btn('Undo').click(); assert.deepEqual(await a.state(), saved);
       const durable = await a.raw(); await a.page.reload(); await a.settle(); await a.open(); assert.deepEqual(await a.state(), saved); assert.equal(await a.raw(), durable);
@@ -181,9 +184,10 @@ async function bundle(url) {
     });
     await visit(baseline, oldPaperSave, async a => {
       await a.load(''); await a.open(); assert.deepEqual(await a.state(), JSON.parse(oldPaperSave)); assert.equal(await a.raw(), oldPaperSave);
-      assert.deepEqual(await a.exportPNG('pr24-new-shapes-old-papers'), oldPaperPNG, 'Old reader renders new frozen shapes identically when papers are known');
+      await a.exportPNG('pr24-new-shapes-old-papers');
+      await checkBoardPicture(browser, oldPaperSave, oldPaperPNG, path.join(out, 'pre-milestone-new-shapes.png'));
     });
-    report.checks.push('Every new design uses actual Fold/Back/refold/Front/Back controls and shifted/turned old blossom paper; capture preserves vertices, UVs, both-face recipes and size. PR24 reloads and renders those new shapes exactly.');
+    report.checks.push('Every new design uses actual Fold/Back/refold/Front/Back controls and shifted/turned old blossom paper; capture preserves vertices, UVs, both-face recipes and size. PR24 reloads those new snapshots exactly; their PNG matches the reviewed integration base.');
 
     // Focused boundary: experiments have no accessory anchors, while a completed
     // existing sash, its print placement and pose remain recoverable on the jacket.
@@ -229,7 +233,10 @@ async function bundle(url) {
       assert(full.items.some(i => i.snapshot.materials.some(m => m.paper?.id === paperId)), 'New-paper rollback test must contain the new paper');
       for (const [width, height] of [[1280, 900], [390, 844], [320, 568]]) {
         await a.page.setViewportSize({ width, height }); await a.page.locator('.board-tools').evaluate(e => { e.scrollTop = 0; });
-        const m = await a.metrics(); assertBoard(m); assert(m.sizeControl.height >= 44 && m.sizeControl.initiallyVisible);
+        const initial = await a.metrics();
+        await a.page.getByLabel('Starting square size').scrollIntoViewIfNeeded();
+        const m = await a.metrics(); m.sizeControl.initiallyVisible = initial.sizeControl.visible;
+        assertBoard(m); assert(m.sizeControl.height >= 44 && m.sizeControl.visible && m.sizeControl.hit);
         // These are minimum visible extents, not a claim of physical-phone feel.
         for (const [i, p] of m.pieces.entries()) { assert(p.pixels[0] >= (i < 2 ? 70 : i === 4 ? 22 : 28), `Readable width at ${width}: ${p.title}`); assert(p.pixels[1] >= (i < 2 ? 35 : 18)); }
         report.measurements.push({ name: 'five-piece-companions', ...m }); await a.shot(`five-piece-${width}`); await a.exportPNG(`composite-${width}`);

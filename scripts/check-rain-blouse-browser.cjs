@@ -21,7 +21,7 @@ const out = process.env.OUT_DIR || '/tmp/rain-blouse-check'; fs.mkdirSync(out, {
     const photo = async name => fs.writeFileSync(path.join(out, name + '.png'), Buffer.from((await pixels()).split(',')[1], 'base64'));
     const point = async p => { const b = await page.locator('#garden').boundingBox(); return { x: b.x + p.x * b.width / 1200, y: b.y + p.y * b.height / 900 }; };
     const pick = part => page.evaluate(part => { const c = part === 'doll' ? rainBlouseStudy.head() : rainBlouseStudy.garmentCentre(part); for (let r = 0; r < 300; r += 6) for (let a = 0; a < 24; a++) { const p = { x: c.x + Math.cos(a / 24 * Math.PI * 2) * r, y: c.y + Math.sin(a / 24 * Math.PI * 2) * r }; if (rainBlouseStudy.hit(p.x, p.y) === part) return p; } return null; }, part);
-    const drag = async (from, to) => { assert(from, 'reachable drawn paper'); const a = await point(from), b = await point(to); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 12 }); await page.mouse.up(); };
+    const drag = async (from, to) => { await page.locator('#garden').scrollIntoViewIfNeeded(); assert(from, 'reachable drawn paper'); const a = await point(from), b = await point(to); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 12 }); await page.mouse.up(); };
     const SHIRT = 1, BLOUSE = 5, VEST = 6;
     const close = (a, b, tolerance, label) => assert(Math.abs(a - b) <= tolerance, `${label}: ${a} vs ${b}`);
     /** Same geometry, compared number by number: a resized capture can differ in the last float bit. */

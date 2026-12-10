@@ -1,3 +1,5 @@
+import { pairCandidate, matchedPartner, matchPair } from '../../src/board/pairs';
+import type { BoardState } from '../../src/board/model';
 import { resizeSnapshot } from '../../src/board/snapshot';
 import { openRefoldTable } from '../../src/ui/refoldTable';
 import { appLink } from '../../src/app/links';
@@ -65,10 +67,12 @@ export function runStageStudy(scene: StageScene) {
   const actions = [...(scene.primaryAction ? [scene.primaryAction] : []), ...(scene.actions ?? [])];
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const canvas = $<HTMLCanvasElement>('garden'), ctx = canvas.getContext('2d')!;
-  $<HTMLAnchorElement>('back').href = appLink('studies/index.html', '../../');
+  $<HTMLAnchorElement>('back').href = appLink('studies/index.html#editable-title', '../../');
   $<HTMLAnchorElement>('workshop').href = appLink(scene.workshopPath ?? 'index.html?scene=the-first-plum-blossom', '../../');
   const picker = $<HTMLSelectElement>('selected');
   picker.replaceChildren(new Option('Doll and her outfit', 'doll'), ...parts.map(p => new Option(names[p] ?? p, p)));
+  const pairButton = document.createElement('button'); pairButton.id = 'match-pair'; pairButton.type = 'button';
+  $('garment-edit').append(pairButton);
   const status = $('status'), selected = $<HTMLSelectElement>('selected');
   const clone = (a: Arrangement): Arrangement => structuredClone(a);
   const history: Arrangement[] = [];
@@ -122,6 +126,12 @@ export function runStageStudy(scene: StageScene) {
       ctx.beginPath(); ctx.ellipse(target.x, target.y, 75 * s, 36 * s, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     }
   }
+  const pairBoard = (a: Arrangement) => ({ items: a.items } as BoardState);
+  function matchEdited(a: Arrangement, index: number) {
+    const source = a.items[index], other = matchedPartner(pairBoard(a), source);
+    const next = other && matchPair(source, other);
+    if (next) a.items = a.items.map(i => i === other ? next : i);
+  }
   function describe() {
     $<HTMLButtonElement>('flat').setAttribute('aria-pressed', String(state.mode === 'flat'));
     $<HTMLButtonElement>('stage').setAttribute('aria-pressed', String(state.mode === 'stage'));
@@ -137,11 +147,14 @@ export function runStageStudy(scene: StageScene) {
     if (part !== 'doll') {
       const item = state.items[parts.indexOf(part)];
       $<HTMLInputElement>('paper-size').value = String(item.paperSize!.sideCm);
+      pairButton.hidden = !pairCandidate(pairBoard(state), item);
+      pairButton.textContent = item.pair?.matched ? 'Unlink this pair' : 'Match this pair';
+      pairButton.setAttribute('aria-pressed', String(!!item.pair?.matched));
     }
     $('depth').textContent = part === 'doll' ? scene.dollHint(state, paper)
-      : `${names[part]} · ${state.worn[part] ? 'on the doll' : 'laid beside her'}. Put on / lay beside her also works behind a post.`;
+      : `${state.items[parts.indexOf(part)].title} · ${state.worn[part] ? 'on the doll' : 'laid beside her'}. Put on / lay beside her also works behind a post.`;
     $<HTMLButtonElement>('undo').disabled = !history.length;
-    canvas.setAttribute('aria-label', scene.canvasLabel(state, parts.filter(p => state.worn[p]).map(p => names[p]).join(', ') || 'no garments'));
+    canvas.setAttribute('aria-label', scene.canvasLabel(state, parts.filter(p => state.worn[p]).map(p => state.items[parts.indexOf(p)].title).join(', ') || 'no garments'));
   }
   function save() {
     try {
@@ -232,6 +245,16 @@ export function runStageStudy(scene: StageScene) {
   for (const [id, delta] of [['smaller', -1], ['larger', 1]] as const) $(id).onclick = () => {
     sizeInput.value = String(clamp((Number(sizeInput.value) || 18) + delta, 1, 30));
   };
+  pairButton.onclick = () => {
+    const index = parts.indexOf(selected.value); if (index < 0) return;
+    const source = state.items[index], other = pairCandidate(pairBoard(state), source); if (!other) return;
+    const matched = !source.pair?.matched;
+    change(() => {
+      const pair = { id: source.pair?.id ?? source.id, matched };
+      state.items = state.items.map(i => i.id === source.id || i.id === other.id ? { ...i, pair: { ...pair } } : i);
+      if (matched) matchEdited(state, index);
+    }, matched ? 'Pair matched. Paper, print and size follow together; each piece keeps its position and angle.' : 'Pair unlinked. Edit each piece separately.');
+  };
   $('resize').onsubmit = e => {
     e.preventDefault(); const part = selected.value as Selection; if (part === 'doll') return;
     const index = parts.indexOf(part), item = state.items[index], side = Math.round(Number(sizeInput.value) * 100) / 100;
@@ -240,7 +263,7 @@ export function runStageStudy(scene: StageScene) {
     if (!snapshot) { status.textContent = 'Choose a closer size for this garment.'; return; }
     // The same upper-edge anchor as the workshop: the skirt keeps its waistband.
     const top = paper.bounds.get(part)!.max.y;
-    change(() => { state.items = state.items.map((old, i) => { if (i !== index) return old; const next = { ...old, snapshot, paperSize: { ...old.paperSize!, sideCm: side, ...(old.paperSize?.companionCm ? { companionCm: old.paperSize.companionCm.map(cm => Math.round(cm * ratio * 100) / 100) } : {}) }, y: old.y + top * (1 - ratio) }; return scene.replacement?.(old, next, 'resize') ?? next; }); },
+    change(() => { state.items = state.items.map((old, i) => { if (i !== index) return old; const next = { ...old, snapshot, paperSize: { ...old.paperSize!, sideCm: side, ...(old.paperSize?.companionCm ? { companionCm: old.paperSize.companionCm.map(cm => Math.round(cm * ratio * 100) / 100) } : {}) }, y: old.y + top * (1 - ratio) }; return scene.replacement?.(old, next, 'resize') ?? next; }); matchEdited(state, index); },
       `${names[part]} fitted from a ${side} cm square. Her place and outfit are kept; Undo restores the size.`);
   };
   $('refold').onclick = () => {
@@ -250,7 +273,9 @@ export function runStageStudy(scene: StageScene) {
     openRefoldTable(item, item.foldRecipe, (title, snapshot, foldRecipe) => {
       const candidate = clone(state);
       candidate.items = state.items.map((old, i) => i === index ? (scene.replacement?.(old, { ...old, title, snapshot, foldRecipe }, 'refold') ?? { ...old, title, snapshot, foldRecipe }) : old);
-      if (scene.validate) { paper.setItems(candidate.items); paper.update(candidate.worn, candidate.mode === 'flat'); const problem = scene.validate(candidate, paper); sync(); if (problem) return problem; }
+      matchEdited(candidate, index);
+      // Keep a valid candidate rendered for commit; restore the old wardrobe only on rejection.
+      if (scene.validate) { paper.setItems(candidate.items); paper.update(candidate.worn, candidate.mode === 'flat'); const problem = scene.validate(candidate, paper); if (problem) { sync(); return problem; } }
       change(() => { state = candidate; },
         `${names[part]} returned to the scene. Her position, outfit and layers are kept. Undo restores the previous fold.`);
     }, appLink('index.html', '../../'));

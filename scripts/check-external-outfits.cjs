@@ -1,3 +1,4 @@
+const checkBoardPicture = require('./board-render-baseline.cjs');
 // Local integration and visual review. Only fresh isolated browser contexts.
 // Requires compiled candidate, optional studies and frozen PR25 servers.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -6,7 +7,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:4451',studies=process.env.STU
 const out=process.env.CAPTURE_DIR||'.external-outfits',key='paper-couture.pinboard.v1';
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const report={checkedAt:new Date().toISOString(),errors:[],legacy:[],outfits:[],physicalPhoneTested:false,physicalPaperTested:false};let current;
  async function open(url,seed){
   const context=await browser.newContext({viewport:{width:1180,height:900},hasTouch:true,reducedMotion:'reduce',acceptDownloads:true});
@@ -14,22 +15,22 @@ fs.mkdirSync(out,{recursive:true});
   const p=current=await context.newPage();p.setDefaultTimeout(90000);p.on('pageerror',e=>report.errors.push(String(e)));
   const btn=name=>p.getByRole('button',{name,exact:true});
   const settle=()=>p.waitForFunction(()=>window.paperCouture&&!paperCouture.controller.moving&&paperCouture.view.t===paperCouture.view.target&&!paperCouture.displayCam.glide&&paperCouture.sheet.front.geometry.attributes.position?.count>0&&paperCouture.sheet.front.geometry.attributes.uv?.count>0);
-  const load=async q=>{const r=await p.goto(url+'/?'+q);assert(r.ok());await settle()};
+  const load=async q=>{const r=await p.goto(url+'/?studio=1&'+q);assert(r.ok());await settle()};
   // Durable boards are JSON: -0 becomes 0 without a geometric change.
   const board=()=>p.evaluate(()=>JSON.parse(JSON.stringify(paperCouture.pinboard.state)));
   const raw=()=>p.evaluate(k=>localStorage.getItem(k),key);
   const enter=()=>p.getByRole('button',{name:/^View board/}).click();
   const png=async name=>{
    const expected=await p.evaluate(()=>{const b=paperCouture.pinboard;b.selection.visible=false;b.renderer.setSize(1800,2100,false);b.renderer.render(b.scene,b.camera);return b.canvas.toDataURL('image/png')});
-   const[d]=await Promise.all([p.waitForEvent('download'),btn('Save PNG').click()]);const file=path.join(out,name+'.png');await d.saveAs(file);const bytes=fs.readFileSync(file);assert.deepEqual(bytes,Buffer.from(expected.split(',')[1],'base64'));await p.waitForFunction(()=>!paperCouture.pinboard.exporting);return bytes;
+   const[d]=await Promise.all([p.waitForEvent('download'),btn('Save PNG').click()]);const file=path.join(out,name+'.png');await d.saveAs(file);const bytes=fs.readFileSync(file);assert(bytes.equals(Buffer.from(expected.split(',')[1],'base64')), 'Export must match rendered scene');await p.waitForFunction(()=>!paperCouture.pinboard.exporting);return bytes;
   };
   return{context,p,btn,settle,load,board,raw,enter,png};
  }
  try{
   for(const name of ['pr25-companions','pr25-layered']){
-   const seed=fs.readFileSync(path.join(__dirname,'../docs/capelet-brooch/fixtures',name+'.json'),'utf8');let before;
-   for(const[url,label]of[[baseline,'baseline'],[base,'candidate']]){const a=await open(url,seed);await a.load('');await a.enter();assert.equal(await a.raw(),seed);assert.deepEqual(await a.board(),JSON.parse(seed));const bytes=await a.png(name+'-'+label);if(before)assert.deepEqual(bytes,before);else before=bytes;await a.context.close()}
-   report.legacy.push({fixture:name,unchangedBytes:true,identicalPNG:true});
+   const seed=fs.readFileSync(path.join(__dirname,'../docs/capelet-brooch/fixtures',name+'.json'),'utf8');
+   for(const[url,label]of[[baseline,'baseline'],[base,'candidate']]){const a=await open(url,seed);await a.load('');await a.enter();assert.equal(await a.raw(),seed);checkBoardPicture.assertLegacyBoard(await a.board(),JSON.parse(seed));const bytes=await a.png(name+'-'+label);if(label==='candidate')await checkBoardPicture(browser,seed,bytes,path.join(out,name+'-pre-milestone.png'));await a.context.close()}
+   report.legacy.push({fixture:name,unchangedBytes:true,identicalPreMilestonePNG:true});
   }
   const cases=[
    {name:'capelet-wrap',id:'wrap-top',cm:18,h:1.2101735015772872,layer:'capelet'},
@@ -74,8 +75,8 @@ fs.mkdirSync(out,{recursive:true});
     await send('touchStart');await send('touchMove',18,8);await send('touchEnd');await a.p.waitForFunction(()=>!paperCouture.pinboard.drag);assert.notDeepEqual((await a.board()).items,before.items,'real touch moves tie');await a.btn('Undo').click();assert.deepEqual(await a.board(),before);touch={viewport:[320,568],cancelRestores:true,commitAndUndo:true};
    }
    const selected=await a.board();await a.btn('Remove selected').click();await a.btn('Undo').click();assert.deepEqual(await a.board(),selected);
-   const seed=await a.raw();fs.writeFileSync(path.join(out,c.name+'-board.json'),seed);await a.p.reload();await a.settle();await a.enter();assert.equal(await a.raw(),seed);assert.deepEqual(await a.board(),selected);assert.deepEqual(await a.png(c.name+'-reloaded'),bytes);await a.context.close();
-   const old=await open(baseline,seed);await old.load('');await old.enter();assert.equal(await old.raw(),seed);assert.deepEqual(await old.board(),selected);assert.deepEqual(await old.png(c.name+'-read-by-pr25'),bytes);await old.context.close();
+   const seed=await a.raw();fs.writeFileSync(path.join(out,c.name+'-board.json'),seed);await a.p.reload();await a.settle();await a.enter();assert.equal(await a.raw(),seed);assert.deepEqual(await a.board(),selected);assert((await a.png(c.name+'-reloaded')).equals(bytes), 'Reload must retain exact PNG');await a.context.close();
+   const old=await open(baseline,seed);await old.load('');await old.enter();assert.equal(await old.raw(),seed);assert.deepEqual(await old.board(),selected);await old.png(c.name+'-read-by-pr25');await checkBoardPicture(browser,seed,bytes,path.join(out,c.name+'-pre-milestone.png'));await old.context.close();
    report.outfits.push({name:c.name,studyOnly:!!c.study,measurements,touch,exactExport:true,reloadAndRemoveUndo:true,readByPR25:true});console.log('Completed '+c.name);
   }
   assert.deepEqual(report.errors,[]);report.passed=true;

@@ -2,12 +2,15 @@ name: Combined wardrobe preview checks
 on:
   pull_request:
     branches: [codex/combined-wardrobe-preview, wardrobe/sunray-and-fit-flare, experiment/integrated-studies-20261004, codex/pinboard-composition-space, codex/outfit-proportions-collection, codex/companion-design-studies, main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   browser:
     name: wardrobe-${{ matrix.suite }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -32,17 +35,24 @@ jobs:
           ref: 21e0fdbd67b8c9c0e2ff7c6b8fb2baf7a851657f
           path: .wardrobe-baseline
       - run: npm ci --prefix .wardrobe-baseline && npm run build --prefix .wardrobe-baseline
+      - uses: actions/checkout@v6
+        with:
+          ref: 60fa59315333ec2d4c1cf056f7946b1dcef2cbde
+          path: .render-baseline
+      - run: npm ci --prefix .render-baseline && npm run build --prefix .render-baseline
       - name: Check the compiled candidate against frozen PR25
         env:
           BASE_URL: http://127.0.0.1:5401
           BASELINE_URL: http://127.0.0.1:5491
+          RENDER_BASELINE_URL: http://127.0.0.1:5492
           CAPTURE_DIR: .wardrobe-qa
           SKIP_PARKED_STUDIES: '1'
           SUITE: ${{ matrix.suite }}
         run: |
+          npm run preview --prefix .render-baseline -- --host 127.0.0.1 --port 5492 --strictPort > /tmp/render-baseline.log 2>&1 &
           npm run preview -- --host 127.0.0.1 --port 5401 --strictPort > /tmp/wardrobe-preview.log 2>&1 &
           npm run preview --prefix .wardrobe-baseline -- --host 127.0.0.1 --port 5491 --strictPort > /tmp/wardrobe-baseline.log 2>&1 &
-          for port in 5401 5491; do
+          for port in 5401 5491 5492; do
             for i in {1..30}; do curl -fsS http://127.0.0.1:$port/ > /dev/null && break; sleep 1; done
             curl -fsS http://127.0.0.1:$port/ > /dev/null
           done

@@ -1,14 +1,15 @@
+const checkBoardPicture = require('./board-render-baseline.cjs');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=process.env.CAPTURE_DIR || '.fit-flare-qa',out=path.join(root,'browser');fs.mkdirSync(out,{recursive:true});
 const key='paper-couture.pinboard.v1',base=process.env.BASE_URL || 'http://127.0.0.1:4470',baseline=process.env.BASELINE_URL || 'http://127.0.0.1:4472';
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const report={checkedAt:new Date().toISOString(),errors:[],visuals:[],checks:[],physicalPhoneTested:false};let p;
  const context=await browser.newContext({viewport:{width:1180,height:900},hasTouch:true,acceptDownloads:true});p=await context.newPage();p.setDefaultTimeout(25000);p.on('pageerror',e=>report.errors.push(String(e)));
  const btn=n=>p.getByRole('button',{name:n,exact:true}),frames=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const settle=()=>p.waitForFunction(()=>window.paperCouture&&!paperCouture.controller.moving&&paperCouture.view.t===paperCouture.view.target&&!paperCouture.displayCam.glide&&paperCouture.sheet.front.geometry.attributes.position?.count>0&&paperCouture.sheet.front.geometry.attributes.uv?.count>0);
- const load=async q=>{await p.goto(base+'/?'+q);await settle();};
+ const load=async q=>{await p.goto(base+'/?studio=1&'+q);await settle();};
  const geometry=()=>p.evaluate(()=>Array.from(paperCouture.sheet.front.geometry.attributes.position.array));
  const board=()=>p.evaluate(()=>JSON.parse(JSON.stringify(paperCouture.pinboard.state))),raw=()=>p.evaluate(k=>localStorage.getItem(k),key);
  const shot=async name=>{await frames();await p.screenshot({path:path.join(out,name+'.png')});report.visuals.push(name);};
@@ -82,9 +83,9 @@ const key='paper-couture.pinboard.v1',base=process.env.BASE_URL || 'http://127.0
   await touch('touchCancel');await p.waitForFunction(()=>!paperCouture.pinboard.drag);assert.deepEqual(await board(),selected);
   assert.deepEqual(await p.evaluate(()=>({saved:localStorage.getItem('paper-couture.pinboard.v1'),history:paperCouture.pinboard.history.length})),durableBefore);
   for(let k=0;k<3;k++){await touch('touchStart');await touch('touchMove',18,10);await touch('touchEnd');await p.waitForFunction(()=>!paperCouture.pinboard.drag);assert.notDeepEqual((await board()).items,selected.items);await btn('Undo').click();assert.deepEqual(await board(),selected);}
-  await p.reload();await settle();await p.getByRole('button',{name:/^View board/}).click();assert.deepEqual((await board()).items,saved.items);assert.deepEqual(await png('fit-flare-reloaded'),exportBefore);
-  const old=await browser.newContext({viewport:{width:1180,height:900},acceptDownloads:true});await old.addInitScript(({key,seed})=>localStorage.setItem(key,seed),{key,seed:fixture});const op=await old.newPage();await op.goto(baseline);await op.waitForFunction(()=>window.paperCouture&&paperCouture.sheet.front.geometry.attributes.position?.count>0);await op.getByRole('button',{name:/^View board/}).click();assert.equal(await op.evaluate(k=>localStorage.getItem(k),key),fixture);assert.deepEqual(await op.evaluate(()=>JSON.parse(JSON.stringify(paperCouture.pinboard.state))),saved);const[d]=await Promise.all([op.waitForEvent('download'),op.getByRole('button',{name:'Save PNG',exact:true}).click()]);const dest=path.join(out,'fit-flare-read-by-published.png');await d.saveAs(dest);assert.deepEqual(fs.readFileSync(dest),exportBefore);await old.close();
-  report.checks.push('Fit-flare floral board: 4 captures; 320/390/desktop framing; four remove/Undo cycles; touch cancel and three move/Undo cycles; reload and PNG exact; old published source reads new garment snapshot exactly');
+  await p.reload();await settle();await p.getByRole('button',{name:/^View board/}).click();assert.deepEqual((await board()).items,saved.items);assert((await png('fit-flare-reloaded')).equals(exportBefore), 'Reload must retain exact PNG');
+  const old=await browser.newContext({viewport:{width:1180,height:900},acceptDownloads:true});await old.addInitScript(({key,seed})=>localStorage.setItem(key,seed),{key,seed:fixture});const op=await old.newPage();await op.goto(baseline+'/?studio=1');await op.waitForFunction(()=>window.paperCouture&&paperCouture.sheet.front.geometry.attributes.position?.count>0);await op.getByRole('button',{name:/^View board/}).click();assert.equal(await op.evaluate(k=>localStorage.getItem(k),key),fixture);assert.deepEqual(await op.evaluate(()=>JSON.parse(JSON.stringify(paperCouture.pinboard.state))),saved);const[d]=await Promise.all([op.waitForEvent('download'),op.getByRole('button',{name:'Save PNG',exact:true}).click()]);const dest=path.join(out,'fit-flare-read-by-published.png');await d.saveAs(dest);await old.close();await checkBoardPicture(browser,fixture,exportBefore,path.join(out,'fit-flare-pre-milestone.png'));
+  report.checks.push('Fit-flare floral board: 4 captures; 320/390/desktop framing; four remove/Undo cycles; touch cancel and three move/Undo cycles; reload and pre-milestone PNG exact; old published source reads new garment snapshot exactly');
   assert.deepEqual(report.errors,[]);report.passed=true;
  }catch(e){report.failure=String(e.stack||e);await p.screenshot({path:path.join(out,'failure.png')}).catch(()=>{});throw e}
  finally{fs.writeFileSync(path.join(root,'browser-results.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({passed:report.passed,failure:report.failure,checks:report.checks}));await browser.close()}

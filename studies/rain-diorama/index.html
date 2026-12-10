@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>A Little Rain · At the rain doorway</title><link rel="stylesheet" href="../plum-stage/style.css"><script type="module" src="./main.ts"></script></head>
+<body><main>
+<header><a id="back" href="../index.html">← Paper studies</a><span>Paper Couture <i>/</i> editable scenes</span></header>
+<section class="intro"><div><p class="eyebrow">A LITTLE RAIN</p><h1>At the rain doorway</h1><p>Dress for a little rain, open her umbrella and step toward the doorway.</p></div>
+<div class="comparison" role="group" aria-label="Compare the setting"><button id="flat" aria-pressed="false">Flat arrangement</button><button id="stage" aria-pressed="true">Shallow stage</button></div></section>
+<div class="workspace">
+<div class="picture"><canvas id="garden" width="1200" height="900" tabindex="0" aria-label="Rain doorway. Drag her head to walk, or a garment to dress her. Arrow keys move the selected piece." aria-describedby="instructions"></canvas><p id="instructions">Try the other skirt or change a paper. Drag her head toward the doorway. Choose a piece also reaches anything behind the return. Scenery stays fixed.</p></div>
+<aside aria-label="Arrange the rain scene"><p class="eyebrow">A LITTLE RAIN</p><h2>Ready to step outside?</h2><p class="invitation">Choose her skirt, dress her, then open the umbrella. Her folded clothes travel with her.</p><button id="outfit" class="primary">Try the pleated skirt</button>
+<button id="umbrella" class="primary">Open umbrella</button>
+<div class="walk"><button id="door">Approach the doorway</button><button id="pavement">Back to the pavement</button></div>
+<label for="selected">Choose a piece</label><select id="selected"><option value="doll">Doll and her outfit</option></select>
+<button id="dress" hidden>Put on</button>
+<section id="garment-edit" hidden aria-label="Edit selected garment">
+<label for="paper-size">Paper square (cm)</label>
+<form id="resize"><div class="size-row"><button type="button" id="smaller" aria-label="Reduce paper square by 1 cm">−1</button><input id="paper-size" type="number" min="1" max="30" step="any" inputmode="decimal"><button type="button" id="larger" aria-label="Increase paper square by 1 cm">+1</button></div><button type="submit">Apply paper size</button></form>
+<button id="refold">Paper, pattern &amp; Refold</button>
+<p id="refold-note" class="small">Resize here to see the fit. Refold opens the folding table; Fold and return brings this piece back to her. Cancel keeps it as it was.</p>
+</section>
+<div class="nudges" role="group" aria-label="Move the selected piece"><button data-nudge="left" aria-label="Move left">←</button><button data-nudge="up" aria-label="Move farther back or up">↑</button><button data-nudge="down" aria-label="Move nearer or down">↓</button><button data-nudge="right" aria-label="Move right">→</button></div>
+<p id="depth" class="small"></p>
+<div class="actions"><button id="undo" disabled>Undo</button><button id="reset">Restore opening</button></div>
+<button id="photo">Photograph</button>
+<p id="status" role="status" aria-live="polite"></p>
+<p><a id="workshop" href="../../index.html?scene=rain-shelter-planter">Open the separate pinboard →</a></p>
+<details><summary>About this scene</summary><p>The short-sleeved blouse is tucked behind the wrap skirt. Both skirts and all clothing remain editable. This scene keeps its own arrangement; the original rain boards and comparison studies keep theirs.</p><p>The blouse fits this pose at 20–23 cm. Other sizes are available to explore. Its construction has been checked in the folding simulation, but has not been folded in real paper.</p></details>
+</aside></div>
+<footer>Slate grain &amp; Oat linen · A Little Rain</footer>
+</main></body></html>

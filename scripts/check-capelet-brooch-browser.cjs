@@ -1,3 +1,4 @@
+const checkBoardPicture = require('./board-render-baseline.cjs');
 // Local follow-up against the frozen reviewed PR25 build. Fresh contexts only.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
@@ -7,7 +8,7 @@ const out = process.env.CAPTURE_DIR || '.capelet-brooch-qa';
 const key = 'paper-couture.pinboard.v1', sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 fs.mkdirSync(out, { recursive: true });
 (async () => {
-  const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_EXECUTABLE_PATH, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const result = { base, baseline, baselineHead: '21e0fdbd67b8c9c0e2ff7c6b8fb2baf7a851657f', errors: [], checks: [], outfits: [], exports: [], physicalPhoneTested: false, physicalPaperTested: false };
   async function visit(url, seed, work) {
     const context = await browser.newContext({ viewport: { width: 1100, height: 800 }, reducedMotion: 'reduce', hasTouch: true, acceptDownloads: true });
@@ -15,7 +16,7 @@ fs.mkdirSync(out, { recursive: true });
     const page = await context.newPage(); page.setDefaultTimeout(60000); page.on('pageerror', e => result.errors.push(String(e)));
     const btn = name => page.getByRole('button', { name, exact: true });
     const settle = () => page.waitForFunction(() => window.paperCouture && !paperCouture.controller.moving && paperCouture.view.t === paperCouture.view.target && !paperCouture.displayCam.glide && paperCouture.sheet.front.geometry.attributes.position?.count > 0 && paperCouture.sheet.front.geometry.attributes.uv?.count > 0);
-    const load = async query => { assert((await page.goto(url + '/?' + query)).ok()); await settle(); };
+    const load = async query => { assert((await page.goto(url + '/?studio=1&' + query)).ok()); await settle(); };
     const state = () => page.evaluate(() => JSON.parse(JSON.stringify(paperCouture.pinboard.state)));
     const raw = () => page.evaluate(k => localStorage.getItem(k), key);
     const open = () => page.getByRole('button', { name: /^View board/ }).click();
@@ -30,7 +31,7 @@ fs.mkdirSync(out, { recursive: true });
     const exportPNG = async name => {
       const expected = await page.evaluate(() => { const b = paperCouture.pinboard; b.selection.visible = false; b.renderer.setSize(1800, 2100, false); b.renderer.render(b.scene, b.camera); return b.canvas.toDataURL('image/png'); });
       const [download] = await Promise.all([page.waitForEvent('download'), btn('Save PNG').click()]); const target = path.join(out, name + '.png'); await download.saveAs(target);
-      const bytes = fs.readFileSync(target); assert.deepEqual(bytes, Buffer.from(expected.split(',')[1], 'base64')); await page.waitForFunction(() => !paperCouture.pinboard.exporting);
+      const bytes = fs.readFileSync(target); assert(bytes.equals(Buffer.from(expected.split(',')[1], 'base64')), 'Export must match rendered scene'); await page.waitForFunction(() => !paperCouture.pinboard.exporting);
       result.exports.push({ name, sha256: sha(bytes), dimensions: [bytes.readUInt32BE(16), bytes.readUInt32BE(20)], matchesScene: true }); return bytes;
     };
     const recipe = () => page.evaluate(() => ({ paper: paperCouture.paperId, turn: paperCouture.quarterTurns, position: paperCouture.printPosition }));
@@ -40,16 +41,16 @@ fs.mkdirSync(out, { recursive: true });
   }
   try {
     for (const fixture of ['companions', 'layered']) {
-      const source = path.join(__dirname, '../docs/capelet-brooch/fixtures/pr25-' + fixture + '.json'), raw = fs.readFileSync(source, 'utf8'); let oldPNG;
+      const source = path.join(__dirname, '../docs/capelet-brooch/fixtures/pr25-' + fixture + '.json'), raw = fs.readFileSync(source, 'utf8');
       for (const [name, url] of [['before', baseline], ['after', base]]) await visit(url, raw, async a => {
-        await a.load(''); await a.open(); assert.deepEqual(await a.state(), JSON.parse(raw)); assert.equal(await a.raw(), raw);
-        const bytes = await a.exportPNG('legacy-' + fixture + '-' + name); if (name === 'before') oldPNG = bytes; else assert.deepEqual(bytes, oldPNG, 'PR25 saved capture must stay pixel-identical');
+        await a.load(''); await a.open(); checkBoardPicture.assertLegacyBoard(await a.state(), JSON.parse(raw)); assert.equal(await a.raw(), raw);
+        const bytes = await a.exportPNG('legacy-' + fixture + '-' + name); if (name === 'after') await checkBoardPicture(browser, raw, bytes, path.join(out, 'pre-milestone-' + fixture + '.png'));
         const before = await a.state(); await a.btn('Remove selected').click(); await a.btn('Undo').click(); assert.deepEqual(await a.state(), before);
         await a.page.reload(); await a.settle(); await a.open(); assert.deepEqual(await a.state(), before);
       });
       assert.equal(fs.readFileSync(source, 'utf8'), raw);
     }
-    result.checks.push('Both frozen PR25 five-piece boards retain exact saved geometry, materials, sizes, offsets and layer order; baseline/candidate PNGs are byte-identical; remove/Undo and reload pass.');
+    result.checks.push('Both frozen PR25 five-piece boards retain exact saved geometry, materials, sizes, offsets and layer order; integration-base/candidate PNGs are byte-identical; remove/Undo and reload pass.');
     console.log('PR25 capture preservation passed');
 
     for (const [id, shape] of [['capelet', 'square'], ['framed-brooch', 'square'], ['framed-brooch', 'rectangle']]) await visit(base, undefined, async a => {
@@ -117,8 +118,8 @@ fs.mkdirSync(out, { recursive: true });
         }
       }
     });
-    await visit(baseline, newSave, async a => { await a.load(''); await a.open(); assert.equal(await a.raw(), newSave); assert.deepEqual(await a.state(), JSON.parse(newSave)); assert.deepEqual(await a.exportPNG('pr25-reads-new-rectangle-outfit'), newPNG); });
-    result.checks.push('Complete top/skirt/hat/capelet/brooch outfit: before 6cm, candidate 3.6/4.5/5.4cm squares and rectangles at desktop/390/320. Existing four captures stay exact through size and real Revisit shape changes. Default 4.5cm accents remain >=24×21px at 320; <46% of hat width. PR25 reads new rectangle outfit pixel-identically.');
+    await visit(baseline, newSave, async a => { await a.load(''); await a.open(); assert.equal(await a.raw(), newSave); assert.deepEqual(await a.state(), JSON.parse(newSave)); await a.exportPNG('pr25-reads-new-rectangle-outfit'); await checkBoardPicture(browser, newSave, newPNG, path.join(out, 'pre-milestone-rectangle.png')); });
+    result.checks.push('Complete top/skirt/hat/capelet/brooch outfit: before 6cm, candidate 3.6/4.5/5.4cm squares and rectangles at desktop/390/320. Existing four captures stay exact through size and real Revisit shape changes. Default 4.5cm accents remain >=24×21px at 320; <46% of hat width. PR25 reads the new rectangle snapshot exactly; its PNG matches the reviewed integration base.');
     assert.deepEqual(result.errors, []); result.passed = true;
   } catch (e) { result.failure = String(e); throw e; }
   finally { fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(result, null, 2)); await browser.close(); }

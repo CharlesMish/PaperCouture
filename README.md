@@ -3,7 +3,8 @@
 A scene-led paper-doll workshop. Choose an arrangement, make and change the
 dolls' clothes, move the pieces and scenery, and photograph what you make.
 **Fold a piece** keeps the folding table available without starting a scene.
-The app uses Three.js, TypeScript and Vite, with procedural papers and local
+See [the editable-scenes milestone](docs/editable-scenes/README.md) for its
+compatibility comparison and validation. The app uses Three.js, TypeScript and Vite, with procedural papers and local
 browser saves. No account, API key or backend is needed.
 
 ## Run locally
@@ -21,6 +22,10 @@ checkout uses the commands above.
 
 ## Play
 
+- **Editable dioramas** leads with A Little Rain, the Plum pavilion, Before the
+  Recital's waiting room and First Tracks. Each has the same piece selector,
+  paper/size/Refold controls, Undo and Photograph, and keeps its own save. Rain
+  opens in the tucked blouse and wrap skirt; First Tracks keeps its original outfit.
 - Start with **Fish Market Saturday**, **Before the Recital**, **The First Plum
   Blossom**, **At the Print Fair** or **First Tracks**. Each offers a first action
   and room to rearrange. **Continue my board** resumes a saved arrangement;
