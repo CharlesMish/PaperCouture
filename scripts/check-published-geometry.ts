@@ -12,8 +12,10 @@ const old = await import(pathToFileURL(resolve(baseline, 'src/fold/garments.ts')
 const oldTimeline = await import(pathToFileURL(resolve(baseline, 'src/fold/timeline.ts')).href);
 const checked: object[] = [];
 for (const g of old.GARMENTS as typeof GARMENTS) {
-  let choices = [{ ...DEFAULT_OPTIONS }];
-  for (const d of garmentDecisions(g.id)) choices = choices.flatMap(o => d.choices.map(c => ({ ...o, [d.id]: c.id })));
+  // The published baseline predates the shoulder choice. Compare its classic
+  // construction; deeper shoulders are checked separately in check-plum-shoulder.
+  let choices = [{ ...DEFAULT_OPTIONS, ...(g.id === 'wrap-top' ? { wrapShoulder: 'classic' as const } : {}) }];
+  for (const d of garmentDecisions(g.id).filter(d => g.id !== 'wrap-top' || d.id !== 'wrapShoulder')) choices = choices.flatMap(o => d.choices.map(c => ({ ...o, [d.id]: c.id })));
   for (const options of choices) {
     const a = buildTimeline(buildGarment(g.id, options).ops), b = oldTimeline.buildTimeline(old.buildGarment(g.id, options).ops);
     assert.deepEqual(a.states, b.states, `${g.id}: retained material states`);
