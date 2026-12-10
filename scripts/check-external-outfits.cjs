@@ -14,7 +14,7 @@ fs.mkdirSync(out,{recursive:true});
   const p=current=await context.newPage();p.setDefaultTimeout(90000);p.on('pageerror',e=>report.errors.push(String(e)));
   const btn=name=>p.getByRole('button',{name,exact:true});
   const settle=()=>p.waitForFunction(()=>window.paperCouture&&!paperCouture.controller.moving&&paperCouture.view.t===paperCouture.view.target&&!paperCouture.displayCam.glide&&paperCouture.sheet.front.geometry.attributes.position?.count>0&&paperCouture.sheet.front.geometry.attributes.uv?.count>0);
-  const load=async q=>{const r=await p.goto(url+'/?'+q);assert(r.ok());await settle()};
+  const load=async q=>{const r=await p.goto(url+'/?studio=1&'+q);assert(r.ok());await settle()};
   // Durable boards are JSON: -0 becomes 0 without a geometric change.
   const board=()=>p.evaluate(()=>JSON.parse(JSON.stringify(paperCouture.pinboard.state)));
   const raw=()=>p.evaluate(k=>localStorage.getItem(k),key);

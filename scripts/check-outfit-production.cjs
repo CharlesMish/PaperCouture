@@ -48,7 +48,7 @@ async function bundle() {
     page.on('response', r => { if (r.status() >= 400 && ['document', 'script', 'stylesheet'].includes(r.request().resourceType())) result.failedResources.push({ url: r.url(), status: r.status() }); });
     const btn = name => page.getByRole('button', { name, exact: true });
     const settle = () => page.waitForFunction(() => window.paperCouture && !paperCouture.controller.moving && paperCouture.view.t === paperCouture.view.target && !paperCouture.displayCam.glide);
-    const load = async query => { const response = await page.goto(base + '?' + query); assert.equal(response.status(), 200); await settle(); };
+    const load = async query => { const response = await page.goto(base + '?studio=1&' + query); assert.equal(response.status(), 200); await settle(); };
     const open = () => page.getByRole('button', { name: /^View board/ }).click();
     const state = () => page.evaluate(() => JSON.parse(JSON.stringify(paperCouture.pinboard.state)));
     const measure = () => page.evaluate(() => {
