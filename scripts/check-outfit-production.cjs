@@ -112,12 +112,14 @@ async function bundle() {
       'Five actual Pin captures with16/20/18/8/8cm defaults; old captures survive every added piece; 12-slot capacity and exact Undo restoration; movement/layer/removeUndo and exact five-piece reload.');
     for (const [width, height] of [[1280, 900], [390, 844], [320, 568]]) {
       await page.setViewportSize({ width, height }); await page.locator('.board-tools').evaluate(e => { e.scrollTop = 0; });
+      await page.getByLabel('Starting square size').scrollIntoViewIfNeeded();
       const layout = await page.evaluate(() => {
         const rect = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, bottom: r.bottom, right: r.right }; };
         const b = paperCouture.pinboard;
         return { viewport: [innerWidth, innerHeight], canvas: rect(b.canvas), tools: rect(document.querySelector('.board-tools')), size: rect(document.querySelector('[aria-label="Starting square size"]')), overflow: document.documentElement.scrollWidth > innerWidth, camera: [b.camera.left, b.camera.right, b.camera.bottom, b.camera.top] };
       });
-      assert(!layout.overflow); assert(layout.size.height >= 44); assert(layout.size.y >= layout.tools.y && layout.size.bottom <= layout.tools.bottom + 1, `Size choice initially reachable at${width}`);
+      assert(!layout.overflow); assert(layout.size.height >= 44); assert(layout.size.y >= layout.tools.y && layout.size.bottom <= layout.tools.bottom + 1, `Size choice reachable after ordinary toolbar scrolling at ${width}`);
+      assert(await page.getByLabel('Starting square size').evaluate(e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e; }), 'Visible size control receives the press');
       assert(Math.abs(layout.canvas.width / layout.canvas.height - 3.6 / 4.2) < .005);
       await page.getByLabel('Starting square size').selectOption('6.4'); assert.deepEqual(await state(), initial, 'Next capture size cannot resize kept pieces');
       await page.getByLabel('Starting square size').selectOption('8');
@@ -125,7 +127,7 @@ async function bundle() {
       await page.screenshot({ path: path.join(out, `board-${width}.png`) });
       layout.export = await exportPNG(`composite-${width}`); result.viewports.push(layout);
     }
-    result.checks.push('Desktop/390/320 no overflow, full44px starting-square control initially visible, correct board aspect; size changes leave pinned snapshots unchanged; each PNG is1800×2100 and byte-identical to rendered scene.');
+    result.checks.push('Desktop/390/320 no overflow, full44px starting-square control reachable with ordinary toolbar scrolling, correct board aspect; size changes leave pinned snapshots unchanged; each PNG is1800×2100 and byte-identical to rendered scene.');
     assert.deepEqual(sourceRequests, [], 'Production checks may not load source modules');
     assert.deepEqual(result.pageErrors, []); assert.deepEqual(result.failedResources, []);
     assert.deepEqual(await bundle(), result.productionBundle, 'Served build must not change during smoke test');

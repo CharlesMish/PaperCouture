@@ -100,3 +100,9 @@ PR workflows cancel superseded runs of the same workflow on the same pull
 request. Different PRs keep independent runs; the push-triggered fold-study
 workflow is unchanged. This prevents successive review fixes from building a
 queue of obsolete browser runs.
+
+At 320×568, the populated pinboard's starting-square control needs a toolbar
+scroll on both unchanged #80 and this candidate. The companion and production
+checks now use ordinary scroll-into-view, then verify the full 44 px control is
+visible and receives the press. They retain the no-overflow, board-aspect and
+unchanged-capture assertions. No forced click or layout change is used.

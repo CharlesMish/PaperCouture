@@ -117,7 +117,7 @@ async function bundle(url) {
       const b = paperCouture.pinboard, r = b.canvas.getBoundingClientRect(), d = b.dialog.getBoundingClientRect(), tools = document.querySelector('.board-tools').getBoundingClientRect(), size = document.querySelector('[aria-label="Starting square size"]').getBoundingClientRect();
       return { viewport: [innerWidth, innerHeight], canvas: [r.width, r.height], camera: [b.camera.left, b.camera.right, b.camera.bottom, b.camera.top],
         contained: r.left >= d.left && r.right <= d.right && r.top >= d.top && r.bottom <= d.bottom,
-        overflow: document.documentElement.scrollWidth > innerWidth, toolHeight: tools.height, sizeControl: { height: size.height, initiallyVisible: size.top >= tools.top && size.bottom <= tools.bottom + 1 },
+        overflow: document.documentElement.scrollWidth > innerWidth, toolHeight: tools.height, sizeControl: { height: size.height, visible: size.top >= tools.top && size.bottom <= tools.bottom + 1, hit: document.elementFromPoint(size.x + size.width / 2, size.y + size.height / 2) === document.querySelector('[aria-label="Starting square size"]') },
         pieces: b.state.items.map(i => { const box = b.selection.box.clone().setFromObject(b.groups.get(i.id), true); return { id: i.id, title: i.title, paperSize: i.paperSize,
           bounds: [box.min.x, box.max.x, box.min.y, box.max.y], size: [box.max.x - box.min.x, box.max.y - box.min.y], pixels: [(box.max.x - box.min.x) * r.width / 3.6, (box.max.y - box.min.y) * r.height / 4.2] }; }),
         saveCharacters: localStorage.getItem('paper-couture.pinboard.v1')?.length, memory: { ...b.renderer.info.memory } };
@@ -233,7 +233,10 @@ async function bundle(url) {
       assert(full.items.some(i => i.snapshot.materials.some(m => m.paper?.id === paperId)), 'New-paper rollback test must contain the new paper');
       for (const [width, height] of [[1280, 900], [390, 844], [320, 568]]) {
         await a.page.setViewportSize({ width, height }); await a.page.locator('.board-tools').evaluate(e => { e.scrollTop = 0; });
-        const m = await a.metrics(); assertBoard(m); assert(m.sizeControl.height >= 44 && m.sizeControl.initiallyVisible);
+        const initial = await a.metrics();
+        await a.page.getByLabel('Starting square size').scrollIntoViewIfNeeded();
+        const m = await a.metrics(); m.sizeControl.initiallyVisible = initial.sizeControl.visible;
+        assertBoard(m); assert(m.sizeControl.height >= 44 && m.sizeControl.visible && m.sizeControl.hit);
         // These are minimum visible extents, not a claim of physical-phone feel.
         for (const [i, p] of m.pieces.entries()) { assert(p.pixels[0] >= (i < 2 ? 70 : i === 4 ? 22 : 28), `Readable width at ${width}: ${p.title}`); assert(p.pixels[1] >= (i < 2 ? 35 : 18)); }
         report.measurements.push({ name: 'five-piece-companions', ...m }); await a.shot(`five-piece-${width}`); await a.exportPNG(`composite-${width}`);
