@@ -1,7 +1,7 @@
 import { appLink } from '../app/links';
 import { GuestPapers } from './guestPapers';
 import { DesignPicker } from './designPicker';
-import { BROWSE_GARMENTS } from './designOrder';
+import { BROWSE_GARMENTS, STUDY_DESIGNS } from './designOrder';
 import { GarmentId, AttachmentPosition, AttachmentAnchor, garmentExperiment } from '../fold/garments';
 import type { DecisionId, FoldDecision } from '../fold/garmentOptions';
 export type { GarmentId };
@@ -101,11 +101,13 @@ export class StudioControls {
       this.accessory.value = available[0];
     }
     this.designPicker.render(id, accessoryMode);
-    // A scene/refold can open the umbrella study without offering it as a
-    // generally ready design in the ordinary chooser.
-    const study = this.design.querySelector('option[value="umbrella"]');
-    if (id === 'umbrella' && !study) this.design.add(new Option('Paper umbrella study', 'umbrella'));
-    else if (id !== 'umbrella') study?.remove();
+    // A scene/refold can open a study design (the umbrella, the blouse) without
+    // offering it as a generally ready design in the ordinary chooser.
+    for (const [study, label] of Object.entries(STUDY_DESIGNS)) {
+      const option = this.design.querySelector(`option[value="${study}"]`);
+      if (id === study && !option) this.design.add(new Option(label, study));
+      else if (id !== study) option?.remove();
+    }
     this.design.value = id; this.design.disabled = accessoryMode;
     this.kept = { id: activeAccessory, attached };
     this.edit.textContent = this.actionLabel();

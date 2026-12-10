@@ -1,0 +1,80 @@
+{
+  "design": "blouse",
+  "operations": 10,
+  "facets": 18,
+  "retainedMaterialArea": 4,
+  "width": 1.0804494382022471,
+  "height": 1.06,
+  "startingSquareCm": 21,
+  "finishedCm": {
+    "width": 11.344719101123594,
+    "height": 11.13
+  },
+  "foldedBackStripCm": 2.9400000000000004,
+  "bodyFoldLayers": 3,
+  "maxHingeGap": 0.0385,
+  "hingeLimit": 0.044,
+  "maxEdgeLengthError": 4.440892098500626e-16,
+  "minZ": 0.0015,
+  "maxStack": 0.04,
+  "samplesPerOperation": 161,
+  "perOperation": [
+    {
+      "id": "blouse-edge-left",
+      "maxHingeGap": 0.005499999999999999,
+      "strictTrianglePiercings": 0
+    },
+    {
+      "id": "blouse-edge-right",
+      "maxHingeGap": 0.005500000000000005,
+      "strictTrianglePiercings": 0
+    },
+    {
+      "id": "blouse-reverse",
+      "maxHingeGap": 0.005500000000000259,
+      "strictTrianglePiercings": 0
+    },
+    {
+      "id": "blouse-panel-left",
+      "maxHingeGap": 0.011,
+      "strictTrianglePiercings": 0
+    },
+    {
+      "id": "blouse-panel-right",
+      "maxHingeGap": 0.011,
+      "strictTrianglePiercings": 0
+    },
+    {
+      "id": "blouse-sleeve-left",
+      "maxHingeGap": 0.016500000000000004,
+      "strictTrianglePiercings": 0
+    },
+    {
+      "id": "blouse-sleeve-right",
+      "maxHingeGap": 0.016500000000000004,
+      "strictTrianglePiercings": 0
+    },
+    {
+      "id": "blouse-neck-left",
+      "maxHingeGap": 0.0165,
+      "strictTrianglePiercings": 0
+    },
+    {
+      "id": "blouse-neck-right",
+      "maxHingeGap": 0.0165,
+      "strictTrianglePiercings": 0
+    },
+    {
+      "id": "blouse-body",
+      "maxHingeGap": 0.0385,
+      "strictTrianglePiercings": 0
+    }
+  ],
+  "frontReverseFraction": 0.0757305773342455,
+  "neckBandDepth": 0.11999999999999933,
+  "visibleSleeveArea": {
+    "left": 0.024879999999999496,
+    "right": 0.025039999999999483
+  },
+  "limits": "Thin rigid facets only. Coplanar overlap is intentional layering; finite layer offsets separate some shared seams. No thickness, continuous collision or physical-paper certification."
+}
