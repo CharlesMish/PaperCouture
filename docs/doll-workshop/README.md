@@ -271,6 +271,24 @@ only. It awaits a trial in real paper. See the
 
 ![The camp shirt and the blouse at the opening and the doorway, and the waist as placed, corrected and with the blouse removed](rain-blouse-before-after.jpg)
 
+## A Little Rain: where the blouse meets the skirt (study)
+
+**Paper studies → Try the blouse and skirt arrangements** keeps the rain doll,
+the blouse, her boots and umbrella fixed and compares three ways for the
+blouse to meet a bottom:
+
+1. the blouse over the wrap skirt's centred waistband (overlapping);
+2. the same wrap skirt stacked over the blouse's hem (tucked in);
+3. the Pleated skirt over the blouse's hem (tucked into a broad waistband).
+
+Worn paper stacks in order here as it does on the pinboard, so each reading is
+what the paper does. Three buttons dress her in each; take the blouse off to
+see what lies under what. The recommendation is the second. The rain scenes are
+unchanged. See the [study notes](../../studies/rain-bottom/README.md) for the
+measurements, each labelled as board units, paper or human scale.
+
+![The three arrangements at the opening and doorway, blouse on and removed, with waist close-ups](rain-bottom-comparison.jpg)
+
 ## Necktie comparison
 
 The [necktie study](../necktie/contrast-study/README.md) shows the studio tie beside a diagonal fold in two papers. On the Oat linen tie, the diagonal fold brings a plum band across the neck. Both versions are ready to compare in the photographs.

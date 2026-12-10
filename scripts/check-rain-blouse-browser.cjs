@@ -191,6 +191,32 @@ const out = process.env.OUT_DIR || '/tmp/rain-blouse-check'; fs.mkdirSync(out, {
     // Restore opening returns the original outfit; Undo brings the arrangement back.
     await button('Restore opening').click(); assert.deepEqual(await state(), initial); await photo('12-restored-opening'); await button('Undo').click(); assert.deepEqual(await state(), saved);
 
+    // The waistband button's offset belongs to the opening skirt. It never promises to centre another one.
+    const fitLabel = () => page.locator('#fit').textContent(), SKIRT = 0;
+    await button('Restore opening').click(); assert.equal(await fitLabel(), 'Centre the skirt’s waistband');
+    await page.locator('#fit').click(); { const r = await inspect(); assert.equal(r.skirtCentred, true); assert.equal(r.openingSkirt, true); } assert.equal(await fitLabel(), 'Skirt back where the scene placed it');
+    // Resize a centred skirt. It stays where it was slid, but is no longer called centred. The save reloads as it is, with no recentring.
+    await choose('skirt'); await page.getByLabel('Paper square (cm)', { exact: true }).fill('22'); await button('Apply paper size').click();
+    const slidResized = await state(); close(slidResized.items[SKIRT].x, initial.items[SKIRT].x - .123, 1e-12, 'a resize keeps the skirt where it was slid');
+    { const r = await inspect(); assert.equal(r.skirtSlid, true); assert.equal(r.skirtCentred, false); assert.equal(r.openingSkirt, false); }
+    await page.reload(); await ready(); assert.deepEqual(await state(), slidResized, 'the saved arrangement is kept as it was'); assert.equal((await inspect()).skirtCentred, false);
+    // The button can still put it back, which is true of any skirt; that is one Undo step.
+    assert.equal(await fitLabel(), 'Skirt back where the scene placed it'); await page.locator('#fit').click();
+    const placedResized = await state(); close(placedResized.items[SKIRT].x, initial.items[SKIRT].x, 1e-12, 'back at the scene\'s place'); assert.equal(placedResized.items[SKIRT].paperSize.sideCm, 22);
+    // From there it offers nothing it cannot keep: the label says so, a press explains and changes nothing, and no Undo step is made.
+    assert.equal(await fitLabel(), 'Waistband offset: opening skirt only'); await page.locator('#fit').click();
+    assert.match(await status(), /^Not moved\. The 1\.2 cm offset was measured on the opening skirt/); assert.deepEqual(await state(), placedResized);
+    await button('Undo').click(); assert.deepEqual(await state(), slidResized, 'one Undo returns the slid skirt, not an empty step');
+    // Refolded with the opposite wrap, the waistband is on her other side: the same.
+    await button('Restore opening').click(); await choose('skirt'); await refold('Refold this skirt');
+    await page.getByLabel('Jump to a fold choice', { exact: true }).selectOption('wrap'); await table.getByRole('button', { name: 'Opposite wrap', exact: true }).click(); await returned();
+    const opposite = await state(); assert.equal(opposite.items[SKIRT].foldRecipe.wrap, 'opposite'); assert.equal(await fitLabel(), 'Waistband offset: opening skirt only');
+    await page.locator('#fit').click(); assert.deepEqual(await state(), opposite); assert.equal((await inspect()).skirtCentred, false);
+    // A new paper alone keeps the fold and the square, so the measured offset still applies.
+    await button('Undo').click(); await choose('skirt'); await refold('Refold this skirt'); await table.getByRole('radio', { name: 'Slate grain', exact: true }).click(); await returned();
+    assert.equal((await state()).items[SKIRT].snapshot.materials.find(m => m.paper?.side === 'front').paper.id, 'slate-grain'); assert.equal(await fitLabel(), 'Centre the skirt’s waistband');
+    await page.locator('#fit').click(); assert.equal((await inspect()).skirtCentred, true); await button('Undo').click(); await button('Undo').click();
+
     // Narrow layouts keep both scene buttons usable.
     for (const viewport of [{ width: 1024, height: 1366 }, { width: 820, height: 1180 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
       await page.setViewportSize(viewport); assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${viewport.width}`);
@@ -209,7 +235,7 @@ const out = process.env.OUT_DIR || '/tmp/rain-blouse-check'; fs.mkdirSync(out, {
     assert.deepEqual(await page.evaluate(keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), Object.keys(others)), others, 'other saves untouched');
     assert.deepEqual(errors, []);
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ bareArms: bare.showing, campShirt: { showing: start.showing, waistbandBeyondHem: start.waistbandBeyondHem }, blouse: Object.fromEntries(Object.entries(report).map(([k, r]) => [k, { showing: r.showing, waistbandBeyondHem: r.waistbandBeyondHem, gripFromHandPx: r.gripFromHandPx }])), sizes,
-      checks: 'original opening, drag on, off and on, both arms and waist at opening and doorway with the umbrella open and closed, waistband button, Cancel, unchanged and changed Refold, sizes 20/22/23 and the limits at 19/24, Refold after resize, camp shirt and vest keep their designs, reload, photograph, rejected foreign save, Restore opening, Undo, narrow layouts, folding-table link, save isolation',
+      checks: 'original opening, drag on, off and on, both arms and waist at opening and doorway with the umbrella open and closed, waistband button, Cancel, unchanged and changed Refold, sizes 20/22/23 and the limits at 19/24, Refold after resize, the waistband button after a skirt resize, reload, opposite-wrap Refold and paper change, camp shirt and vest keep their designs, reload, photograph, rejected foreign save, Restore opening, Undo, narrow layouts, folding-table link, save isolation',
       limits: 'Chromium emulation of a production build. No device trial; nothing folded in paper.' }, null, 2));
     console.log('PASS rain blouse: original opening kept; the blouse stays a blouse through paper, size, Refold, Undo and reload; both arms leave through its sleeves and the grip stays in her hand at the opening and doorway, umbrella open and closed.');
   } finally { await browser.close(); }
