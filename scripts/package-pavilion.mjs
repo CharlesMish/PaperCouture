@@ -14,8 +14,8 @@ const result = await build({
   } }],
 });
 let html = await readFile('studies/pavilion/index.html','utf8');
-const css = await readFile('studies/pavilion/style.css','utf8') + result.outputFiles.filter(f=>f.path.endsWith('.css')).map(f=>f.text).join('');
-html = html.replace('<link rel="stylesheet" href="./style.css">',()=>`<style>${css}</style>`)
+const css = await readFile('studies/plum-stage/style.css','utf8') + result.outputFiles.filter(f=>f.path.endsWith('.css')).map(f=>f.text).join('');
+html = html.replace('<link rel="stylesheet" href="../plum-stage/style.css">',()=>`<style>${css}</style>`)
   .replace('<script type="module" src="./main.ts"></script>','')
   .replace('</body>',()=>`<script>${result.outputFiles.find(f=>f.path.endsWith('.js')).text.replace(/<\/script/gi,'<\\/script')}</script></body>`);
 await mkdir(path.dirname(destination),{recursive:true});await writeFile(destination,html);

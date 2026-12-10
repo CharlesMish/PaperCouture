@@ -4,7 +4,7 @@ import { restore } from '../../src/board/snapshot';
 import { BoardDecor } from '../../src/board/presentation';
 import { PAPER_FIGURE_NECK } from '../../src/board/decor';
 import type { BoardState, BoardItem } from '../../src/board/model';
-import { PARTS, type Part } from './model';
+import { PARTS, type Area, type Part } from './garments';
 
 /** Render the real captured folds and the workshop's split worn panels, never a
  * replacement illustration. The theatre uses these frontal paper cards. */
@@ -25,6 +25,10 @@ export class PaperDoll {
   private itemKey = '';
   private lastItems?: BoardItem[];
   private pins = false;
+  private renders = 0;
+  private measured?: { renders: number; box: Area };
+  private bare?: { crown: number; sole: number };
+  private worn: Record<Part, boolean> = { top: true, skirt: true, capelet: false };
 
   constructor() {
     this.renderer.setSize(960, 1120); this.renderer.setClearColor(0, 0);
@@ -76,7 +80,7 @@ export class PaperDoll {
     if (pins !== this.pins) { this.pins = pins; this.key = ''; }
     this.board.appearance!.pins = pins ? 'brass' : 'none';
     const key = PARTS.map(p => +worn[p]).join(''); if (key === this.key) return;
-    this.key = key;
+    this.key = key; this.worn = { ...worn };
     const items = this.board.items.filter((_, i) => worn[PARTS[i]]);
     const active = new Map<string, THREE.Group>();
     const placed: { box: THREE.Box3; top: number }[] = [];
@@ -106,6 +110,32 @@ export class PaperDoll {
       }
     }
     this.scene.updateMatrixWorld(true); this.renderer.render(this.scene, this.camera); this.copy(this.canvas);
+    this.renders++;
+  }
+  /** Painted bounds of the current dressed card in board units: hair, hands,
+   * shoes and every worn garment as actually drawn, including resized and
+   * refolded captures. Faint antialiasing below alpha 24 is ignored. */
+  silhouette(): Area {
+    if (this.measured?.renders === this.renders) return this.measured.box;
+    const data = this.canvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, 960, 1120).data;
+    let minX = 960, maxX = -1, minY = 1120, maxY = -1;
+    for (let y = 0; y < 1120; y++) for (let x = 0; x < 960; x++) if (data[(y * 960 + x) * 4 + 3] > 24) {
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+    // 200 canvas pixels per board unit; the card spans x ±2.4 and y ±2.8.
+    const box = { minX: minX / 200 - 2.4, maxX: (maxX + 1) / 200 - 2.4, minY: 2.8 - (maxY + 1) / 200, maxY: 2.8 - minY / 200 };
+    this.measured = { renders: this.renders, box };
+    return box;
+  }
+  /** Crown and sole of the bare cut-card doll, measured once from her render. */
+  figure() {
+    if (!this.bare) {
+      const pins = this.pins, worn = this.worn;
+      this.update({ top: false, skirt: false, capelet: false }, pins);
+      const box = this.silhouette(); this.bare = { crown: box.maxY, sole: box.minY };
+      this.key = ''; this.update(worn, pins);
+    }
+    return this.bare;
   }
   pick(x: number, y: number): Part | 'doll' | undefined {
     this.ray.set(new THREE.Vector3(x, y, 12), new THREE.Vector3(0, 0, -1));

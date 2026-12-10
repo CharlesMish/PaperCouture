@@ -109,6 +109,26 @@ garment records. The shallow stage hides pins; the flat view keeps them.
 See the [pavilion study notes](../../studies/pavilion/README.md) for the comparison,
 its fixed scenery, production browser check and portable play build.
 
+## Plum Blossom at the garden gate (study)
+
+**Paper studies → Plum Blossom at the garden gate** stands the same doll and
+garments at Diorama Lab's sage open gate, exported unchanged from its garden
+kit, with a short stone path and quiet felt ground. She starts just in front of
+the entrance in the tucked top and blossom skirt, with the capelet beside her.
+Put the capelet on, walk her through the opening, change her clothes beyond it
+and photograph her. In the shallow stage the posts, leaves and threshold stand
+in front of her once she is past the gate, and a press there picks nothing.
+The piece selector still reaches her clothes.
+
+Her measured crown-to-sole height is the lab's 1.75 m figure, so the gate and
+doll share one metre and one ground line at the gate. Passage is checked against
+her actual painted outfit, including resized and refolded garments. Resize and
+**Paper, pattern & Refold** work as in the pavilion, and the gate keeps its own
+save. See the [gate study notes](../../studies/gate/README.md) for the fit,
+clearance measurements, provenance and its production browser check.
+
+![Before and after: in front of the open gate, through it, partly behind a post, and with a 22 cm refolded skirt](garden-gate.jpg)
+
 ## Necktie comparison
 
 The [necktie study](../necktie/contrast-study/README.md) shows the studio tie beside a diagonal fold in two papers. On the Oat linen tie, the diagonal fold brings a plum band across the neck. Both versions are ready to compare in the photographs.

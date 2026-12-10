@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-piece="gate" data-layer="foreground" data-craft-scale="12" data-ground-y="207.6667" data-span-m="3" viewBox="0 0 262 213.6667" width="262mm" height="213.6667mm">
+<!-- Craft scale 1:12. One unit is one printed millimetre. A metre of the building prints at 83.3333 mm, so the cut is not life-size. Both layers share this canvas and the ground line y=207.6667. Background is transparent. -->
+<title>Open garden gate, foreground</title>
+<g id="foreground" data-layer="foreground">
+<rect data-i="0" data-part="leaf-rail" data-layer="front" x="6" y="196.3333" width="51.6667" height="3.8333" fill="#6d7a68" stroke="none" stroke-width="0"/>
+<rect data-i="1" data-part="leaf-rail" data-layer="front" x="6" y="41.8333" width="51.6667" height="3.8333" fill="#6d7a68" stroke="none" stroke-width="0"/>
+<rect data-i="2" data-part="stile" data-layer="front" x="6" y="41.8333" width="3.5" height="158.3333" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="3" data-part="stile" data-layer="front" x="54.1667" y="41.8333" width="3.5" height="158.3333" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="4" data-part="picket" data-layer="front" x="16.6667" y="45.6667" width="3.3333" height="150.6667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="5" data-part="picket" data-layer="front" x="25.6667" y="45.6667" width="3.3333" height="150.6667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="6" data-part="picket" data-layer="front" x="34.6667" y="45.6667" width="3.3333" height="150.6667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="7" data-part="picket" data-layer="front" x="43.6667" y="45.6667" width="3.3333" height="150.6667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<path data-i="8" data-part="brace" data-layer="front" d="M 54.7124 194.1712 L 6.8957 48.5045 L 8.9543 47.8288 L 56.771 193.4955 Z" fill="#6d7a68" stroke="none" stroke-width="0" stroke-linejoin="round"/>
+<rect data-i="9" data-part="leaf-rail" data-layer="front" x="204.3333" y="196.3333" width="51.6667" height="3.8333" fill="#6d7a68" stroke="none" stroke-width="0"/>
+<rect data-i="10" data-part="leaf-rail" data-layer="front" x="204.3333" y="41.8333" width="51.6667" height="3.8333" fill="#6d7a68" stroke="none" stroke-width="0"/>
+<rect data-i="11" data-part="stile" data-layer="front" x="204.3333" y="41.8333" width="3.5" height="158.3333" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="12" data-part="stile" data-layer="front" x="252.5" y="41.8333" width="3.5" height="158.3333" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="13" data-part="picket" data-layer="front" x="215" y="45.6667" width="3.3333" height="150.6667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="14" data-part="picket" data-layer="front" x="224" y="45.6667" width="3.3333" height="150.6667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="15" data-part="picket" data-layer="front" x="233" y="45.6667" width="3.3333" height="150.6667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<rect data-i="16" data-part="picket" data-layer="front" x="242" y="45.6667" width="3.3333" height="150.6667" fill="#9aa58e" stroke="none" stroke-width="0"/>
+<path data-i="17" data-part="brace" data-layer="front" d="M 205.229 193.4955 L 253.0457 47.8288 L 255.1043 48.5045 L 207.2876 194.1712 Z" fill="#6d7a68" stroke="none" stroke-width="0" stroke-linejoin="round"/>
+<circle data-i="18" data-part="latch" data-layer="front" cx="206.6667" cy="121" r="1.3333" fill="#4e463c" stroke="none" stroke-width="0"/>
+</g></svg>

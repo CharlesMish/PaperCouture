@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Plum Blossom · At the garden gate</title><link rel="stylesheet" href="../plum-stage/style.css"><script type="module" src="./main.ts"></script></head>
+<body><main>
+<header><a id="back" href="../index.html">← Paper studies</a><span>Paper Couture <i>/</i> a garden study</span></header>
+<section class="intro"><div><p class="eyebrow">THE FIRST PLUM BLOSSOM</p><h1>At the garden gate</h1><p>The gate stands open. A short stone path leads through.</p></div>
+<div class="comparison" role="group" aria-label="Compare the setting"><button id="flat" aria-pressed="false">Flat arrangement</button><button id="stage" aria-pressed="true">Shallow stage</button></div></section>
+<div class="workspace">
+<div class="picture"><canvas id="garden" width="1200" height="900" tabindex="0" aria-label="Open garden gate. Drag the doll by her head to walk, or drag a garment on or off. Arrow keys move the selected piece." aria-describedby="instructions"></canvas><p id="instructions">Drag her head to walk her through the gate. Drag a garment on or off. The controls also reach pieces behind a post.</p></div>
+<aside aria-label="Arrange the garden"><p class="eyebrow">THROUGH THE GATE</p><h2>Before the blossom</h2><p class="invitation">Put on her capelet, then walk her through the open gate. Change her clothes beyond it.</p>
+<button id="capelet" class="primary">Try the capelet on</button>
+<div class="walk"><button id="through">Walk through the gate</button><button id="path">Back to the path</button></div>
+<label for="selected">Choose a piece</label><select id="selected"><option value="doll">Doll and her outfit</option><option value="top">Oat linen top</option><option value="skirt">Plum wrap skirt</option><option value="capelet">Blossom capelet</option></select>
+<button id="dress" hidden>Put on</button>
+<section id="garment-edit" hidden aria-label="Edit selected garment">
+<label for="paper-size">Paper square (cm)</label>
+<form id="resize"><div class="size-row"><button type="button" id="smaller" aria-label="Reduce paper square by 1 cm">−1</button><input id="paper-size" type="number" min="1" max="30" step="any" inputmode="decimal"><button type="button" id="larger" aria-label="Increase paper square by 1 cm">+1</button></div><button type="submit">Apply paper size</button></form>
+<button id="refold">Paper, pattern &amp; Refold</button>
+<p id="refold-note" class="small">Resize here to see the fit in the gateway. Refold opens the folding table; Fold and return brings this piece back to her. Cancel keeps it as it was.</p>
+</section>
+<div class="nudges" role="group" aria-label="Move the selected piece"><button data-nudge="left" aria-label="Move left">←</button><button data-nudge="up" aria-label="Move farther back or up">↑</button><button data-nudge="down" aria-label="Move nearer or down">↓</button><button data-nudge="right" aria-label="Move right">→</button></div>
+<p id="depth" class="small"></p>
+<div class="actions"><button id="undo" disabled>Undo</button><button id="reset">Restore opening</button></div>
+<button id="photo">Photograph</button>
+<p id="status" role="status" aria-live="polite"></p>
+<p><a id="workshop" href="../../index.html?scene=the-first-plum-blossom">Open the separate pinboard →</a></p>
+<details><summary>About this study</summary><p>The same doll and three folded garments as the pavilion study, at an open garden gate. In the shallow stage she passes through the opening and the posts can stand in front of her. Her arrangement saves here; the pavilion and your workshop board stay as they were.</p><p>The sage gate is Diorama Lab's exported garden-kit gate (PR #1, commit 298c593), drawn from its own foreground and background layers on one scale and ground line with her.</p></details>
+</aside></div>
+<footer>Cut-card gate from Diorama Lab · Oat linen &amp; Plum scatter · A study in a little depth</footer>
+</main></body></html>
