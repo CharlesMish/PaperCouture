@@ -32,17 +32,24 @@ jobs:
           ref: 21e0fdbd67b8c9c0e2ff7c6b8fb2baf7a851657f
           path: .wardrobe-baseline
       - run: npm ci --prefix .wardrobe-baseline && npm run build --prefix .wardrobe-baseline
+      - uses: actions/checkout@v6
+        with:
+          ref: cb6cfaf58637e041c404521aede7de2e91d9c9c2
+          path: .render-baseline
+      - run: npm ci --prefix .render-baseline && npm run build --prefix .render-baseline
       - name: Check the compiled candidate against frozen PR25
         env:
           BASE_URL: http://127.0.0.1:5401
           BASELINE_URL: http://127.0.0.1:5491
+          RENDER_BASELINE_URL: http://127.0.0.1:5492
           CAPTURE_DIR: .wardrobe-qa
           SKIP_PARKED_STUDIES: '1'
           SUITE: ${{ matrix.suite }}
         run: |
+          npm run preview --prefix .render-baseline -- --host 127.0.0.1 --port 5492 --strictPort > /tmp/render-baseline.log 2>&1 &
           npm run preview -- --host 127.0.0.1 --port 5401 --strictPort > /tmp/wardrobe-preview.log 2>&1 &
           npm run preview --prefix .wardrobe-baseline -- --host 127.0.0.1 --port 5491 --strictPort > /tmp/wardrobe-baseline.log 2>&1 &
-          for port in 5401 5491; do
+          for port in 5401 5491 5492; do
             for i in {1..30}; do curl -fsS http://127.0.0.1:$port/ > /dev/null && break; sleep 1; done
             curl -fsS http://127.0.0.1:$port/ > /dev/null
           done

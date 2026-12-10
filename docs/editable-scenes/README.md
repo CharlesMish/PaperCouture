@@ -45,3 +45,43 @@ server (`BASE_URL`, `PLAYWRIGHT_MODULE`, `CHROMIUM`); the page never writes save
 See the integration PR for the final commands and results. All rendering and
 interaction checks are desktop Chromium with software WebGL, including emulated
 390/768 px layouts. No Safari, real iPad/Pencil or physical-paper claim.
+
+## Historical browser checks
+
+The original PR23/24/25 fixtures stay byte-exact. Their early renderers raise
+all successive pieces, while `8721e1b` intentionally changed the pinboard to
+raise overlapping pieces only. Comparing the current PNG to those original
+shadows is therefore no longer a valid preservation assertion.
+
+The companion, capelet/brooch, external-outfit, necktie and fit-and-flare checks retain
+`BASELINE_URL` for the original reader, exact saved snapshots and unknown-paper
+recovery. They also require `RENDER_BASELINE_URL`, served from the unchanged
+pre-milestone main `cb6cfaf58637e041c404521aede7de2e91d9c9c2`, for byte-exact
+PNG comparisons. Both historical and current PNGs are saved as evidence.
+`board-render-baseline.cjs` reads the same frozen snapshot without migration.
+Large PNG assertions compare hashes/bytes without printing multi-megabyte
+buffer diffs; a mismatch remains a failure instead of exhausting Node's heap.
+
+The outfit-composition check only uses its reference for the picture; its
+`BASELINE_URL` therefore points directly at `cb6cfaf`. The independent paper
+and geometry suites keep their original historical commits. The workflows
+configure these sources separately; no archived fixture is regenerated.
+
+## GitHub scope
+
+The editable-scene dependency stack is #71 through #80, followed by this
+integration (#81). It is integrated in that order, retaining the source
+branches and historical comparisons. This does not publish the separate live
+site.
+
+Other open drafts are independent, not dependencies of the editable collection:
+
+| Drafts | Disposition |
+| --- | --- |
+| #19 | Optional print/accessory wording follow-up on a historical base; retains its existing separate-review status. |
+| #40 | Broad first-impressions/phone-layout prototype explicitly kept for hosted review, not direct merging. It needs its own current-source integration. |
+| #43 | Independent keyboard focus and Design explanation proposal; keep for a focused keyboard review. |
+| #49 | Afternoon fig guest paper; keep for its own visual and recipe review. |
+| #20, #21, #32, #33, #38, #39, #41, #42, #44, #45, #50–#53, #56, #57, #67, #68 | Optional curator styling alternatives. None is needed for the four editable scenes; retained as drafts without silently adopting a new visual style. |
+
+No draft or source branch is deleted as part of the milestone.

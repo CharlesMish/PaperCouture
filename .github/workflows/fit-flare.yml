@@ -31,15 +31,22 @@ jobs:
           PRESERVATION_REPORT: .fit-flare-qa/published-geometry.json
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium
+      - uses: actions/checkout@v6
+        with:
+          ref: cb6cfaf58637e041c404521aede7de2e91d9c9c2
+          path: .render-baseline
+      - run: npm ci --prefix .render-baseline && npm run build --prefix .render-baseline
       - name: Inspect motion, print placement, board captures and failure recovery
         env:
           BASE_URL: http://127.0.0.1:5501
           BASELINE_URL: http://127.0.0.1:5591
+          RENDER_BASELINE_URL: http://127.0.0.1:5592
           CAPTURE_DIR: .fit-flare-qa
         run: |
+          npm run preview --prefix .render-baseline -- --host 127.0.0.1 --port 5592 --strictPort > /tmp/render-baseline.log 2>&1 &
           npm run preview -- --host 127.0.0.1 --port 5501 --strictPort > /tmp/fit-flare-preview.log 2>&1 &
           npm run preview --prefix .fit-flare-baseline -- --host 127.0.0.1 --port 5591 --strictPort > /tmp/fit-flare-baseline.log 2>&1 &
-          for port in 5501 5591; do
+          for port in 5501 5591 5592; do
             for i in {1..30}; do curl -fsS http://127.0.0.1:$port/ > /dev/null && break; sleep 1; done
             curl -fsS http://127.0.0.1:$port/ > /dev/null
           done

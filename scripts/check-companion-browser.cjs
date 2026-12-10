@@ -1,3 +1,4 @@
+const checkBoardPicture = require('./board-render-baseline.cjs');
 const checkCapacity = require('./board-capacity.cjs');
 // Companion collection regression against a separately served frozen PR24 build.
 // Fresh, sequential browser contexts only; never a user's profile or storage.
@@ -35,7 +36,7 @@ async function bundle(url) {
 }
 
 (async () => {
-  const report = { base, baseline, baselineHead: '574b2b10cc2894586f2ee3f8c9496035365e6408', checkedAt: new Date().toISOString(),
+  const report = { base, baseline, baselineHead: '574b2b10cc2894586f2ee3f8c9496035365e6408', renderBaselineHead: 'cb6cfaf58637e041c404521aede7de2e91d9c9c2', checkedAt: new Date().toISOString(),
     fixtureSha256: sha(fixture), physicalPhoneTested: false, renderer: 'Chromium software WebGL / SwiftShader', checks: [], folds: [], measurements: [], exports: [], errors: [], failedResources: [], sourceRequests: [] };
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -108,7 +109,7 @@ async function bundle(url) {
       const [download] = await Promise.all([page.waitForEvent('download'), btn('Save PNG').click()]);
       const file = path.join(out, name + '.png'); await download.saveAs(file); const bytes = fs.readFileSync(file);
       assert.equal(bytes.readUInt32BE(16), 1800); assert.equal(bytes.readUInt32BE(20), 2100);
-      assert.deepEqual(bytes, Buffer.from(expected.split(',')[1], 'base64'), 'PNG must equal the actual scene without selection');
+      assert(bytes.equals(Buffer.from(expected.split(',')[1], 'base64')), 'PNG must equal the actual scene without selection');
       await page.waitForFunction(() => !paperCouture.pinboard.exporting);
       report.exports.push({ file: path.basename(file), bytes: bytes.length, sha256: sha(bytes), dimensions: [1800, 2100], matchesScene: true }); return bytes;
     };
@@ -137,14 +138,16 @@ async function bundle(url) {
   };
   try {
     report.candidateBundle = await bundle(base); report.baselineBundle = await bundle(baseline);
-    let accentId, accentCm, legacyPNG, oldPaperSave, oldPaperPNG, newPaperSave;
+    // Keep the original PR24 fixture; picture parity uses main before this milestone.
+    // 8721e1b's overlap-only depth intentionally changed the historical shadows.
+    let accentId, accentCm, oldPaperSave, oldPaperPNG, newPaperSave;
     await visit(baseline, fixture, async a => {
       await a.load(''); await a.open(); assert.deepEqual(await a.state(), JSON.parse(fixture)); assert.equal(await a.raw(), fixture);
-      legacyPNG = await a.exportPNG('pr24-legacy');
+      await a.exportPNG('pr24-legacy');
     });
     await visit(base, fixture, async a => {
       await a.load(''); await a.open(); assert.deepEqual(await a.state(), JSON.parse(fixture)); assert.equal(await a.raw(), fixture);
-      assert.deepEqual(await a.exportPNG('candidate-legacy'), legacyPNG, 'Frozen PR24 board must render pixel-identically');
+      await checkBoardPicture(browser, fixture, await a.exportPNG('candidate-legacy'), path.join(out, 'pre-milestone-legacy.png'));
       assert(await a.page.getByLabel('Starting square size').isDisabled());
       const saved = await a.state(); await a.btn('Remove selected').click(); await a.btn('Undo').click(); assert.deepEqual(await a.state(), saved);
       const durable = await a.raw(); await a.page.reload(); await a.settle(); await a.open(); assert.deepEqual(await a.state(), saved); assert.equal(await a.raw(), durable);
@@ -181,9 +184,10 @@ async function bundle(url) {
     });
     await visit(baseline, oldPaperSave, async a => {
       await a.load(''); await a.open(); assert.deepEqual(await a.state(), JSON.parse(oldPaperSave)); assert.equal(await a.raw(), oldPaperSave);
-      assert.deepEqual(await a.exportPNG('pr24-new-shapes-old-papers'), oldPaperPNG, 'Old reader renders new frozen shapes identically when papers are known');
+      await a.exportPNG('pr24-new-shapes-old-papers');
+      await checkBoardPicture(browser, oldPaperSave, oldPaperPNG, path.join(out, 'pre-milestone-new-shapes.png'));
     });
-    report.checks.push('Every new design uses actual Fold/Back/refold/Front/Back controls and shifted/turned old blossom paper; capture preserves vertices, UVs, both-face recipes and size. PR24 reloads and renders those new shapes exactly.');
+    report.checks.push('Every new design uses actual Fold/Back/refold/Front/Back controls and shifted/turned old blossom paper; capture preserves vertices, UVs, both-face recipes and size. PR24 reloads those new snapshots exactly; their PNG matches pre-milestone main.');
 
     // Focused boundary: experiments have no accessory anchors, while a completed
     // existing sash, its print placement and pose remain recoverable on the jacket.

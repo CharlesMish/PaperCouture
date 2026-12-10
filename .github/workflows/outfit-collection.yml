@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v6
         if: matrix.suite != 'sizing-and-folds'
         with:
-          ref: feb9cc80f5ca0da7ef2e49619665458c2f923c5a
+          ref: ${{ matrix.suite == 'outfit-composition' && 'cb6cfaf58637e041c404521aede7de2e91d9c9c2' || 'feb9cc80f5ca0da7ef2e49619665458c2f923c5a' }}
           path: .outfit-baseline
       - run: npm ci --prefix .outfit-baseline
         if: matrix.suite != 'sizing-and-folds'

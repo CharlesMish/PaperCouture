@@ -35,15 +35,25 @@ jobs:
         if: matrix.suite != 'companion-folds'
       - run: npm run build --prefix .companion-baseline
         if: matrix.suite == 'companion-composition'
+      - uses: actions/checkout@v6
+        if: matrix.suite == 'companion-composition'
+        with:
+          ref: cb6cfaf58637e041c404521aede7de2e91d9c9c2
+          path: .render-baseline
+      - run: npm ci --prefix .render-baseline && npm run build --prefix .render-baseline
+        if: matrix.suite == 'companion-composition'
       - name: Verify the retained designs and frozen boards
         env:
           BASE_URL: http://127.0.0.1:5301
           DEV_URL: http://127.0.0.1:5301
           BASELINE_URL: http://127.0.0.1:5391
+          RENDER_BASELINE_URL: http://127.0.0.1:5392
           CAPTURE_DIR: .companion-qa
           SUITE: ${{ matrix.suite }}
         run: |
           if [ "$SUITE" = companion-composition ]; then
+            npm run preview --prefix .render-baseline -- --host 127.0.0.1 --port 5392 --strictPort > /tmp/render-baseline.log 2>&1 &
+            for i in {1..30}; do curl -fsS http://127.0.0.1:5392/ > /dev/null && break; sleep 1; done
             npm run preview -- --host 127.0.0.1 --port 5301 --strictPort > /tmp/companion-preview.log 2>&1 &
             npm run preview --prefix .companion-baseline -- --host 127.0.0.1 --port 5391 --strictPort > /tmp/companion-baseline.log 2>&1 &
           else

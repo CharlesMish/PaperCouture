@@ -1,3 +1,4 @@
+const checkBoardPicture = require('./board-render-baseline.cjs');
 const checkCapacity = require('./board-capacity.cjs');
 // Folded necktie: real-app evidence on a compiled build, fresh browser contexts
 // only (never a user's profile or storage). Optional BASELINE_URL serves the
@@ -60,7 +61,7 @@ fs.mkdirSync(out, { recursive: true });
       const [download] = await Promise.all([page.waitForEvent('download'), btn('Save PNG').click()]);
       const file = path.join(out, name + '.png'); await download.saveAs(file); const bytes = fs.readFileSync(file);
       assert.equal(bytes.readUInt32BE(16), 1800); assert.equal(bytes.readUInt32BE(20), 2100);
-      assert.deepEqual(bytes, Buffer.from(expected.split(',')[1], 'base64'), 'composite PNG equals the rendered board without selection');
+      assert(bytes.equals(Buffer.from(expected.split(',')[1], 'base64')), 'composite PNG equals the rendered board without selection');
       await page.waitForFunction(() => !paperCouture.pinboard.exporting);
       report.exports.push({ file: path.basename(file), bytes: bytes.length, sha256: sha(bytes) }); return bytes;
     };
@@ -145,7 +146,7 @@ fs.mkdirSync(out, { recursive: true });
         assert(tie.bounds[0] > top.bounds[0] && tie.bounds[1] < top.bounds[1] && tie.bounds[3] <= top.bounds[3] + .02, 'the tie lies within the top it is worn over');
         assert(tie.pixels[0] >= 20 && tie.pixels[1] >= 45, `tie readable at ${w}`);
         report.measurements.push({ name: `outfit-${w}`, ...m }); await a.shot(`outfit-${w}`); const png = await a.exportPNG(`outfit-composite-${w}`);
-        if (w === 1280) candidatePNG = png; else assert.deepEqual(png, candidatePNG, 'export is independent of the viewport');
+        if (w === 1280) candidatePNG = png; else assert(png.equals(candidatePNG), 'export is independent of the viewport');
       }
       await a.page.setViewportSize({ width: 1280, height: 900 });
       await a.page.getByLabel('Selected board piece').selectOption(full.items[2].id);
@@ -157,7 +158,7 @@ fs.mkdirSync(out, { recursive: true });
       saved = await a.raw(); savedState = await a.state(); fs.writeFileSync(path.join(out, 'outfit-board.json'), saved);
       await a.page.reload(); await a.settle(); await a.page.getByRole('button', { name: /^View board/ }).click();
       assert.deepEqual(await a.state(), savedState, 'reload restores the saved board'); assert.equal(await a.raw(), saved, 'reload does not rewrite the save');
-      assert.deepEqual(await a.exportPNG('outfit-reloaded'), candidatePNG, 'reloaded board renders identically');
+      assert((await a.exportPNG('outfit-reloaded')).equals(candidatePNG), 'reloaded board renders identically');
     });
     report.checks.push('Five real captures: Wrap skirt 20 cm, Cross-wrap top 18 cm, Folded necktie 7 cm (aligned Corner bloom), Folded hat 8 cm, Envelope clutch 8 cm. Desktop/390/320 board views without overflow; pieces inside margins; tie inside the top; exact composite PNG; remove/Undo, layer order/Undo, exact reload.');
 
@@ -165,9 +166,10 @@ fs.mkdirSync(out, { recursive: true });
       await visit(baseline, saved, { width: 1280, height: 900 }, async a => {
         await a.load(''); await a.page.getByRole('button', { name: /^View board/ }).click();
         assert.deepEqual(await a.state(), savedState); assert.equal(await a.raw(), saved);
-        assert.deepEqual(await a.exportPNG('pr25-reads-outfit'), candidatePNG, 'frozen PR25 renders the necktie board pixel-identically');
+        await a.exportPNG('pr25-reads-outfit');
+        await checkBoardPicture(browser, saved, candidatePNG, path.join(out, 'outfit-pre-milestone.png'));
       });
-      report.checks.push('Frozen PR25 production build loads the saved board containing the necktie without rewriting it and renders a byte-identical PNG (the capture stores frozen geometry and known paper recipes, no design id).');
+      report.checks.push('Frozen PR25 production build loads the saved board containing the necktie without rewriting it and retains exact snapshots; the PNG matches pre-milestone main (the capture stores frozen geometry and known paper recipes, no design id).');
     }
     assert.deepEqual(report.errors, []); report.passed = true;
   } catch (e) { report.failure = String(e && e.stack || e); if (currentPage) await currentPage.screenshot({ path: path.join(out, 'failure.png') }).catch(() => {}); throw e; }
