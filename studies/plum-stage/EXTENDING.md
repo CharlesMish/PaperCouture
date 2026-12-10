@@ -39,3 +39,9 @@ Astra's rain work owns `studies/rain/`, its focused browser check, and its notes
 The generic extension is a separate commit based on gate head `33f7771` for
 Claude to reuse in recital. Keep integration with other branches explicit;
 do not replace their copies of these files wholesale.
+
+The editable-scenes integration owns the paired-accessory controls in
+`study.ts` and the reusable `cutScenery.ts` capture helper. A linked pair is
+matched through the pinboard's existing matcher after resize or Refold, in the
+same transaction. Scenes with held mittens should preserve their centres in
+`replacement`, as First Tracks does. Matching never copies the other's angle.
