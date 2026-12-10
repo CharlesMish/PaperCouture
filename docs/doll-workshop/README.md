@@ -182,6 +182,21 @@ with the earlier skirt and with a player-moved skirt, unchanged.
 
 ![Fresh openings of the pinboard scene, pavilion and gate: capelet off and on, skirt off and put back, and an earlier save kept as it was](plum-centred-openings.jpg)
 
+## Plum Blossom: a shoulder fit study
+
+**Paper studies → Plum Blossom, a shoulder fit study** looks at where the Oat
+top meets her shoulders and arms in the pavilion, with the centred skirt kept.
+With the capelet on, a strip of Oat showed beyond its edge on both shoulders.
+The top's folded shoulders stand 0.8 cm outside her arm line, while the
+capelet, fitted at her neck, follows it. **Try the deeper shoulder fold**
+swaps in the same top folded with each shoulder crease 1.6 mm further in: a
+real fold of a changed construction, not a redrawn outline. Its shoulders then
+follow her arms and the capelet covers them. The shared design is unchanged;
+see the [study notes](../../studies/plum-shoulder/README.md) for the
+diagnosis, the remedies compared and the proposed shared change.
+
+![Shipped and deeper shoulder fold, capelet off and on, top removed, and in the pavilion](plum-shoulder-comparison.jpg)
+
 ## A Little Rain at an editable doorway (study)
 
 **Paper studies → Try the editable rain doorway** brings the existing rain
