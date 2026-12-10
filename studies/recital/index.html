@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Before the Recital · The waiting room</title><link rel="stylesheet" href="../plum-stage/style.css"><script type="module" src="./main.ts"></script></head>
+<body><main>
+<header><a id="back" href="../index.html">← Paper studies</a><span>Paper Couture <i>/</i> a recital study</span></header>
+<section class="intro"><div><p class="eyebrow">BEFORE THE RECITAL</p><h1>The waiting room</h1><p>A bench, a tall window and her ticket on the wall. What will she wear tonight?</p></div>
+<div class="comparison" role="group" aria-label="Compare the setting"><button id="flat" aria-pressed="false">Flat arrangement</button><button id="stage" aria-pressed="true">Shallow stage</button></div></section>
+<div class="workspace">
+<div class="picture"><canvas id="garden" width="1200" height="900" tabindex="0" aria-label="Waiting room. Drag her head to walk, or a garment to dress her or set it aside. Arrow keys move the selected piece." aria-describedby="instructions ticket-words"></canvas><p id="instructions">Drag her head to walk along the floor. Drag the gown or coat on, or off: the gown hangs from the wall clip and the coat rests on the bench. Choose a piece also reaches anything behind the bench, its clip or the wall return.</p><p id="ticket-words" class="ticket-words"></p></div>
+<aside aria-label="Arrange the waiting room"><p class="eyebrow">WHAT TO WEAR</p><h2>Gown, coat, or both?</h2><p class="invitation">Step through the choices, or dress her by hand. A gown she takes off hangs from the clip above the bench; the coat rests on the bench.</p>
+<button id="decision" class="primary">Next: coat over the gown</button>
+<div class="walk"><button id="near">Beside the bench</button><button id="wall">By the quiet wall</button></div>
+<label for="selected">Choose a piece</label><select id="selected"><option value="doll">Doll and her outfit</option></select>
+<button id="dress" hidden>Put on</button>
+<section id="garment-edit" hidden aria-label="Edit selected garment">
+<label for="paper-size">Paper square (cm)</label>
+<form id="resize"><div class="size-row"><button type="button" id="smaller" aria-label="Reduce paper square by 1 cm">−1</button><input id="paper-size" type="number" min="1" max="30" step="any" inputmode="decimal"><button type="button" id="larger" aria-label="Increase paper square by 1 cm">+1</button></div><button type="submit">Apply paper size</button></form>
+<button id="refold">Paper, pattern &amp; Refold</button>
+<p id="refold-note" class="small">Resize here to see the fit. Refold opens the folding table; Fold and return brings this piece back to her. Cancel keeps it as it was.</p>
+</section>
+<div class="nudges" role="group" aria-label="Move the selected piece"><button data-nudge="left" aria-label="Move left">←</button><button data-nudge="up" aria-label="Move up">↑</button><button data-nudge="down" aria-label="Move down">↓</button><button data-nudge="right" aria-label="Move right">→</button></div>
+<p id="depth" class="small"></p>
+<div class="actions"><button id="undo" disabled>Undo</button><button id="reset">Restore opening</button></div>
+<button id="photo">Photograph</button>
+<p id="status" role="status" aria-live="polite"></p>
+<p><a id="workshop" href="../../index.html?scene=before-the-recital">Open the separate pinboard →</a></p>
+<details><summary>About this study</summary><p>The recital doll, her folded gown and coat, and her ticket, in Diorama Lab's open waiting room. The room is the lab's exported bench, window and wall return, drawn on one scale with her.</p><p>A coat she takes off rests on the bench seat against its backrest. Her gown hangs from a small brass clip on the wall above the bench, this study's own addition to the room. This study has its own save; the published Before the Recital scene and your other boards stay as they were.</p></details>
+</aside></div>
+<footer>Cut-card room from Diorama Lab · Kintsugi celadon · A study in what to wear</footer>
+</main></body></html>

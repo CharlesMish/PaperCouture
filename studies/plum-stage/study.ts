@@ -31,12 +31,17 @@ export interface StageScene {
   walk(a: Arrangement, to: DollPlace, paper: PaperDoll): DollPlace;
   /** Keep her standing legally after her outfit changes; returns a note if she moved. */
   settle?(a: Arrangement, paper: PaperDoll): string | undefined;
-  /** Scenery and the doll in depth order. */
-  draw(ctx: CanvasRenderingContext2D, a: Arrangement, drawDoll: () => void, paper: PaperDoll): void;
+  /** Scenery and the doll in depth order. A scene may also set a loose piece
+   * among its own layers (a garment hung behind furniture) by calling
+   * `drawLoose`; pieces it does not place are drawn above it as usual. */
+  draw(ctx: CanvasRenderingContext2D, a: Arrangement, drawDoll: () => void, paper: PaperDoll, drawLoose: (part: Part) => void): void;
   /** Optional foreground above loose pieces as well as the doll. */
   foreground?(ctx: CanvasRenderingContext2D, a: Arrangement): void;
   /** True where drawn scenery stands in front of the doll and takes the press. */
   occludes(p: Point, a: Arrangement, paper: PaperDoll): boolean;
+  /** True where scenery drawn over a loose piece the scene placed covers it,
+   * so a press there does not pick that piece. */
+  coversLoose?(p: Point, a: Arrangement, part: Part, paper: PaperDoll): boolean;
   looseArea: Area;
   laySpots: Record<Part, Point>;
   walks: { id: string; to: DollPlace; message: string }[];
@@ -95,10 +100,13 @@ export function runStageStudy(scene: StageScene) {
   function sync() { paper.setItems(state.items); paper.update(state.worn, state.mode === 'flat'); }
   function draw(photograph = false) {
     sync(); ctx.clearRect(0, 0, W, H);
-    scene.draw(ctx, state, drawDoll, paper);
-    for (const part of parts) if (!state.worn[part]) {
+    const placed = new Set<Part>();
+    const drawLoose = (part: Part) => {
+      if (state.worn[part] || placed.has(part)) return; placed.add(part);
       const p = state.loose[part]; drawImage(paper.loose.get(part)!, p.x, p.y, 1, true);
-    }
+    };
+    scene.draw(ctx, state, drawDoll, paper, drawLoose);
+    for (const part of parts) drawLoose(part);
     scene.foreground?.(ctx, state);
     if (drag?.moving && !photograph && drag.part !== 'doll') {
       const target = dollPoint(paper.centre(drag.part)), s = projection().scale;
@@ -164,6 +172,7 @@ export function runStageStudy(scene: StageScene) {
   function hit(p: Point): Selection | undefined {
     if (scene.foreground && scene.occludes(p, state, paper)) return;
     for (const part of [...parts].reverse()) if (!state.worn[part]) {
+      if (scene.coversLoose?.(p, state, part, paper)) continue;
       const at = state.loose[part]; if (paper.pickLoose(part, (p.x - at.x) / UNIT, (at.y - p.y) / UNIT)) return part;
     }
     if (scene.occludes(p, state, paper)) return;

@@ -129,6 +129,29 @@ clearance measurements, provenance and its production browser check.
 
 ![Before and after: in front of the open gate, through it, partly behind a post, and with a 22 cm refolded skirt](garden-gate.jpg)
 
+## Before the Recital: the waiting room (study)
+
+**Paper studies → Before the Recital: the waiting room** stands the recital
+doll, her folded gown and coat, and her ticket in Diorama Lab's open waiting
+room: the lab's exported bench, tall window and wall return, unchanged.
+**Next: …** steps through the decision (gown with the coat beside her, coat
+over the gown, coat alone, both set aside), and dragging works too.
+A gown she takes off hangs from a small brass wall clip above the bench,
+held by its strap; the coat rests on the bench seat against its backrest. The
+ticket is pinned beside the window, and its words also appear as text beneath
+the picture.
+
+The room, the doll and her garments share one metre: her 1.75 m figure is
+285.4 px/m. Picking agrees with the bench seat and wall return drawn in front
+of her. Resize and **Paper, pattern & Refold** work as in the other paper
+stage studies, and the study keeps its own save. A resized gown keeps its
+grip on the clip, and its hem hangs behind the bench back. See the
+[study notes](../../studies/recital/README.md).
+
+![The four recital decisions in the waiting room: gown with the coat resting on the bench, coat over the gown, coat alone with the gown hung from the wall clip, and both set aside](recital-waiting-room.jpg)
+
+![The gown on its wall clip: alone, with the coat resting on the bench in front of it, and resized to 28 cm with its hem behind the bench back](recital-wall-clip.jpg)
+
 ## A Little Rain at an editable doorway (study)
 
 **Paper studies → Try the editable rain doorway** brings the existing rain

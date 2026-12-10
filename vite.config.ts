@@ -4,5 +4,5 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: './',
   build: { target: 'es2020', chunkSizeWarningLimit: 900,
-    rollupOptions: { input: ['index.html', 'experiments/bookmark/index.html', 'studies/index.html', 'studies/pavilion/index.html', 'studies/gate/index.html', 'studies/rain/index.html'] } },
+    rollupOptions: { input: ['index.html', 'experiments/bookmark/index.html', 'studies/index.html', 'studies/pavilion/index.html', 'studies/gate/index.html', 'studies/rain/index.html', 'studies/recital/index.html'] } },
 });

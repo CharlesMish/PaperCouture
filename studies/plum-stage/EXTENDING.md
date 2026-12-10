@@ -8,8 +8,11 @@ For the parallel recital study, supply `StageScene.wardrobe` with a fresh
 `BoardState` and an ordered, unique list of part keys matching its items. The
 keys must not include `doll`. Supply labels and the appropriate workshop link.
 The renderer uses the board's actual doll pose, folded captures, tilt, and worn
-panels. Capture extents can be widened for tall held pieces. `fitCapelet` is a
-legacy Plum-specific option; custom wardrobes default it off.
+panels. Capture extents can be widened for tall held pieces. Name a coat or
+capelet part as `outerLayer` to fit it at her neck whenever it is worn, over or
+without the layers beneath (the recital coat). `fitCapelet: true` is the legacy
+spelling of `outerLayer: 'capelet'`; Plum keeps that fit by default, and other
+wardrobes have none unless they name one.
 
 Optional extension points:
 
@@ -22,6 +25,11 @@ Optional extension points:
   arrangement on rejection.
 - `foreground`: draw fixed scenery over both loose pieces and the doll. When
   supplied, `occludes` also blocks picks on loose pieces beneath that scenery.
+- `drawLoose` and `coversLoose`: `draw` receives `drawLoose(part)`, so a scene
+  can set one loose piece among its own layers, such as a garment hung on a
+  wall behind furniture; the controller then skips it. `coversLoose` says
+  where scenery drawn over that piece takes the press instead. The recital
+  waiting room hangs its gown this way, behind the bench back.
 
 A scene remains responsible for its opening, save validation and unique key,
 projection, walking limits, scenery, and inspection data. The selector always

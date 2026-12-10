@@ -5,7 +5,9 @@ import { BoardDecor } from '../../src/board/presentation';
 import { PAPER_FIGURE_NECK } from '../../src/board/decor';
 import type { BoardState, BoardItem } from '../../src/board/model';
 import { PARTS, type Area, type Part } from './garments';
-export interface StageWardrobe { board: BoardState; parts: readonly Part[]; halfWidth?: number; halfHeight?: number; fitCapelet?: boolean }
+/** `outerLayer` names a coat or capelet part that the workshop's worn panels
+ * fit at the doll's neck whenever it is worn, with or without layers under it. */
+export interface StageWardrobe { board: BoardState; parts: readonly Part[]; halfWidth?: number; halfHeight?: number; fitCapelet?: boolean; outerLayer?: Part }
 
 /** Render the real captured folds and the workshop's split worn panels, never a
  * replacement illustration. The theatre uses these frontal paper cards. */
@@ -18,7 +20,7 @@ export class PaperDoll {
   readonly parts: readonly Part[];
   readonly halfWidth: number;
   readonly halfHeight: number;
-  private fitCapelet: boolean;
+  private outerLayer?: Part;
   private groups = new Map<string, THREE.Group>();
   private looseGroups = new Map<Part, THREE.Group>();
   private ray = new THREE.Raycaster();
@@ -39,7 +41,8 @@ export class PaperDoll {
     this.board = structuredClone(wardrobe?.board ?? JSON.parse(source));
     this.parts = wardrobe?.parts ?? PARTS;
     if (new Set(this.parts).size !== this.parts.length || this.parts.includes('doll') || this.parts.length !== this.board.items.length) throw new Error('Stage wardrobe parts must uniquely identify each item');
-    this.fitCapelet = wardrobe?.fitCapelet ?? !wardrobe;
+    // Plum keeps its capelet fit; `fitCapelet` stays as the legacy spelling.
+    this.outerLayer = wardrobe ? wardrobe.outerLayer ?? (wardrobe.fitCapelet ? 'capelet' : undefined) : 'capelet';
     this.halfWidth = wardrobe?.halfWidth ?? 2.4; this.halfHeight = wardrobe?.halfHeight ?? 2.8;
     this.camera = new THREE.OrthographicCamera(-this.halfWidth, this.halfWidth, this.halfHeight, -this.halfHeight, .1, 30);
     this.renderer.setSize(this.halfWidth * 400, this.halfHeight * 400); this.renderer.setClearColor(0, 0);
@@ -112,11 +115,13 @@ export class PaperDoll {
       g.updateMatrixWorld(true); active.set(item.id, g);
     });
     this.decor.sync({ ...this.board, items }, active, 4.8, 5.6, true);
-    if (this.fitCapelet && worn.capelet) {
-      const pair = this.decor.wornPanels.outerLayer(null), doll = this.decor.guideInfo('one')!;
+    const outer = this.outerLayer;
+    if (outer && worn[outer]) {
+      // Name the configured garment, so a wardrobe with several outer layers fits the right one.
+      const index = this.parts.indexOf(outer), pair = this.decor.wornPanels.outerLayer(this.board.items[index].id), doll = this.decor.guideInfo('one')!;
       if (pair) {
         const fit = pair.uprightPosition(doll.pose.x, doll.pose.y + PAPER_FIGURE_NECK.y * doll.baseScale * doll.pose.scale);
-        Object.assign(this.board.items[2], fit); pair.garment.position.x = fit.x; pair.garment.position.y = fit.y;
+        Object.assign(this.board.items[index], fit); pair.garment.position.x = fit.x; pair.garment.position.y = fit.y;
         pair.garment.updateMatrixWorld(true);
         this.decor.sync({ ...this.board, items }, active, 4.8, 5.6, true);
       }
