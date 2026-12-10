@@ -87,7 +87,7 @@ export function buildGarment(id: GarmentId, selection: SilhouetteId | GarmentOpt
     case 'boot-right': return buildAnkleBoot('right');
     case 'framed-brooch': return buildFramedBrooch(options.broochShape);
     case 'boat-top': return buildBoatNeckTop();
-    case 'wrap-top': return buildCrossWrapTop();
+    case 'wrap-top': return buildCrossWrapTop(options.wrapShoulder);
     case 'hat': return buildFoldedHat();
     case 'apron': return buildApron();
     case 'clutch': return buildClutch();

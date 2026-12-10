@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildCrossWrapTop } from '../src/fold/outfitCollection';
+import { completePattern, DEFAULT_OPTIONS, garmentDecisions, optionsFromParams, refoldPattern, sharedFoldPrefix, validFoldChoices } from '../src/fold/garmentOptions';
+import { buildGarment } from '../src/fold/garments';
 import { checkState, modelPoly, isFlipped } from '../src/fold/engine';
-import { signedArea, v2, type Vec2 } from '../src/fold/geometry';
+import { signedArea, type Vec2 } from '../src/fold/geometry';
 import { buildTimeline, evaluateFrame, posePoint, LAYER_GAP } from '../src/fold/timeline';
 import { resizeSnapshot } from '../src/board/snapshot';
 import type { BoardItem, FrozenPiece } from '../src/board/model';
@@ -19,19 +21,19 @@ const board = JSON.parse(readFileSync(new URL('../src/scenes/the-first-plum-blos
 const shipped = board.items[0];
 assert.equal(shipped.title, 'Cross-wrap top · Oat linen');
 
+// The construction now lives in the shared design, chosen by the fold recipe's
+// `shoulder`. The classic crease is the one every saved top was folded with.
 function construction(inset: number) {
-  const c = buildCrossWrapTop(), crease = shoulderCrease(inset);
+  const c = buildCrossWrapTop(inset ? 'deeper' : 'classic'), crease = shoulderCrease(inset);
   const ops = c.ops.filter(op => op.kind === 'fold' && op.id.startsWith('wrap-shoulder-'));
   assert.equal(ops.length, 2, 'two shoulder folds');
-  for (const op of ops) {
-    if (op.kind !== 'fold') continue;
+  for (const op of ops) if (op.kind === 'fold') {
     const s = op.id.endsWith('left') ? -1 : 1, f = op.folds[0];
-    // The study's description of the shipped crease is the design's own.
-    assert.deepEqual([f.a.x, f.a.y, f.b.x, f.b.y].map(n => +n.toFixed(9)), [s * SHIPPED_CREASE.a[0], SHIPPED_CREASE.a[1], s * SHIPPED_CREASE.b[0], SHIPPED_CREASE.b[1]]);
-    f.a = v2(s * crease.a[0], crease.a[1]); f.b = v2(s * crease.b[0], crease.b[1]);
+    assert.deepEqual([f.a.x, f.a.y, f.b.x, f.b.y], [s * crease.a[0], crease.a[1], s * crease.b[0], crease.b[1]]);
   }
   return c;
 }
+assert.deepEqual([SHIPPED_CREASE.a, SHIPPED_CREASE.b], [[.60, .68], [.43, 1]], 'the classic crease is unchanged');
 const vertices = (piece: FrozenPiece) => { const out: [number, number][] = [], p = piece.geometries[0].position; for (let i = 0; i < p.length; i += 3) out.push([p[i], p[i + 1]]); return out; };
 /** The same points, each within 1e-6: the capture was folded with the crease written to nine decimals. */
 const samePoints = (a: [number, number][], b: [number, number][]) => a.every(([x, y]) => b.some(([u, v]) => Math.hypot(x - u, y - v) < 1e-6)) && b.every(([x, y]) => a.some(([u, v]) => Math.hypot(x - u, y - v) < 1e-6));
@@ -85,12 +87,32 @@ assert.ok(Math.abs(crease.b[0] - .4125) < 1e-12 && crease.a[0] === .6, 'the crea
 assert.equal(shoulderOf(shipped, shipped.snapshot), 0);
 const deeper = withShoulder(shipped, 1, shipped.snapshot)!;
 assert.equal(shoulderOf(deeper, shipped.snapshot), 1);
-assert.deepEqual({ ...deeper, snapshot: undefined }, { ...shipped, snapshot: undefined }, 'same place, size and title');
+assert.deepEqual({ ...deeper, snapshot: undefined, foldRecipe: undefined }, { ...shipped, snapshot: undefined, foldRecipe: undefined }, 'same place, size and title');
+assert.deepEqual(deeper.foldRecipe, { design: 'wrap-top', shoulder: 'deeper' }, 'the recipe records the deeper shoulders');
 assert.deepEqual(withShoulder(deeper, 0, shipped.snapshot), shipped, 'and back exactly');
 const larger = { ...shipped, snapshot: resizeSnapshot(shipped.snapshot, 20 / 18)!, paperSize: { sideCm: 20 } };
 const largerDeeper = withShoulder(larger, 1, shipped.snapshot)!;
 assert.equal(shoulderOf(largerDeeper, shipped.snapshot), 1); assert.deepEqual(largerDeeper.snapshot.parts, larger.snapshot.parts, 'a resized top keeps its size');
 const other = { ...shipped, snapshot: board.items[2].snapshot };
 assert.equal(shoulderOf(other, shipped.snapshot), -1); assert.equal(withShoulder(other, 1, shipped.snapshot), undefined, 'another fold is left alone');
+// The fold recipe: a top saved before the choice has no `shoulder` and keeps
+// classic shoulders through Refold, whatever the default; new captures record it.
+const legacy = { design: 'wrap-top' } as const;
+assert(validFoldChoices('wrap-top', legacy), 'a saved top without a shoulder choice stays valid');
+assert(validFoldChoices('wrap-top', { design: 'wrap-top', shoulder: 'deeper' }) && validFoldChoices('wrap-top', { design: 'wrap-top', shoulder: 'classic' }));
+assert(!validFoldChoices('wrap-top', { design: 'wrap-top', shoulder: 'square' }) && !validFoldChoices('wrap-top', { design: 'wrap-top', sleeves: 'classic' }), 'nothing else is accepted');
+assert.deepEqual(completePattern(legacy), { design: 'wrap-top', shoulder: 'classic' }, 'Refold spells out the classic shoulders');
+for (const defaults of [DEFAULT_OPTIONS, { ...DEFAULT_OPTIONS, wrapShoulder: 'deeper' as const }]) {
+  // The Refold address carries the choice, so the default never decides an old top.
+  const options = { ...defaults, ...optionsFromParams(new URLSearchParams(completePattern(legacy))) };
+  assert.equal(options.wrapShoulder, 'classic');
+  assert.deepEqual(buildGarment('wrap-top', options).ops, construction(0).ops, 'an old top refolds unchanged');
+}
+assert.deepEqual(refoldPattern('wrap-top', { ...DEFAULT_OPTIONS, wrapShoulder: 'deeper' }), { design: 'wrap-top', shoulder: 'deeper' });
+assert.deepEqual(refoldPattern('wrap-top', DEFAULT_OPTIONS), { design: 'wrap-top', shoulder: DEFAULT_OPTIONS.wrapShoulder });
+assert.deepEqual(completePattern({ design: 'wrap-top', shoulder: 'deeper' }), { design: 'wrap-top', shoulder: 'deeper' }, 'a recorded choice is kept');
+const [decision] = garmentDecisions('wrap-top'), deeperOps = buildCrossWrapTop('deeper').ops, classicOps = buildCrossWrapTop('classic').ops;
+assert.equal(sharedFoldPrefix(buildCrossWrapTop('classic'), buildCrossWrapTop('deeper')), classicOps.findIndex(op => op.id === decision.before), 'the folds before the shoulders are shared');
+assert.equal(deeperOps.length, classicOps.length);
 console.log(`Plum shoulder: crease moved ${SHOULDER_INSET} inwards (1.6 mm on 18 cm); ${moved / 3 | 0} shoulder-corner vertex entries move, nothing else.`);
 console.log('These checks do not certify physical foldability or continuous collision-free motion.');

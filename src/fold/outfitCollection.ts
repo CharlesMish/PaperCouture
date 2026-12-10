@@ -26,16 +26,32 @@ export function buildBoatNeckTop(): Construction {
 
 export const WRAP_TOP_FOLDS = { panelAtTop: 0.6, panelAtBottom: 0.36, hem: -0.25 } as const;
 
+/** The Cross-wrap top's shoulder folds turn each outer top corner behind the
+ * front along a sloping crease, from the side edge to the top edge. `classic`
+ * is the original crease, (∓0.60, 0.68) to (∓0.43, 1). `deeper` moves it
+ * parallel to itself 0.0175 inwards (1.6 mm on an 18 cm square), so the
+ * shoulders follow a paper doll's arm line rather than standing 0.8 cm proud
+ * of it; an outer layer fitted at her neck then covers them (see
+ * studies/plum-shoulder). A top folded before the choice existed has classic
+ * shoulders. */
+export type WrapShoulder = 'classic' | 'deeper';
+export const WRAP_SHOULDER_INSET: Record<WrapShoulder, number> = { classic: 0, deeper: 0.0175 };
+export function wrapShoulderCrease(shoulder: WrapShoulder): { a: Point; b: Point } {
+  const inset = WRAP_SHOULDER_INSET[shoulder], slope = (1 - .68) / (.60 - .43);
+  return inset ? { a: [.60, .68 - slope * inset], b: [.43 - inset, 1] } : { a: [.60, .68], b: [.43, 1] };
+}
+
 /** Two sequential diagonal panels leave a V of the backing visible. This is
  * a flat crossed-front silhouette, not a sewn blouse or a locking closure. */
-export function buildCrossWrapTop(): Construction {
+export function buildCrossWrapTop(shoulder: WrapShoulder = 'classic'): Construction {
+  const { a, b } = wrapShoulderCrease(shoulder);
   return { name: 'Cross-wrap top', meta: meta(1), ops: [
     turn('wrap-reverse', 'Turn over for the front panels', 'The reverse faces you. The next folds bring the print back as overlapping panels.'),
     fold('wrap-panel-left', 'Cross the first front panel', 'Bring the side over on the sloping crease. The diagonal edge leaves a V of the backing visible.', [-WRAP_TOP_FOLDS.panelAtTop, 1], [-WRAP_TOP_FOLDS.panelAtBottom, -1], [-1, 0]),
     fold('wrap-panel-right', 'Cross the second front panel', 'Lay this panel over the first. The lower panels overlap; they are not a cut or a slit.', [WRAP_TOP_FOLDS.panelAtTop, 1], [WRAP_TOP_FOLDS.panelAtBottom, -1], [1, 0]),
     turn('wrap-back', 'Turn over to shorten the top', 'Keep the crossed panels underneath while you fold the hem.'),
-    fold('wrap-shoulder-left', 'Soften the first shoulder', 'Turn the little outer corner behind the front to form a sloped shoulder.', [-.60, .68], [-.43, 1], [-.6, 1]),
-    fold('wrap-shoulder-right', 'Soften the other shoulder', 'Make the matching shoulder corner.', [.60, .68], [.43, 1], [.6, 1]),
+    fold('wrap-shoulder-left', 'Soften the first shoulder', shoulder === 'deeper' ? 'Turn the outer corner behind the front, a little deeper than the classic guide, to form a sloped shoulder.' : 'Turn the little outer corner behind the front to form a sloped shoulder.', [-a[0], a[1]], [-b[0], b[1]], [-.6, 1]),
+    fold('wrap-shoulder-right', 'Soften the other shoulder', 'Make the matching shoulder corner.', a, b, [.6, 1]),
     fold('wrap-hem', 'Lift the lower panel', 'Fold the lower panel onto the back for a short top that can sit above a skirt.', [-1.5, WRAP_TOP_FOLDS.hem], [1.5, WRAP_TOP_FOLDS.hem], [0, -1]),
     turn('wrap-front', 'Reveal the crossed front', 'Two printed panels over a continuous backing. No neck opening, ties or locked closure.'),
   ] };

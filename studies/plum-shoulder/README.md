@@ -69,79 +69,94 @@ The remaining 1.0 cm² of the fold change is single antialiased pixels along
 the corners. It measures 3.5 cm² with the browser check's slightly looser
 pixel reading, against 27.6 cm² for the shipped top.
 
-## The construction under test
+## The construction
 
 The Cross-wrap top's `wrap-shoulder-left` and `wrap-shoulder-right` folds turn
 each outer top corner behind the front along a sloping crease:
 
-- **Shipped:** the crease runs from (∓0.60, 0.68) to (∓0.43, 1), in
+- **Classic:** the crease runs from (∓0.60, 0.68) to (∓0.43, 1), in
   half-square units.
 - **Deeper:** the same crease moved parallel to itself 0.0175 inwards, from
   (∓0.60, 0.647) to (∓0.4125, 1). On the 18 cm square that is **1.6 mm**
   across, so each corner folds a little deeper.
 
 It is still one valley fold of the same corner, from the side edge to the top
-edge. Nothing else in the sequence changes: the panels, the hem, the print and
-the paper are all the same. See `shoulders.ts`.
+edge. The panels, the hem, the print and the paper are all the same.
 
-The study carries a top **folded from that construction**, not a redrawn
-outline. It was made like this:
+The choice is now part of the shared design. It is the Cross-wrap top's
+**Shoulders** fold choice (`wrapShoulderCrease` in
+`src/fold/outfitCollection.ts`), offered before the shoulder folds and recorded
+in the fold recipe as `shoulder: 'classic' | 'deeper'`.
 
-1. The two shoulder creases in `src/fold/outfitCollection.ts` were changed
-   locally, on the dev server only.
-2. The workshop folded the Oat linen top through its own buttons
-   (`?design=wrap-top&paper=oat-linen&turn=0&step=99`) and pinned it at 18 cm.
-3. The pinned snapshot was saved as `deeper-shoulder-top.json`, and the source
-   change was reverted.
+A top saved before the choice existed has no `shoulder` in its recipe:
 
-The same procedure with the shipped crease reproduces the scene's top byte for
-byte. `scripts/check-plum-shoulder.ts` (part of `npm test`) checks the result:
+- The recipe stays valid, and Refold folds the top with classic shoulders,
+  whatever the default.
+- An unchanged Refold keeps its saved recipe exactly.
 
-- Both constructions pass the outfit fold checks: valid states, rigid facets,
-  closed hinges, nothing below the table, no piercing, and a lining share in
-  range.
-- Each capture's sheet vertices are exactly its construction's folded facets.
-- The two tops share paper, print, parts and capture matrices. Only
-  shoulder-corner vertices move.
+The study's deeper top was folded and pinned through the workshop with
+`?design=wrap-top&shoulder=deeper&paper=oat-linen`. The same address with
+`shoulder=classic`, or with no shoulder, reproduces the scene's top byte for
+byte. The study swaps only the top's folded sheet geometry and records
+`shoulder: 'deeper'`, so its place, size, print and tilt are kept. Refold,
+resizing and a new paper all keep the deeper shoulders.
 
-The study swaps only the top's folded sheet geometry. Its place, size, print
-and tilt are kept, so a resized or reprinted top can be compared too.
+`scripts/check-plum-shoulder.ts` (part of `npm test`) checks:
+
+- the fold engine's results for both constructions, with both captures exactly
+  their folds and only shoulder-corner vertices moving;
+- that the classic crease is unchanged;
+- the recipe rules: an older top refolds classic under either default, and new
+  folds record their shoulders.
 
 ![Shipped and deeper shoulder fold: capelet off and on, top removed, in the pavilion, and its pixels](../../docs/doll-workshop/plum-shoulder-comparison.jpg)
 
 ## Limits
 
-- **Refold** reopens the shared Cross-wrap top design, whose shoulders are
-  unchanged. A top folded again in the study returns with the shipped
-  shoulders, and **Try the deeper shoulder fold** applies the deeper fold
-  again. Undo brings back the previous top.
 - **A larger top** stands beyond the capelet with either fold, just as a larger
   coat would.
 - **Digital checks only.** These checks do not certify physical foldability.
   Nothing has been tried in paper or on a real device.
 
-## Proposed shared change (not made)
+## First Tracks, and the default
 
-Changing the Cross-wrap top's two shoulder creases is a change to a shared
-design. It would apply to every newly folded Cross-wrap top, including:
+First Tracks wears the same Oat top, at 18 cm, under a swing coat. With only
+the top's shoulder folds changed on its board:
 
-- the First Tracks and Plum garden scenes;
-- the original Plum scene, once its board is rebuilt from its recipe.
+- **Coat laid aside:** the classic top stands 1.0 cm beyond her arm line, and
+  the deeper top 0.2 cm.
+- **Coat on:** neither top shows beyond the coat (0 cm²). Only the top's
+  shoulder corners against the collar change, and its brass pin moves by under
+  a pixel.
+- **No new bare card:** 22.3 and 22.5 cm² at the shoulders, the same neckline
+  in both.
 
-Existing saved boards keep the tops they captured. The proposal:
+The photographs are in the [workshop notes](../../docs/doll-workshop/README.md#cross-wrap-top-shoulders-in-the-workshop).
 
-1. Change the two `wrap-shoulder` creases in `src/fold/outfitCollection.ts` to
-   `shoulderCrease(0.0175)`.
-2. Rerun `check-outfit-folds`.
-3. Rebuild the scenes that use the top, with `build-scene.cjs`.
-4. Re-take their pictures, after checking each scene's doll in the same way.
+**Recommendation:** make deeper shoulders the default for newly folded
+Cross-wrap tops. The default is still classic in this branch, because flipping
+it is a separate change:
 
-It should be coordinated with Astra's rain sleeve study before anyone edits
-shared fold or dressing code. This study changes neither.
+- Every recorded choice and every saved top keeps its shoulders.
+- The shipped scene boards keep theirs until a scene is deliberately rebuilt.
+  Their recipes would then state the shoulders they want.
+- The browser checks that measure a default Cross-wrap top need their figures
+  re-taken: `check-camp-shirt-outfits`, `check-external-outfits`,
+  `check-companion-browser`, `check-necktie-browser` and
+  `check-capelet-brooch-browser`.
 
 ## Checks
 
 - `npm run check:plum-shoulder` checks the construction and the captures.
+- `scripts/check-wrap-shoulder-browser.cjs` runs against a production build.
+  It checks that the workshop pinboard refolds an older First Tracks top
+  unchanged, recipe included, and keeps its classic shoulders in a new paper.
+  It also checks that a newly folded deeper top records its shoulders and keeps
+  them through an unchanged Refold, resizing, a new paper at the new size, and
+  reload.
+- `scripts/compare-wrap-shoulders-browser.cjs` photographs First Tracks with
+  each shoulder fold, the coat worn and laid aside, and measures the shoulders
+  from the board itself.
 - `scripts/check-plum-shoulder-browser.cjs` runs against a production build
   (`BASE_URL`, `PLAYWRIGHT_MODULE`, `CHROMIUM`, `OUT_DIR`). It covers:
   - the shipped top proud of her arms, with Oat beyond the capelet;
@@ -149,8 +164,10 @@ shared fold or dressing code. This study changes neither.
   - that only the top's fold changes;
   - removing and replacing the top with the capelet off and on, and the skirt
     off and on;
-  - Undo, sizing to 20 cm, Refold cancel and return, exact reload and the
-    photograph;
+  - Undo and sizing to 20 cm;
+  - Refold: cancel, an unchanged return, a new paper (all keeping the deeper
+    shoulders) and the shoulder choice made at the table;
+  - exact reload and the photograph;
   - Restore opening and untouched other saves;
   - tablet and phone layouts, in Chromium emulation only.
 
