@@ -5,6 +5,10 @@ import { PaperDoll, type StageWardrobe } from './paperDoll';
 import { contact } from './paperCards';
 import { H, W, UNIT, PARTS, clamp, clampLoose, type Area, type Arrangement, type DollPlace, type Mode, type Part, type Point } from './garments';
 
+/** A scene's own button: its label follows the arrangement, and `apply` edits
+ * the arrangement in place and returns the status message. */
+export interface StageAction { id: string; label(a: Arrangement): string; apply(a: Arrangement): string }
+
 /** What differs between the paper stage studies. Everything else, including
  * dressing, walking, resize, Refold, Undo, saving and photographs, is shared
  * by this one controller so studies do not keep independent garment editors. */
@@ -14,7 +18,10 @@ export interface StageScene {
   labels?: Record<Part, string>;
   workshopPath?: string;
   primaryPart?: Part;
-  primaryAction?: { id: string; label(a: Arrangement): string; apply(a: Arrangement): string };
+  primaryAction?: StageAction;
+  /** More scene buttons of the same kind, for a study that already uses its
+   * primary one (the rain umbrella). Each press is one Undo step. */
+  actions?: StageAction[];
   /** Preserve a design's anchor when resize or Refold replaces its capture. */
   replacement?(old: Arrangement['items'][number], next: Arrangement['items'][number], reason: 'resize' | 'refold'): Arrangement['items'][number];
   /** Reject an edit without changing the arrangement or its save. */
@@ -55,6 +62,7 @@ const labels: Record<Part, string> = { top: 'Wrap top', skirt: 'Wrap skirt', cap
 export function runStageStudy(scene: StageScene) {
   const parts = scene.wardrobe?.parts ?? PARTS;
   const names = scene.labels ?? labels;
+  const actions = [...(scene.primaryAction ? [scene.primaryAction] : []), ...(scene.actions ?? [])];
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const canvas = $<HTMLCanvasElement>('garden'), ctx = canvas.getContext('2d')!;
   $<HTMLAnchorElement>('back').href = appLink('studies/index.html', '../../');
@@ -118,7 +126,7 @@ export function runStageStudy(scene: StageScene) {
     $<HTMLButtonElement>('flat').setAttribute('aria-pressed', String(state.mode === 'flat'));
     $<HTMLButtonElement>('stage').setAttribute('aria-pressed', String(state.mode === 'stage'));
     if ($('capelet')) $('capelet').textContent = state.worn[scene.primaryPart ?? 'capelet'] ? 'Lay the capelet beside her' : 'Try the capelet on';
-    if (scene.primaryAction) $(scene.primaryAction.id).textContent = scene.primaryAction.label(state);
+    for (const action of actions) $(action.id).textContent = action.label(state);
     const part = selected.value as Selection, dress = $<HTMLButtonElement>('dress');
     dress.hidden = part === 'doll'; if (part !== 'doll') dress.textContent = state.worn[part] ? 'Lay beside her' : 'Put on';
     $('garment-edit').hidden = part === 'doll';
@@ -248,7 +256,7 @@ export function runStageStudy(scene: StageScene) {
     }, appLink('index.html', '../../'));
   };
   if ($('capelet')) $('capelet').onclick = () => toggle(scene.primaryPart ?? 'capelet');
-  if (scene.primaryAction) $(scene.primaryAction.id).onclick = () => { cancelDrag(); const before = clone(state); const message = scene.primaryAction!.apply(state); commit(before, message); };
+  for (const action of actions) $(action.id).onclick = () => { cancelDrag(); const before = clone(state); const message = action.apply(state); commit(before, message); };
   $('dress').onclick = () => { if (selected.value !== 'doll') toggle(selected.value as Part); };
   for (const w of scene.walks) $(w.id).onclick = () => change(() => { walkTo(w.to); }, w.message);
   for (const mode of ['flat', 'stage'] as const) $(mode).onclick = () => change(() => { state.mode = mode; }, mode === 'flat' ? 'Flat arrangement: every garment keeps its full apparent size.' : 'Shallow stage: upright paper cards, with the whole outfit receding together.');
