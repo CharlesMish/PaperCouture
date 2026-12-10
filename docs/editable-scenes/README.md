@@ -63,6 +63,12 @@ The #80 base understands the new deeper-shoulder recipe; its `src/board` and
 `src/render` trees are byte-identical to pre-stack main `cb6cfaf`. Using the
 earlier main reader for a new shoulder recipe would correctly reject it, even
 though the frozen geometry is renderable. No recipe fields are stripped.
+
+The pre-existing pinboard also recognises the two historical boot captures
+asynchronously and adds their Refold recipes in memory. Legacy checks permit
+only those exact two added recipe values; all frozen geometry, paper, placement,
+existing recipes and original durable bytes still compare exactly. This removes
+a timing-dependent whole-state assertion without changing recovery behavior.
 Large PNG assertions compare hashes/bytes without printing multi-megabyte
 buffer diffs; a mismatch remains a failure instead of exhausting Node's heap.
 
@@ -89,3 +95,8 @@ Other open drafts are independent, not dependencies of the editable collection:
 | #20, #21, #32, #33, #38, #39, #41, #42, #44, #45, #50–#53, #56, #57, #67, #68 | Optional curator styling alternatives. None is needed for the four editable scenes; retained as drafts without silently adopting a new visual style. |
 
 No draft or source branch is deleted as part of the milestone.
+
+PR workflows cancel superseded runs of the same workflow on the same pull
+request. Different PRs keep independent runs; the push-triggered fold-study
+workflow is unchanged. This prevents successive review fixes from building a
+queue of obsolete browser runs.

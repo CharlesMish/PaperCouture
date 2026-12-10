@@ -23,7 +23,7 @@ module.exports = async function checkBoardPicture(browser, seed, expected, targe
     assert.equal(await page.evaluate(k => localStorage.getItem(k), key), seed);
     const state = await page.evaluate(() => JSON.parse(JSON.stringify(paperCouture.pinboard.state)));
     assert.equal(state.items.length, JSON.parse(seed).items.length, 'Render reference must accept every frozen capture');
-    assert.deepEqual(state, JSON.parse(seed));
+    assertLegacyBoard(state, JSON.parse(seed));
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PNG', exact: true }).click()]);
     await download.saveAs(target);
     await page.waitForFunction(() => !paperCouture.pinboard.exporting);
@@ -34,3 +34,26 @@ module.exports = async function checkBoardPicture(browser, seed, expected, targe
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 };
+
+// Since before this milestone, opening a pinboard asynchronously recognises the
+// two historical boot captures and supplies their Refold recipes in memory.
+// That changes no frozen paper or durable bytes. Permit only those exact added
+// recipes, while comparing every other field (including existing recipes).
+function assertLegacyBoard(actual, expected) {
+  const comparable = JSON.parse(JSON.stringify(expected));
+  const boots = {
+    'Ankle boot, toe left · Slate grain': 'boot-left',
+    'Ankle boot, toe right · Slate grain': 'boot-right',
+  };
+  assert.equal(actual.items.length, expected.items.length);
+  for (let i = 0; i < comparable.items.length; i++) {
+    const before = comparable.items[i], after = actual.items[i];
+    if (!before.foldRecipe && after.foldRecipe) {
+      assert(boots[before.title], 'Only the two known legacy boots may gain a Refold recipe');
+      assert.deepEqual(after.foldRecipe, { design: boots[before.title] });
+      before.foldRecipe = after.foldRecipe;
+    }
+  }
+  assert.deepEqual(actual, comparable);
+}
+module.exports.assertLegacyBoard = assertLegacyBoard;

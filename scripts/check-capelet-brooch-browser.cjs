@@ -43,7 +43,7 @@ fs.mkdirSync(out, { recursive: true });
     for (const fixture of ['companions', 'layered']) {
       const source = path.join(__dirname, '../docs/capelet-brooch/fixtures/pr25-' + fixture + '.json'), raw = fs.readFileSync(source, 'utf8');
       for (const [name, url] of [['before', baseline], ['after', base]]) await visit(url, raw, async a => {
-        await a.load(''); await a.open(); assert.deepEqual(await a.state(), JSON.parse(raw)); assert.equal(await a.raw(), raw);
+        await a.load(''); await a.open(); checkBoardPicture.assertLegacyBoard(await a.state(), JSON.parse(raw)); assert.equal(await a.raw(), raw);
         const bytes = await a.exportPNG('legacy-' + fixture + '-' + name); if (name === 'after') await checkBoardPicture(browser, raw, bytes, path.join(out, 'pre-milestone-' + fixture + '.png'));
         const before = await a.state(); await a.btn('Remove selected').click(); await a.btn('Undo').click(); assert.deepEqual(await a.state(), before);
         await a.page.reload(); await a.settle(); await a.open(); assert.deepEqual(await a.state(), before);

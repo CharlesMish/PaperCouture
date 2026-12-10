@@ -29,7 +29,7 @@ fs.mkdirSync(out,{recursive:true});
  try{
   for(const name of ['pr25-companions','pr25-layered']){
    const seed=fs.readFileSync(path.join(__dirname,'../docs/capelet-brooch/fixtures',name+'.json'),'utf8');
-   for(const[url,label]of[[baseline,'baseline'],[base,'candidate']]){const a=await open(url,seed);await a.load('');await a.enter();assert.equal(await a.raw(),seed);assert.deepEqual(await a.board(),JSON.parse(seed));const bytes=await a.png(name+'-'+label);if(label==='candidate')await checkBoardPicture(browser,seed,bytes,path.join(out,name+'-pre-milestone.png'));await a.context.close()}
+   for(const[url,label]of[[baseline,'baseline'],[base,'candidate']]){const a=await open(url,seed);await a.load('');await a.enter();assert.equal(await a.raw(),seed);checkBoardPicture.assertLegacyBoard(await a.board(),JSON.parse(seed));const bytes=await a.png(name+'-'+label);if(label==='candidate')await checkBoardPicture(browser,seed,bytes,path.join(out,name+'-pre-milestone.png'));await a.context.close()}
    report.legacy.push({fixture:name,unchangedBytes:true,identicalPreMilestonePNG:true});
   }
   const cases=[
