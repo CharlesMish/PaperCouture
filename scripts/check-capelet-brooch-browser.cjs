@@ -50,7 +50,7 @@ fs.mkdirSync(out, { recursive: true });
       });
       assert.equal(fs.readFileSync(source, 'utf8'), raw);
     }
-    result.checks.push('Both frozen PR25 five-piece boards retain exact saved geometry, materials, sizes, offsets and layer order; pre-milestone main/candidate PNGs are byte-identical; remove/Undo and reload pass.');
+    result.checks.push('Both frozen PR25 five-piece boards retain exact saved geometry, materials, sizes, offsets and layer order; integration-base/candidate PNGs are byte-identical; remove/Undo and reload pass.');
     console.log('PR25 capture preservation passed');
 
     for (const [id, shape] of [['capelet', 'square'], ['framed-brooch', 'square'], ['framed-brooch', 'rectangle']]) await visit(base, undefined, async a => {
@@ -119,7 +119,7 @@ fs.mkdirSync(out, { recursive: true });
       }
     });
     await visit(baseline, newSave, async a => { await a.load(''); await a.open(); assert.equal(await a.raw(), newSave); assert.deepEqual(await a.state(), JSON.parse(newSave)); await a.exportPNG('pr25-reads-new-rectangle-outfit'); await checkBoardPicture(browser, newSave, newPNG, path.join(out, 'pre-milestone-rectangle.png')); });
-    result.checks.push('Complete top/skirt/hat/capelet/brooch outfit: before 6cm, candidate 3.6/4.5/5.4cm squares and rectangles at desktop/390/320. Existing four captures stay exact through size and real Revisit shape changes. Default 4.5cm accents remain >=24×21px at 320; <46% of hat width. PR25 reads the new rectangle snapshot exactly; its PNG matches pre-milestone main.');
+    result.checks.push('Complete top/skirt/hat/capelet/brooch outfit: before 6cm, candidate 3.6/4.5/5.4cm squares and rectangles at desktop/390/320. Existing four captures stay exact through size and real Revisit shape changes. Default 4.5cm accents remain >=24×21px at 320; <46% of hat width. PR25 reads the new rectangle snapshot exactly; its PNG matches the reviewed integration base.');
     assert.deepEqual(result.errors, []); result.passed = true;
   } catch (e) { result.failure = String(e); throw e; }
   finally { fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(result, null, 2)); await browser.close(); }

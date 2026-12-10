@@ -34,7 +34,7 @@ jobs:
       - run: npm ci --prefix .wardrobe-baseline && npm run build --prefix .wardrobe-baseline
       - uses: actions/checkout@v6
         with:
-          ref: cb6cfaf58637e041c404521aede7de2e91d9c9c2
+          ref: 60fa59315333ec2d4c1cf056f7946b1dcef2cbde
           path: .render-baseline
       - run: npm ci --prefix .render-baseline && npm run build --prefix .render-baseline
       - name: Check the compiled candidate against frozen PR25

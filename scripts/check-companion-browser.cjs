@@ -36,7 +36,7 @@ async function bundle(url) {
 }
 
 (async () => {
-  const report = { base, baseline, baselineHead: '574b2b10cc2894586f2ee3f8c9496035365e6408', renderBaselineHead: 'cb6cfaf58637e041c404521aede7de2e91d9c9c2', checkedAt: new Date().toISOString(),
+  const report = { base, baseline, baselineHead: '574b2b10cc2894586f2ee3f8c9496035365e6408', renderBaselineHead: '60fa59315333ec2d4c1cf056f7946b1dcef2cbde', checkedAt: new Date().toISOString(),
     fixtureSha256: sha(fixture), physicalPhoneTested: false, renderer: 'Chromium software WebGL / SwiftShader', checks: [], folds: [], measurements: [], exports: [], errors: [], failedResources: [], sourceRequests: [] };
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -138,7 +138,7 @@ async function bundle(url) {
   };
   try {
     report.candidateBundle = await bundle(base); report.baselineBundle = await bundle(baseline);
-    // Keep the original PR24 fixture; picture parity uses main before this milestone.
+    // Keep the original PR24 fixture; picture parity uses the reviewed #80 integration base.
     // 8721e1b's overlap-only depth intentionally changed the historical shadows.
     let accentId, accentCm, oldPaperSave, oldPaperPNG, newPaperSave;
     await visit(baseline, fixture, async a => {
@@ -187,7 +187,7 @@ async function bundle(url) {
       await a.exportPNG('pr24-new-shapes-old-papers');
       await checkBoardPicture(browser, oldPaperSave, oldPaperPNG, path.join(out, 'pre-milestone-new-shapes.png'));
     });
-    report.checks.push('Every new design uses actual Fold/Back/refold/Front/Back controls and shifted/turned old blossom paper; capture preserves vertices, UVs, both-face recipes and size. PR24 reloads those new snapshots exactly; their PNG matches pre-milestone main.');
+    report.checks.push('Every new design uses actual Fold/Back/refold/Front/Back controls and shifted/turned old blossom paper; capture preserves vertices, UVs, both-face recipes and size. PR24 reloads those new snapshots exactly; their PNG matches the reviewed integration base.');
 
     // Focused boundary: experiments have no accessory anchors, while a completed
     // existing sash, its print placement and pose remain recoverable on the jacket.

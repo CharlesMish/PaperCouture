@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v6
         if: matrix.suite == 'companion-composition'
         with:
-          ref: cb6cfaf58637e041c404521aede7de2e91d9c9c2
+          ref: 60fa59315333ec2d4c1cf056f7946b1dcef2cbde
           path: .render-baseline
       - run: npm ci --prefix .render-baseline && npm run build --prefix .render-baseline
         if: matrix.suite == 'companion-composition'

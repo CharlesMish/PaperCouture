@@ -169,7 +169,7 @@ fs.mkdirSync(out, { recursive: true });
         await a.exportPNG('pr25-reads-outfit');
         await checkBoardPicture(browser, saved, candidatePNG, path.join(out, 'outfit-pre-milestone.png'));
       });
-      report.checks.push('Frozen PR25 production build loads the saved board containing the necktie without rewriting it and retains exact snapshots; the PNG matches pre-milestone main (the capture stores frozen geometry and known paper recipes, no design id).');
+      report.checks.push('Frozen PR25 production build loads the saved board containing the necktie without rewriting it and retains exact snapshots; the PNG matches the reviewed integration base (the capture stores frozen geometry and known paper recipes, no design id).');
     }
     assert.deepEqual(report.errors, []); report.passed = true;
   } catch (e) { report.failure = String(e && e.stack || e); if (currentPage) await currentPage.screenshot({ path: path.join(out, 'failure.png') }).catch(() => {}); throw e; }

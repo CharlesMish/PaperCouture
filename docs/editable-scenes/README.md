@@ -56,9 +56,13 @@ shadows is therefore no longer a valid preservation assertion.
 The companion, capelet/brooch, external-outfit, necktie and fit-and-flare checks retain
 `BASELINE_URL` for the original reader, exact saved snapshots and unknown-paper
 recovery. They also require `RENDER_BASELINE_URL`, served from the unchanged
-pre-milestone main `cb6cfaf58637e041c404521aede7de2e91d9c9c2`, for byte-exact
+reviewed #80 integration base `60fa59315333ec2d4c1cf056f7946b1dcef2cbde`, for byte-exact
 PNG comparisons. Both historical and current PNGs are saved as evidence.
 `board-render-baseline.cjs` reads the same frozen snapshot without migration.
+The #80 base understands the new deeper-shoulder recipe; its `src/board` and
+`src/render` trees are byte-identical to pre-stack main `cb6cfaf`. Using the
+earlier main reader for a new shoulder recipe would correctly reject it, even
+though the frozen geometry is renderable. No recipe fields are stripped.
 Large PNG assertions compare hashes/bytes without printing multi-megabyte
 buffer diffs; a mismatch remains a failure instead of exhausting Node's heap.
 
