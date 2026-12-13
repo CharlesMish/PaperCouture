@@ -60,7 +60,7 @@ const front = (item) => item.snapshot.materials.find((m) => m.paper?.side === 'f
     await page.locator('.atelier-nav').getByRole('button', { name: 'My papers' }).click();
     await field('cancel').click();
     await page.locator(dialog).waitFor({ state: 'detached' });
-    await page.locator('.bookshop-feature').click();
+    await page.locator('[data-bookshop]').click();
     await ready();
     const before = await state(),
       original = await pixels(),

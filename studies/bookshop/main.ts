@@ -9,16 +9,17 @@ import { toggleUmbrella } from '../rain/model';
 import { paperSky } from './scenery';
 import { installShower } from './rain';
 
-const key = 'paper-couture:bookshop:1';
+const evening = new URLSearchParams(location.search).get('moment') === '6';
+const key = evening ? 'paper-couture:evening:1' : 'paper-couture:bookshop:1';
 const pavement = { x: 645, depth: 0 };
 const stoop = { x: 307, depth: 0.94 };
 const lamp = document.querySelector<HTMLButtonElement>('#lamplight')!;
 const drizzle = document.querySelector<HTMLButtonElement>('#drizzle')!;
 const outfit = document.querySelector<HTMLButtonElement>('#outfit')!;
 const lights = new Map<boolean, ReturnType<typeof paperSky>>();
-let night = false;
+let night = evening;
 try {
-  night = localStorage.getItem(key + ':light') === 'lamplight';
+  night = (localStorage.getItem(key + ':light') ?? (evening ? 'lamplight':'drizzle')) === 'lamplight';
 } catch {
   /* Default daylight. */
 }
@@ -53,10 +54,10 @@ const lighting = {
 function opening() {
   const a = rainOpening();
   arrange(a, 'tucked');
-  a.doll = { ...pavement };
-  const fabrics: Record<string, string> = { over: 'atelier-camellia', blouse: 'atelier-peacock', umbrella: 'atelier-persimmon' };
+  a.doll = { ...(evening ? stoop : pavement) };
+  const fabrics: Record<string, string> = { over: evening ? 'atelier-vessel' : 'atelier-camellia', blouse: 'atelier-peacock', umbrella: 'atelier-persimmon' };
   a.items = a.items.map((item, i) => (fabrics[PARTS[i]] ? dressWithPaper(item, findPaper(fabrics[PARTS[i]])) : item));
-  toggleUmbrella(a);
+  if (!evening) toggleUmbrella(a);
   return a;
 }
 
@@ -170,11 +171,17 @@ function inFront(a: Arrangement) {
 }
 
 const rain = rainBottomScene();
+if (evening) {
+  document.querySelector('aside h2')!.textContent = 'A rainy evening';
+  rain.wardrobe!.board.appearance!.figures!.one!.head = 12;
+  document.querySelector('h1')!.textContent = document.title = 'Back for the Cat';
+  document.querySelector('.intro h1 + p')!.textContent = 'The shop is still open. The cat has kept your place.';
+}
 const scene: StageScene = {
   ...rain,
   hook: 'bookshopStudy',
   saveKey: key,
-  photoName: 'rain-at-the-bookshop',
+  photoName: evening ? 'back-for-the-cat' : 'rain-at-the-bookshop',
   opening,
   readArrangement,
   projection,
@@ -190,6 +197,7 @@ const scene: StageScene = {
     };
   },
   lighting,
+  resetLight: evening ? 'lamplight' : 'drizzle',
   hiddenLoose,
   depthTravel,
   walk: (_, next) => bounded(next.x, next.depth),

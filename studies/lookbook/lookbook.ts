@@ -58,6 +58,10 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') 
   node.textContent = text;
   return node;
 }
+function momentQuery(key: string) {
+  const id = { 'paper-couture:evening:1': 6, 'paper-couture:lantern:1': 4, 'paper-couture:plum-rail:1': 2 }[key];
+  return id ? 'lighting=on&moment=' + id + '&' : '';
+}
 function link(text: string, path: string, cls = 'lb-link') {
   const a = el('a', cls, text);
   a.href = localPath(path);
@@ -240,7 +244,7 @@ export async function showLookbook(root: HTMLElement, source?: LookbookSource, w
       );
     } else if (/^[a-z0-9-]+$/.test(look.card.scene)) {
       controls.append(
-        link('Review in scene →', look.card.scene + '/index.html?look=' + look.card.id, 'lb-primary'),
+        link('Review in scene →', look.card.scene + '/index.html?' + momentQuery(look.card.saveKey) + 'look=' + look.card.id, 'lb-primary'),
         el(
           'p',
           'lb-explain',

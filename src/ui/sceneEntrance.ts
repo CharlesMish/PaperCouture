@@ -1,6 +1,6 @@
 import { appLink } from '../app/links';
 import './sceneEntrance.css';
-import { bookshopCard, studioNav } from '../../studies/atelier/entrance';
+import { studioNav } from '../../studies/atelier/entrance';
 import { MAIN_SCENES, type Scene } from '../scenes';
 
 const photographs: Record<string, string> = {
@@ -38,10 +38,10 @@ export class SceneEntrance {
     this.button.textContent = 'Scenes';
     this.button.onclick = () => this.open();
     this.dialog.className = 'scene-entrance';
-    this.dialog.setAttribute('aria-labelledby', 'scene-entrance-title');
-    this.title.id = 'scene-entrance-title';
+    this.dialog.setAttribute('aria-labelledby', 'editable-scenes-title');
+    this.title.id = 'editable-scenes-title';
     this.title.tabIndex = -1;
-    this.title.textContent = 'Choose a scene';
+    this.title.textContent = 'The print collection';
     const page = document.createElement('div'); page.className = 'scene-entrance-page';
     const header = document.createElement('header'); header.className = 'scene-entrance-header';
     const brand = document.createElement('span'); brand.className = 'scene-entrance-brand'; brand.textContent = 'Paper Couture';
@@ -55,7 +55,7 @@ export class SceneEntrance {
     nav.prepend(papers);
     header.append(brand, nav, fold);
     const intro = document.createElement('div'); intro.className = 'scene-entrance-intro';
-    const hint = document.createElement('p'); hint.textContent = 'Dress the dolls, change their papers, and make the scene your own.';
+    const hint = document.createElement('p'); hint.textContent = 'Five scenes, six moments';
     intro.append(this.title, hint);
     this.saved.className = 'scene-saved-board';
     const savedWords = document.createElement('span'); savedWords.textContent = 'Your arrangement is saved on this device.';
@@ -83,27 +83,30 @@ export class SceneEntrance {
     studies.className = 'scene-studies-link'; studies.textContent = 'Paper studies';
     const editable = document.createElement('section'); editable.className = 'editable-scenes';
     editable.setAttribute('aria-labelledby', 'editable-scenes-title');
-    const heading = document.createElement('h2'); heading.id = 'editable-scenes-title'; heading.textContent = 'Editable dioramas';
-    const note = document.createElement('p'); note.textContent = 'Dress, refold and walk through a little paper world. Each scene keeps its own arrangement on this device.';
     const featured = document.createElement('div'); featured.className = 'scene-entrance-grid';
+
     const scenes = [
-      ['rain-diorama', 'A Little Rain', 'Open her umbrella and walk beneath the lanterns.', new URL('../assets/studies/illustrated-rain-diorama.webp', import.meta.url).href],
-      ['pavilion', 'The First Plum Blossom', 'Try her capelet and walk beneath the falling blossoms.', new URL('../assets/studies/illustrated-pavilion.webp', import.meta.url).href],
-      ['recital', 'Before the Recital', 'Try the gown and coat in the last light before the recital.', new URL('../assets/studies/illustrated-recital.webp', import.meta.url).href],
-      ['tracks', 'First Tracks', 'Find her other mitten and follow the bootprints.', new URL('../assets/studies/illustrated-tracks.webp', import.meta.url).href],
+      ['bookshop', 'Rain at the Bookshop', 'Choose My papers to try your own print.', new URL('../assets/studies/bookshop.webp', import.meta.url).href],
+      ['pavilion', 'The First Plum Blossom', 'Lift the capelet from the pavilion rail.', new URL('../assets/studies/illustrated-pavilion.webp', import.meta.url).href],
+      ['recital', 'Before the Recital', 'Try the gown in the last of the sunlight.', new URL('../assets/studies/illustrated-recital.webp', import.meta.url).href],
+      ['rain-diorama', 'A Little Rain', 'Trade skirts under the lanterns.', new URL('../assets/studies/illustrated-rain-diorama.webp', import.meta.url).href],
+      ['tracks', 'First Tracks', 'Find her other mitten in the snow.', new URL('../assets/studies/illustrated-tracks.webp', import.meta.url).href],
+      ['bookshop', 'Back for the Cat', 'Return to the bookshop by lamplight.', new URL('../assets/studies/evening.webp', import.meta.url).href],
     ];
-    for (const [path, title, invitation, source] of scenes) {
-      const a = document.createElement('a'); a.className = 'diorama-card'; a.href = appLink(`studies/${path}/index.html?lighting=on`);
+    for (const [i, [path, title, invitation, source]] of scenes.entries()) {
+      const a = document.createElement('a'); a.className = 'diorama-card';
+      a.href = appLink(`studies/${path}/index.html?lighting=on&moment=${i + 1}`);
+      a.dataset.number = '0' + (i + 1);
+      if (!i) a.dataset.bookshop = '';
       const image = document.createElement('img'); image.src = source; image.alt = ''; image.width = 1200; image.height = 900;
       const words = document.createElement('span'); words.className = 'scene-card-words';
-      const label = document.createElement('strong'); label.className = 'scene-card-title'; label.textContent = title;
+      const label = document.createElement('strong'); label.className = 'scene-card-title'; label.textContent = title; label.dataset.number = a.dataset.number;
       const hint = document.createElement('span'); hint.className = 'scene-card-invitation'; hint.textContent = invitation;
       words.append(label, hint); a.append(image, words); featured.append(a);
     }
-    editable.append(heading, note, featured);
+    editable.append(intro, featured);
     const pinboards = document.createElement('h2'); pinboards.className = 'pinboard-heading'; pinboards.textContent = 'Pinboard scenes';
-    const feature = bookshopCard();
-    page.append(header, this.saved, feature, intro, editable, pinboards, grid, studies);
+    page.append(header, this.saved, editable, pinboards, grid, studies);
     this.dialog.append(page); parent.append(this.dialog);
     this.dialog.addEventListener('cancel', () => handlers.fold());
   }

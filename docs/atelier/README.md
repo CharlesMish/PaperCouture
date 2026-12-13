@@ -7,6 +7,30 @@ repeat of dark leaves and camellias. By lamplight a single small bowl of
 flowers sits on the front of the wrap. The zigzag under the picture is the
 reverse of the same sheet in both photographs.
 
+## ArtX • Six moments
+
+Choose a card at the entrance. **Print collection** takes you back. Each card
+uses the same editor and keeps changes locally. The pinboards remain below.
+
+1. **Rain at the Bookshop.** Try a new print on the wrap or the blouse.
+2. **The First Plum Blossom.** Lift the capelet from the pavilion rail.
+3. **Before the Recital.** Walk across the window light in Shallow stage.
+   The light follows the figure's silhouette and leaves the paper colours
+   in the folding room alone.
+4. **A Little Rain.** Her other hand carries the umbrella. Try the wrap
+   from the rail. The pleated skirt takes its place.
+5. **First Tracks.** Find the other mitten and compare the pair at blue hour.
+6. **Back for the Cat.** Start on the shop step by lamplight.
+
+In 02 and 04 drag the paper near the clip to put it back, or select the loose
+piece and use **Return to the rail**. The attachment follows the top edge
+when the piece changes size. You can move it away and keep it there.
+
+The entrance links include `moment=1` through `moment=6`. Moments 02, 04
+and 06 use independent save keys ending in `plum-rail:1`, `lantern:1` and
+`evening:1`. The other cards reuse their established saves. Open the older
+pavilion and Rain arrangements from Paper studies.
+
 ## Try your own picture
 
 1. Open **Rain at the Bookshop**. Tap her skirt, or use **Choose a piece** to
@@ -107,6 +131,7 @@ run these checks in fresh browser profiles. Set `PLAYWRIGHT_MODULE`,
 
 ```sh
 export BASE_URL=http://127.0.0.1:4173
+node scripts/check-six-moments.cjs
 node scripts/check-atelier-browser.cjs
 node studies/bookshop/check.cjs
 node studies/fitting/check.cjs

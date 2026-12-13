@@ -48,7 +48,7 @@ function junction(a: Arrangement, paper: PaperDoll) {
 const buttons: StageAction[] = ARRANGEMENTS.map((r, i) => ({ id: `arrangement-${i + 1}`,
   label: a => `${current(a) === r.id ? 'Now: ' : ''}${i + 1} · ${r.name}`, apply: a => arrange(a, r.id) }));
 
-export function rainBottomScene(): StageScene {
+export function rainBottomScene(hand: 'left' | 'right' = 'right'): StageScene {
 prepareScenery();
 return {
   hook: 'rainBottomStudy', saveKey: SAVE_KEY, photoName: 'rain-bottom',
@@ -83,7 +83,7 @@ return {
     const grip = { x: item.x + g.x * Math.cos(angle) - g.y * Math.sin(angle), y: item.y + g.x * Math.sin(angle) + g.y * Math.cos(angle) };
     let figure: THREE.Object3D | undefined;
     (paper as unknown as { scene: THREE.Scene }).scene.traverse(o => { if (o.name === 'Paper figure') figure ??= o; });
-    const h = figure!.children[10].localToWorld(new THREE.Vector3(0, -(.72 - .0675), 0));
+    const h = figure!.children[hand === 'left' ? 6 : 10].localToWorld(new THREE.Vector3(0, -(.72 - .0675), 0));
     return { arrangement: current(a) ?? null, gripFromHandPx: Math.hypot(grip.x - h.x, grip.y - h.y) * 148 * t.scale, skirtUpperEdge: SKIRT_UPPER_EDGE, junction: junction(a, paper) };
   },
 };

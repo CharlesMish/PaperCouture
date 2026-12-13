@@ -3,8 +3,10 @@ import { backdrop, pavilionBack, pavilionFront, frontAt } from './scenery';
 import { SAVE_KEY, LOOSE_AREA, opening, projection, readArrangement, boundedDoll, depthTravel } from './model';
 
 const inside = (depth: number) => depth > .48;
+import { pavilionRail } from '../atelier/rail';
+const garden = new URLSearchParams(location.search).get('moment')==='2';
 runStageStudy({
-  hook: 'pavilionStudy', saveKey: SAVE_KEY, photoName: 'plum-pavilion',
+  hook: 'pavilionStudy', saveKey: garden ? 'paper-couture:plum-rail:1' : SAVE_KEY, rail:garden ? pavilionRail:undefined, photoName: 'plum-pavilion',
   readArrangement: raw => readArrangement(raw), opening,
   projection: a => projection(a), depthTravel,
   walk: (_, to) => boundedDoll(to.x, to.depth),

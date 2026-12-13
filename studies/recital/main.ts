@@ -66,7 +66,7 @@ const ticketWords = SCENERY_WORDS.ticket!;
 prepareRoom().then(() => {
   document.getElementById('ticket-words')!.textContent = `Pinned on the wall beside the window: her recital ticket. It reads “${ticketWords.replace('. ', '.” “').replace(/\.$/, '.')}”`;
   runStageStudy({
-    hook: 'recitalStudy', saveKey: SAVE_KEY, photoName: 'recital-waiting-room',
+    hook: 'recitalStudy', windowLight: true, saveKey: SAVE_KEY, photoName: 'recital-waiting-room',
     wardrobe: { board: board(), parts: PARTS, outerLayer: 'coat' }, labels: LABELS,
     workshopPath: 'index.html?scene=before-the-recital',
     readArrangement, opening, projection: project, depthTravel,

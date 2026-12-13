@@ -6,11 +6,8 @@ was selected from the rain tops comparison
 of its own, `blouse`, with a ten-step folding sequence
 ([`src/fold/blouse.ts`](../../src/fold/blouse.ts)).
 
-It is a **study design**, like the paper umbrella: you reach it through the
-Rain blouse study, through Refold, or with a direct link
-(`index.html?design=blouse`). It is not listed under **Fold a piece** until it
-has had a paper trial. Listing it is a one-line change (`STUDY_DESIGNS` in
-`src/ui/designOrder.ts`).
+Choose **Fold a piece → Browse pieces → Short-sleeved blouse**. The Rain
+blouse study, Refold and `index.html?design=blouse` use this same construction.
 
 ## Construction
 
@@ -79,11 +76,29 @@ this way, holds its shape, or survives the thick fold.
 
 ## Paper trial
 
-Nothing has been folded in paper yet. A first trial needs one 21 cm square of
-ordinary origami paper (about 60–80 gsm) and a second in the heaviest paper you
-would use.
+A first hand fold made a recognizable flat blouse with two working sleeve
+folds. The awkward part was matching the neckline. The intended view is face
+up on a paper doll. The backing continues across the neck. The construction
+has no locking tab and we have not measured how well different papers stay flat.
 
-Fold the ten steps from the table above. Then look at two things.
+### Folding by eye on an 8½-inch square
+
+Save a strip from the offcut. Mark 13, 17, 30 and 55 mm along one edge from
+the same end. These rounded dimensions are specific to an 8½-inch square.
+
+1. Turn about 30 mm behind on each side. Match the widths before pressing.
+2. Turn the sheet over. Fold both sides inward loosely and adjust the gap
+   to about 17 mm, straight from top to bottom.
+3. Measure 55 mm up **along each inner edge** from the bottom. Fold from
+   each outer bottom corner to the mark. Keep the strip inside the sleeve.
+4. Use the gap itself as a gauge. Mark that distance down each inner edge
+   from the top. Fold the upper corners outward and match the two slopes.
+5. Bring the bottom edge up to land 13 mm below the top. Match the two
+   ends before pressing from the centre out.
+
+### Further trials
+
+The questions below are for comparing stocks on the original 21 cm square.
 
 **1. The folded-back strips (steps 1–2, tested at steps 6–7).**
 

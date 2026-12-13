@@ -52,7 +52,7 @@ export const GARMENTS: { id: GarmentId; name: string; experiment?: string }[] = 
   { id: 'swing-coat', name: 'Swing coat', experiment: 'One square · long front panels and folded facings over continuous lining, no through-opening or fastening' },
   { id: 'fit-flare', name: 'Fit-and-flare dress', experiment: 'One square · nipped waist from a pleat and hidden gussets folded in one rigid move; sleeveless, no armholes or neck opening' },
   { id: 'camp-shirt', name: 'Camp-collar shirt', experiment: 'One square · folded collar and cuffs on a flat shirt, no neck opening or locking tuck' },
-  { id: 'blouse', name: 'Short-sleeved blouse', experiment: 'One square · short sleeves from the panel corners, with wide edge strips folded behind and a plain band at the neck; no neck opening, armholes or lock. A fit study for the rain doll, awaiting a physical paper trial' },
+  { id: 'blouse', name: 'Short-sleeved blouse', experiment: 'One square · short sleeves from the panel corners, with wide edge strips folded behind and a plain band at the neck; no neck opening, armholes or lock. A flat blouse for the rain doll. Match the neckline corners by eye before pressing the final crease.' },
   { id: 'necktie', name: 'Folded necktie', experiment: 'Small intact square · flat tie with a folded knot pleat; no neck loop and nothing is tied' },
   { id: 'capelet', name: 'Open-front capelet', experiment: 'One square · separate front panels over continuous lining, no through-opening or fastening' },
   { id: 'boot-left', name: 'Ankle boot · toe left', experiment: 'One square · flat boot silhouette; pin the other direction separately for a pair' },

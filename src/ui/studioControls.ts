@@ -101,7 +101,7 @@ export class StudioControls {
       this.accessory.value = available[0];
     }
     this.designPicker.render(id, accessoryMode);
-    // A scene/refold can open a study design (the umbrella, the blouse) without
+    // A scene/refold can open a study design (the umbrella) without
     // offering it as a generally ready design in the ordinary chooser.
     for (const [study, label] of Object.entries(STUDY_DESIGNS)) {
       const option = this.design.querySelector(`option[value="${study}"]`);
