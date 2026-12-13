@@ -1,0 +1,26 @@
+/* Latin subsets, SIL Open Font Licence, see public/fonts. */
+@font-face {
+  font-family: cloth;
+  font-weight: 400;
+  src: url(./fonts/sans.woff) format('woff');
+  font-display: swap;
+}
+@font-face {
+  font-family: cloth;
+  font-weight: 700;
+  src: url(./fonts/bold.woff) format('woff');
+  font-display: swap;
+}
+@font-face {
+  font-family: signature;
+  font-weight: 700;
+  src: url(./fonts/display.woff) format('woff');
+  font-display: swap;
+}
+@font-face {
+  font-family: script;
+  font-style: italic;
+  font-weight: 400;
+  src: url(./fonts/italic.woff) format('woff');
+  font-display: swap;
+}
