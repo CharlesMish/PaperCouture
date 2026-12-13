@@ -605,3 +605,7 @@ button:focus-visible {
 .board-fit-square[hidden] { display: none; }
 .board-fit-square input { width: 5rem; font: inherit; appearance: textfield; }
 .board-fit-square input::-webkit-inner-spin-button, .board-fit-square input::-webkit-outer-spin-button { appearance: none; }
+
+.papers .my-papers {background:#19433f;color:#fffaef;flex:none}
+.papers .my-papers:hover{background:#36675d}
+@media(min-width:720px){.papers .my-papers{font-size:12px;gap:4px;padding-inline:4px}}

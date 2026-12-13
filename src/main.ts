@@ -26,6 +26,7 @@ import { makeStand, SLOT_DEPTH, STAND_HEIGHT } from './render/stand';
 import { WorkshopPanel } from './ui/workshopPanel';
 import { DisplayPanel } from './ui/displayPanel';
 import { PaperPicker } from './ui/paperPicker';
+import { openPersonalPaper } from './ui/personalPaper';
 import { PrintPositionPanel } from './ui/printPositionPanel';
 import { BoardSource, Pinboard } from './ui/pinboard';
 import { SceneEntrance } from './ui/sceneEntrance';
@@ -54,7 +55,7 @@ function syncUrl() {
   positionToParams(garmentPosition, url.searchParams);
   url.searchParams.set('step', String(controller.step));
   url.searchParams.set('view', view.target === 1 ? 'display' : 'workshop');
-  // The URL is shareable. Only this history entry remembers that the workshop
+  // Personal prints need their matching local paper. Only this entry remembers that the workshop
   // supplied the placement, so reloading and opening a copied URL stay distinct.
   const marker = pieceStart.garment ? placementSignature(garmentPaper, garmentTurns, garmentPosition) : undefined;
   const state = history.state;
@@ -346,7 +347,24 @@ const pinboard = new Pinboard(app, {
 });
 const square = Number(params.get('square'));
 if (square > 0) pinboard.rememberStartingSquare(`garment:${garmentId}`, square);
+function tablePapers(onApplied?: () => void) {
+  cancelDrag();
+  if (controller.isScrubbing) controller.endScrub(false);
+  const piece = placementPiece();
+  openPersonalPaper({
+    paperId: paper.id, turns: quarterTurns, position: printPosition, design: piece.designId, title: piece.name,
+    construction: piece.construction, angle: piece.angle,
+    sideCm: refoldFrame && square ? square : recommendedSquareCm(garmentId),
+    apply(design) {
+      pieceStart[activeSheet()] = false;
+      paper = design; printPosition = { ...ORIGINAL }; quarterTurns = 0;
+      applyPaper();
+      onApplied?.();
+    },
+  });
+}
 const picker = new PaperPicker(app, PAPERS, {
+  onPersonal: () => tablePapers(),
   onSelect: (id) => {
     if (id !== paper.id) {
       printPosition = { ...ORIGINAL };
@@ -796,6 +814,7 @@ refoldFrame?.tableReady?.(id => {
   shapeChoices.focusChoice(garmentOptions[id]);
 }, finishRefold);
 const entrance = refoldFrame ? undefined : new SceneEntrance(app, {
+  papers: tablePapers,
   hasBoard: () => pinboard.hasArrangement(),
   board: () => pinboard.open(),
   scene: scene => pinboard.chooseScene(scene),

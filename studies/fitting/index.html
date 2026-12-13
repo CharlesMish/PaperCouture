@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Fitting room · Paper Couture</title>
+</head>
+<body>
+<header>
+  <a id="studies" href="../index.html">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M21 12H3m8-8L3 12l8 8"/></svg>
+    Paper Couture
+  </a>
+  <div class="tools">
+    <button id="undo" disabled>Undo</button>
+    <button id="save" class="filled" disabled>Save picture</button>
+  </div>
+</header>
+<main>
+  <div class="heading">
+    <h1>Fitting <i>room</i></h1>
+    <div class="segment" id="view" role="group" aria-label="Picture detail">
+      <button aria-pressed="true">Whole look</button><button>Arms</button><button>Waist</button>
+    </div>
+  </div>
+  <div class="work">
+    <section aria-label="Compare both looks" class="plates">
+      <figure>
+        <canvas id="pair" width="1600" height="1000" aria-label="Preparing two views of your outfit"></canvas>
+        <figcaption><span id="plain">Without outerwear</span><span id="dressed">With outerwear</span></figcaption>
+      </figure>
+      <div class="caption">
+        <label><input id="highlight" type="checkbox"> Mark overlaps in red</label>
+        <span id="ruler">One tick = 1 cm of paper</span>
+      </div>
+      <p id="busy" role="status">Setting up the fitting room…</p>
+    </section>
+    <aside aria-label="Try a combination">
+      <fieldset disabled>
+        <h2>Choose a top</h2>
+        <div id="tops" role="group" aria-label="Choose a top"></div>
+        <div class="line">
+          <label for="paper">Paper</label>
+          <button id="personal">My papers</button>
+        </div>
+        <select id="paper"></select>
+        <div class="line">
+          <label for="size">Paper square</label>
+          <button id="return">Original size</button>
+        </div>
+        <div class="size">
+          <button id="down" aria-label="Half a centimetre smaller">−</button>
+          <input type="number" id="size" min="14" max="26" step="0.1"><span>cm</span>
+          <button id="up" aria-label="Half a centimetre larger">+</button>
+        </div>
+        <div class="outfit">
+          <label for="skirt">Skirt<select id="skirt">
+            <option value="plum">Blossom wrap</option>
+            <option value="rain">Oat wrap</option>
+            <option value="pleats">Oat pleats</option>
+            <option value="night">Midnight pleats</option>
+          </select></label>
+          <label for="layer">Outer layer<select id="layer">
+            <option value="capelet">Plum capelet</option>
+            <option value="coat">Swing coat</option>
+          </select></label>
+        </div>
+        <h2>Pose</h2>
+        <div class="segment" id="pose" role="group" aria-label="Pose">
+          <button data-pose="blossom">Arms down</button><button data-pose="rain">One arm up</button><button data-pose="snow">Both up</button>
+        </div>
+      </fieldset>
+      <section class="notes" aria-live="polite">
+        <h2>Fitting notes</h2>
+        <dl>
+          <div><dt>Waist</dt><dd id="waist"></dd></div>
+          <div><dt>Forearm overlap</dt><dd id="arms"></dd></div>
+          <div><dt>Top past outer layer</dt><dd id="edges"></dd></div>
+        </dl>
+        <p id="hint"></p>
+      </section>
+      <div class="line final">
+        <a id="fold">Fold this top ↗</a>
+        <button id="reset">Reset fitting</button>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer>
+  <details><summary>How to read the fitting notes</summary>
+    <p>Both views use the same folded pieces and cut-card pose. Each top starts at its own original size. Resizing keeps its upper edge in place. Both skirts and jackets retain their original sizes and the skirt sits over the hem.</p>
+    <p>Waist compares the lowest edge of the top with the highest edge of the skirt in paper centimetres. In the waist view, the dashed rust line follows the hem and the green line marks the waistband.</p>
+    <p>The red marks show where the top covers a forearm on the left picture and where it peeks past the outer layer on the right picture. Sides are as you see them. These measurements sample the flat picture. They exclude the elbow discs and the open neckline. Tiny marks under six pixels are ignored in the notes.</p>
+    <p>The fitting room remembers this combination in this browser. Your scene arrangements stay separate. Fold this top opens its design at the workshop table. The fit is a simulation and physical paper may behave differently.</p>
+  </details>
+</footer>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

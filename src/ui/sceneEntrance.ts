@@ -1,5 +1,6 @@
 import { appLink } from '../app/links';
 import './sceneEntrance.css';
+import { bookshopCard, studioNav } from '../../studies/atelier/entrance';
 import { MAIN_SCENES, type Scene } from '../scenes';
 
 const photographs: Record<string, string> = {
@@ -28,6 +29,7 @@ export class SceneEntrance {
 
   constructor(parent: HTMLElement, private handlers: {
     hasBoard(): boolean;
+    papers(applied: () => void): void;
     board(): void;
     scene(scene: Scene): void;
     fold(): void;
@@ -45,7 +47,13 @@ export class SceneEntrance {
     const brand = document.createElement('span'); brand.className = 'scene-entrance-brand'; brand.textContent = 'Paper Couture';
     const fold = document.createElement('button'); fold.className = 'scene-fold-button'; fold.textContent = 'Fold a piece';
     fold.onclick = () => { this.close(); handlers.fold(); };
-    header.append(brand, fold);
+    const nav = studioNav();
+    const papers = document.createElement('button');
+    papers.type = 'button';
+    papers.textContent = 'My papers';
+    papers.onclick = () => handlers.papers(() => { this.close(); handlers.fold(); });
+    nav.prepend(papers);
+    header.append(brand, nav, fold);
     const intro = document.createElement('div'); intro.className = 'scene-entrance-intro';
     const hint = document.createElement('p'); hint.textContent = 'Dress the dolls, change their papers, and make the scene your own.';
     intro.append(this.title, hint);
@@ -79,13 +87,13 @@ export class SceneEntrance {
     const note = document.createElement('p'); note.textContent = 'Dress, refold and walk through a little paper world. Each scene keeps its own arrangement on this device.';
     const featured = document.createElement('div'); featured.className = 'scene-entrance-grid';
     const scenes = [
-      ['rain-diorama', 'A Little Rain', 'Try her skirt, open the umbrella and step toward the door.', new URL('../assets/studies/rain-bottom.webp', import.meta.url).href],
-      ['pavilion', 'The First Plum Blossom', 'Try her capelet and walk beneath the pavilion.', new URL('../assets/studies/plum-pavilion.webp', import.meta.url).href],
-      ['recital', 'Before the Recital', 'Choose her gown and coat; leave the spare on the bench or clip.', new URL('../assets/studies/recital-waiting-room.webp', import.meta.url).href],
-      ['tracks', 'First Tracks', 'Find her other mitten and follow the bootprints.', new URL('../assets/studies/first-tracks-stage.webp', import.meta.url).href],
+      ['rain-diorama', 'A Little Rain', 'Open her umbrella and walk beneath the lanterns.', new URL('../assets/studies/illustrated-rain-diorama.webp', import.meta.url).href],
+      ['pavilion', 'The First Plum Blossom', 'Try her capelet and walk beneath the falling blossoms.', new URL('../assets/studies/illustrated-pavilion.webp', import.meta.url).href],
+      ['recital', 'Before the Recital', 'Try the gown and coat in the last light before the recital.', new URL('../assets/studies/illustrated-recital.webp', import.meta.url).href],
+      ['tracks', 'First Tracks', 'Find her other mitten and follow the bootprints.', new URL('../assets/studies/illustrated-tracks.webp', import.meta.url).href],
     ];
     for (const [path, title, invitation, source] of scenes) {
-      const a = document.createElement('a'); a.className = 'diorama-card'; a.href = appLink(`studies/${path}/index.html`);
+      const a = document.createElement('a'); a.className = 'diorama-card'; a.href = appLink(`studies/${path}/index.html?lighting=on`);
       const image = document.createElement('img'); image.src = source; image.alt = ''; image.width = 1200; image.height = 900;
       const words = document.createElement('span'); words.className = 'scene-card-words';
       const label = document.createElement('strong'); label.className = 'scene-card-title'; label.textContent = title;
@@ -94,7 +102,8 @@ export class SceneEntrance {
     }
     editable.append(heading, note, featured);
     const pinboards = document.createElement('h2'); pinboards.className = 'pinboard-heading'; pinboards.textContent = 'Pinboard scenes';
-    page.append(header, intro, this.saved, editable, pinboards, grid, studies);
+    const feature = bookshopCard();
+    page.append(header, this.saved, feature, intro, editable, pinboards, grid, studies);
     this.dialog.append(page); parent.append(this.dialog);
     this.dialog.addEventListener('cancel', () => handlers.fold());
   }

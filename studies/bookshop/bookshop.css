@@ -1,0 +1,26 @@
+.street {
+  position: relative;
+}
+.street #rainfall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  pointer-events: none;
+  box-shadow: none;
+}
+#outfit {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+}
+#outfit::before {
+  display: block;
+  content: '';
+  flex: 0 0 35px;
+  height: 35px;
+  background: var(--spare) center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px #172d356b);
+}
