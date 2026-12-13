@@ -5,3 +5,67 @@
 
 #garment-edit{grid-column:1/-1;border-top:1px solid #d6ddcc;padding-top:10px;min-width:0}#garment-edit label{margin-top:0}.size-row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}.size-row button{padding:6px}.size-row input{width:100%;min-width:0;min-height:44px;font:16px system-ui;border:1px solid #bdc8b7;border-radius:4px;padding:6px;background:#fffdf6}#resize>button,#refold{width:100%;margin-top:8px}.refold-table header{padding:8px;gap:8px}.refold-table header select{width:auto;margin:0}.refold-table header button{min-height:44px}.refold-table header strong{font:16px system-ui}.refold-table .editor-readout{font:14px system-ui;padding:0 12px}
 .ticket-words { margin: .35rem 0 0; font-size: .92rem; font-style: italic; color: #4c4a40; }
+
+/* A common dressing table, with tools beside the picture even on a phone. */
+:root{font-family:cloth,system-ui,sans-serif;background:#f5f1e7;color:#193b38}
+main{max-width:1470px;padding:20px clamp(18px,3.7vw,60px)}
+header,button,select,label,.small,#status,#instructions,details,footer,.eyebrow{font-family:cloth,system-ui,sans-serif}
+header{border-color:#c6cabf;font-size:14px;padding-bottom:16px}
+header a{font-weight:700;color:#173f3c}
+.eyebrow{color:#974328;font-size:11px;letter-spacing:.16em;font-weight:700}
+h1,h2{font:700 clamp(38px,4.1vw,62px)/1 signature,Georgia,serif;letter-spacing:-.044em}
+h1 i{font:italic 400 .96em/1 script,Georgia,serif}
+h2{font-size:29px;line-height:1.04}
+.intro{padding:22px 0}
+.intro p:not(.eyebrow),.invitation,#instructions,.small,#status{color:#52655c}
+.intro p:not(.eyebrow){font-size:15px}
+.intro .eyebrow{margin-bottom:6px}
+.workspace{grid-template-columns:minmax(0,1fr) clamp(280px,25%,338px);gap:clamp(24px,3.2vw,50px)}
+aside{padding:0;border:0;background:none;min-width:0}
+aside>.eyebrow{display:none}
+aside>*{min-width:0}
+aside select{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.invitation{font-size:14px;line-height:1.45;margin:0 0 15px}
+#garden{border-radius:2px;box-shadow:0 5px 18px #2c3e3020}
+.workspace button,.workspace select,.atelier-choose button,.comparison button{font-weight:400;font-size:14px;border-radius:4px;min-height:42px;line-height:1.35}
+.workspace button:not(.primary):not([aria-pressed=true]):not(#my-papers){color:#153d3a}
+.workspace .primary,.atelier-tools #my-papers,.comparison button[aria-pressed=true]{background:#1b4843;color:#fffef1;border-color:#1b4843}
+.workspace .primary:hover,.atelier-tools #my-papers:hover{background:#30655c}
+.comparison{border-radius:6px;padding:0;overflow:hidden}
+.comparison button{border-radius:0}
+.walk{padding-bottom:16px}
+.workspace label,.small,#instructions,#status{font-size:13px}
+.workspace label{margin:14px 0 6px;font-weight:700}
+.workspace .nudges button{font-size:20px}
+.atelier-tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 0}
+.atelier-tools #photo,.atelier-tools button{margin:0;min-width:0;font-weight:700}
+#match-pair{margin:0 0 14px}
+.atelier-choose{width:min(445px,95vw);padding:22px;background:#fdf9ee;color:#163d38;border:0;border-radius:7px}
+.atelier-choose::backdrop{background:#0e302f99}
+.atelier-choose button{display:block;text-align:left;margin-top:7px;width:100%;overflow-wrap:anywhere}
+.atelier-choose button:last-child{background:none;border:none;text-align:center;margin-top:11px}
+.atelier-choose h2{margin-bottom:18px}
+@media(min-width:961px){
+ .picture{position:sticky;top:16px}
+ .workspace{grid-template-columns:minmax(0,1fr) clamp(280px,25%,338px)}
+ main{max-width:clamp(1010px,calc(155vh - 145px),1480px)}
+ .intro{padding:16px 0}
+ .intro h1{font-size:clamp(40px,5.3vh,62px);margin-bottom:6px}
+}
+@media(max-width:960px){
+ .workspace{grid-template-columns:minmax(0,1fr) 248px;gap:18px}
+ .workspace button{padding-inline:7px}
+ .intro .comparison button{min-width:0}
+ .intro{padding:16px 0}
+}
+@media(max-width:740px){
+ .workspace{grid-template-columns:1fr}main{padding:14px}
+ .intro{display:block}.comparison{margin-top:12px}
+ aside{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .atelier-tools{gap:5px}
+ .atelier-tools button,.atelier-tools #photo{font-size:13px;padding-inline:3px}
+ .workspace .small{font-size:12px}
+ header>span{font-size:10px;text-align:right}
+ .workspace .walk{padding:0}
+ #workshop{overflow-wrap:anywhere}
+}

@@ -3,6 +3,13 @@ import type { BoardState } from '../../src/board/model';
 import { resizeSnapshot } from '../../src/board/snapshot';
 import { openRefoldTable } from '../../src/ui/refoldTable';
 import { appLink } from '../../src/app/links';
+import { PAPERS, type PaperDesign } from '../../src/papers';
+import { loadPersonalPapers } from '../../src/papers/personal';
+import { openPersonalPaper } from '../../src/ui/personalPaper';
+import { dressWithPaper, registerAtelierPapers } from '../atelier/papers';
+import { installAtmosphere } from '../atmosphere';
+import { installLookbook } from '../lookbook/lookbook';
+import '../atelier/type.css';
 import { PaperDoll, type StageWardrobe } from './paperDoll';
 import { contact } from './paperCards';
 import { H, W, UNIT, PARTS, clamp, clampLoose, type Area, type Arrangement, type DollPlace, type Mode, type Part, type Point } from './garments';
@@ -46,6 +53,9 @@ export interface StageScene {
   draw(ctx: CanvasRenderingContext2D, a: Arrangement, drawDoll: () => void, paper: PaperDoll, drawLoose: (part: Part) => void): void;
   /** Optional foreground above loose pieces as well as the doll. */
   foreground?(ctx: CanvasRenderingContext2D, a: Arrangement): void;
+  /** A spare can be put away in a dedicated tray, still accessible by name. */
+  hiddenLoose?(a: Arrangement, part: Part): boolean;
+  lighting?: { value(): string; set(value: unknown): void };
   /** True where drawn scenery stands in front of the doll and takes the press. */
   occludes(p: Point, a: Arrangement, paper: PaperDoll): boolean;
   /** True where scenery drawn over a loose piece the scene placed covers it,
@@ -62,20 +72,39 @@ export interface StageScene {
 const labels: Record<Part, string> = { top: 'Wrap top', skirt: 'Wrap skirt', capelet: 'Capelet' };
 
 export function runStageStudy(scene: StageScene) {
+  registerAtelierPapers();
+  const ready = loadPersonalPapers().then(() => mountScene(scene));
+  return {
+    redraw: () => void ready.then(stage => stage.redraw()),
+    select: (part: Part) => void ready.then(stage => stage.select(part)),
+  };
+}
+
+function mountScene(scene: StageScene) {
   const parts = scene.wardrobe?.parts ?? PARTS;
   const names = scene.labels ?? labels;
   const actions = [...(scene.primaryAction ? [scene.primaryAction] : []), ...(scene.actions ?? [])];
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const canvas = $<HTMLCanvasElement>('garden'), ctx = canvas.getContext('2d')!;
+  const atmosphere = installAtmosphere(scene.hook, canvas, () => draw());
+  const lighting = scene.lighting ?? atmosphere;
   $<HTMLAnchorElement>('back').href = appLink('studies/index.html#editable-title', '../../');
   $<HTMLAnchorElement>('workshop').href = appLink(scene.workshopPath ?? 'index.html?scene=the-first-plum-blossom', '../../');
   const picker = $<HTMLSelectElement>('selected');
   picker.replaceChildren(new Option('Doll and her outfit', 'doll'), ...parts.map(p => new Option(names[p] ?? p, p)));
   const pairButton = document.createElement('button'); pairButton.id = 'match-pair'; pairButton.type = 'button';
   $('garment-edit').append(pairButton);
+  const prints = document.createElement('button');
+  prints.id = 'my-papers'; prints.type = 'button'; prints.textContent = 'My papers';
+  const album = document.createElement('button');
+  album.id = 'lookbook'; album.type = 'button'; album.textContent = 'Lookbook';
+  const tray = document.createElement('div'); tray.className = 'atelier-tools';
+  const camera = $('photo');
+  tray.append(prints, album, camera);
+  $('instructions').before(tray);
   const status = $('status'), selected = $<HTMLSelectElement>('selected');
   const clone = (a: Arrangement): Arrangement => structuredClone(a);
-  const history: Arrangement[] = [];
+  const history: { before: Arrangement; light?: string }[] = [];
   let paper: PaperDoll;
   try { paper = new PaperDoll(scene.wardrobe); } catch {
     status.textContent = 'This study needs WebGL. Please try another browser or return to Paper studies.';
@@ -114,7 +143,8 @@ export function runStageStudy(scene: StageScene) {
     sync(); ctx.clearRect(0, 0, W, H);
     const placed = new Set<Part>();
     const drawLoose = (part: Part) => {
-      if (state.worn[part] || placed.has(part)) return; placed.add(part);
+      if (state.worn[part] || placed.has(part) || (drag?.part !== part && scene.hiddenLoose?.(state, part))) return;
+      placed.add(part);
       const p = state.loose[part]; drawImage(paper.loose.get(part)!, p.x, p.y, 1, true);
     };
     scene.draw(ctx, state, drawDoll, paper, drawLoose);
@@ -125,6 +155,7 @@ export function runStageStudy(scene: StageScene) {
       ctx.save(); ctx.setLineDash([4, 5]); ctx.strokeStyle = '#6b825c'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(target.x, target.y, 75 * s, 36 * s, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     }
+    atmosphere?.expose(ctx, photograph);
   }
   const pairBoard = (a: Arrangement) => ({ items: a.items } as BoardState);
   function matchEdited(a: Arrangement, index: number) {
@@ -152,6 +183,7 @@ export function runStageStudy(scene: StageScene) {
       pairButton.setAttribute('aria-pressed', String(!!item.pair?.matched));
     }
     $('depth').textContent = part === 'doll' ? scene.dollHint(state, paper)
+      : scene.hiddenLoose?.(state, part) ? 'In the wardrobe. Use an arrow to bring it into view.'
       : `${state.items[parts.indexOf(part)].title} · ${state.worn[part] ? 'on the doll' : 'laid beside her'}. Put on / lay beside her also works behind a post.`;
     $<HTMLButtonElement>('undo').disabled = !history.length;
     canvas.setAttribute('aria-label', scene.canvasLabel(state, parts.filter(p => state.worn[p]).map(p => state.items[parts.indexOf(p)].title).join(', ') || 'no garments'));
@@ -170,7 +202,7 @@ export function runStageStudy(scene: StageScene) {
     }
     let note: string | undefined;
     if (scene.settle) { sync(); note = scene.settle(state, paper); }
-    if (JSON.stringify(before) !== JSON.stringify(state)) { history.push(before); if (history.length > 40) history.shift(); }
+    if (JSON.stringify(before) !== JSON.stringify(state)) { history.push({ before }); if (history.length > 40) history.shift(); }
     status.textContent = note ? `${message} ${note}` : message; draw(); describe(); save();
   }
   function change(fn: () => void, message: string) {
@@ -193,7 +225,7 @@ export function runStageStudy(scene: StageScene) {
   function hit(p: Point): Selection | undefined {
     if (scene.foreground && scene.occludes(p, state, paper)) return;
     for (const part of [...parts].reverse()) if (!state.worn[part]) {
-      if (scene.coversLoose?.(p, state, part, paper)) continue;
+      if (scene.hiddenLoose?.(state, part) || scene.coversLoose?.(p, state, part, paper)) continue;
       const at = state.loose[part]; if (paper.pickLoose(part, (p.x - at.x) / UNIT, (at.y - p.y) / UNIT)) return part;
     }
     if (scene.occludes(p, state, paper)) return;
@@ -285,7 +317,7 @@ export function runStageStudy(scene: StageScene) {
   $('dress').onclick = () => { if (selected.value !== 'doll') toggle(selected.value as Part); };
   for (const w of scene.walks) $(w.id).onclick = () => change(() => { walkTo(w.to); }, w.message);
   for (const mode of ['flat', 'stage'] as const) $(mode).onclick = () => change(() => { state.mode = mode; }, mode === 'flat' ? 'Flat arrangement: every garment keeps its full apparent size.' : 'Shallow stage: upright paper cards, with the whole outfit receding together.');
-  $('undo').onclick = () => { cancelDrag(); const previous = history.pop(); if (!previous) return; state = previous; status.textContent = 'Previous arrangement restored.'; draw(); describe(); save(); };
+  $('undo').onclick = () => { cancelDrag(); const previous = history.pop(); if (!previous) return; state = previous.before; if (previous.light) lighting?.set(previous.light); status.textContent = 'Previous arrangement restored.'; draw(); describe(); save(); };
   $('reset').onclick = () => change(() => { state = scene.opening(); selected.value = 'doll'; }, 'Opening restored. Undo brings your arrangement back.');
   $('photo').onclick = () => {
     cancelDrag(); draw(true); canvas.toBlob(blob => {
@@ -294,6 +326,88 @@ export function runStageStudy(scene: StageScene) {
     }, 'image/png');
   };
   draw(); describe(); status.textContent = unreadableSave ? 'The saved study could not be read and has been left untouched. This opening is a temporary view.' : storageAvailable ? 'This study saves separately from your workshop board.' : 'Saving is unavailable; you can still arrange and photograph this study.';
+  let previewVersion = 0;
+  function editPaper(part: Part) {
+    const i = parts.indexOf(part);
+    if (i < 0) return;
+    selected.value = part;
+    describe();
+    const item = state.items[i];
+    function wearing(design: PaperDesign) {
+      const items = state.items.slice();
+      items[i] = dressWithPaper(item, design);
+      const next = { ...state, items };
+      matchEdited(next, i);
+      return next;
+    }
+    openPersonalPaper({
+      item, design: item.foldRecipe?.design, sideCm: item.paperSize?.sideCm, title: names[part],
+      paperId: item.snapshot.materials.find(m => m.paper?.side === 'front')?.paper?.id,
+      preview(design, target) {
+        // Render live paper in the normal scene, without making history,
+        // overwriting the arrangement or storing a preview ID.
+        const before = state;
+        const swatch = { ...design, id: 'proof-' + (++previewVersion) };
+        PAPERS.push(swatch);
+        try {
+          state = wearing(swatch);
+          const parked = scene.hiddenLoose?.(state, part);
+          if (parked) {
+            state.loose = { ...state.loose, [part]: { x: W * .81, y: H * .57 } };
+          }
+          draw(true);
+          const out = target.getContext('2d')!;
+          out.clearRect(0,0,target.width,target.height);
+          out.drawImage(canvas,0,0,target.width,target.height);
+        } finally {
+          state = before;
+          PAPERS.splice(PAPERS.indexOf(swatch),1);
+        }
+      },
+      apply(design) {
+        change(() => { state = wearing(design); }, design.name + ' applied. Undo restores the earlier paper.');
+      },
+      close: () => draw(),
+    });
+  }
+  prints.onclick = () => {
+    cancelDrag();
+    if (selected.value !== 'doll') { editPaper(selected.value); return; }
+    const dialog = document.createElement('dialog');
+    dialog.className = 'atelier-choose';
+    dialog.setAttribute('aria-label', 'Choose a piece for your paper');
+    const heading = document.createElement('h2'); heading.textContent = 'Where shall the print go?';
+    dialog.append(heading);
+    parts.forEach((p,i) => {
+      const b = document.createElement('button');
+      b.textContent = state.items[i].title + (state.worn[p] ? '' : ' · set aside');
+      b.onclick = () => { dialog.close(); editPaper(p); };
+      dialog.append(b);
+    });
+    const cancel = document.createElement('button'); cancel.textContent = 'Cancel'; cancel.onclick = () => dialog.close();
+    dialog.append(cancel); dialog.onclose = () => dialog.remove();
+    document.body.append(dialog); dialog.showModal();
+  };
+  installLookbook(album, {
+    saveKey: scene.saveKey, parts, title: document.querySelector('h1')!.textContent!.trim(),
+    snapshot() { cancelDrag(); draw(true); return { canvas, arrangement: { ...state, _lighting: lighting?.value() } }; },
+    restore(raw) {
+      cancelDrag();
+      const recovered = scene.readArrangement(raw, paper);
+      if (!recovered) return 'Could not read this look. If a personal paper is missing, import its saved file first.';
+      const before = state;
+      state = recovered;
+      sync();
+      const problem = scene.validate?.(state,paper);
+      if (problem) { state = before; draw(); return problem; }
+      history.push({ before, light: lighting?.value() });
+      if (history.length > 40) history.shift();
+      lighting?.set(JSON.parse(raw)._lighting);
+      selected.value = 'doll';
+      status.textContent = 'Look restored. Undo brings your previous outfit back.';
+      draw(); describe(); save();
+    },
+  });
   // Read-only inspection for the focused browser checks. The normal controls and
   // real pointer events perform all tested actions.
   Object.assign(window, { [scene.hook]: { getState: () => clone(state), hit: (x: number, y: number) => hit({ x, y }),
@@ -301,4 +415,5 @@ export function runStageStudy(scene: StageScene) {
     head: () => dollPoint({ x: 0, y: 1.25 }), projection: () => projection(), saveKey: scene.saveKey,
     occludes: (x: number, y: number) => scene.occludes({ x, y }, state, paper),
     ...(scene.inspect ? { inspect: () => scene.inspect!(state, paper) } : {}) } });
+  return { redraw() { draw(); describe(); }, select(part: Part) { if (parts.includes(part)) { cancelDrag(); selected.value = part; describe(); } } };
 }

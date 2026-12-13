@@ -63,16 +63,32 @@ export class PaperDoll {
   }
   setItems(items: BoardItem[]) {
     if (items === this.lastItems) return;
+    const previous = this.lastItems;
     this.lastItems = items;
     const key = JSON.stringify(items); if (key === this.itemKey) return;
     this.itemKey = key; this.key = '';
-    for (const group of [...this.groups.values(), ...this.looseGroups.values()]) {
-      group.removeFromParent(); group.userData.dispose?.();
+    // Most print edits change just one square. Other immutable captures can
+    // keep both their textures and their rendered loose cards. A shuffled
+    // wardrobe must rebuild the slots in the new stacking order.
+    const sameOrder = previous && previous.length === items.length && items.every((item,i) => item.id === previous[i].id);
+    const kept = new Set<string>();
+    previous?.forEach((item,i) => {
+      if (sameOrder && item === items[i] && JSON.stringify(item.snapshot) === JSON.stringify(this.board.items[i].snapshot)) {
+        kept.add(item.id); return;
+      }
+      for (const group of [this.groups.get(item.id), this.looseGroups.get(this.parts[i])]) {
+        group?.removeFromParent(); group?.userData.dispose?.();
+      }
+      this.groups.delete(item.id);
+      this.looseGroups.delete(this.parts[i]);
+      this.decor.forgetPiece(item.id);
+    });
+    if (!previous) {
+      for (const item of items) this.decor.forgetPiece(item.id);
     }
-    this.groups.clear(); this.looseGroups.clear();
     this.board.items = structuredClone(items);
-    for (const item of items) this.decor.forgetPiece(item.id);
     this.board.items.forEach((item, i) => {
+      if (kept.has(item.id)) return;
       const part = this.parts[i], group = restore(item.snapshot);
       group.userData.boardId = item.id;
       group.userData.handheld = item.foldRecipe?.design === 'umbrella';

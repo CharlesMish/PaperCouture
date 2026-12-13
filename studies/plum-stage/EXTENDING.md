@@ -45,3 +45,18 @@ The editable-scenes integration owns the paired-accessory controls in
 matched through the pinboard's existing matcher after resize or Refold, in the
 same transaction. Scenes with held mittens should preserve their centres in
 `replacement`, as First Tracks does. Matching never copies the other's angle.
+
+## Personal prints and the lookbook
+
+The controller loads local papers before it constructs a scene. Its returned
+`redraw` and `select` methods queue work until the first frame is ready. Keep
+the scene's wardrobe order stable and replace item captures immutably. Both
+the scene proof and the saved look use the normal stage projection. The
+lookbook calls the scene's own reader and validation before restoring a look.
+
+A scene with its own lighting can supply `lighting.value` and `lighting.set`.
+Return a stable string and ignore unknown values. The lookbook stores this
+choice alongside the arrangement. A spare kept off the stage can supply
+`hiddenLoose` so it is reachable through the selector without taking clicks.
+The Bookshop uses both hooks. Static scenery sets can instead register in
+`studies/atmosphere` and draw a cached background through `scenicPaper`.

@@ -1,4 +1,6 @@
 import './refoldTable.css';
+import { PAPERS } from '../papers';
+import { loadPersonalPapers } from '../papers/personal';
 import type { BoardItem, FrozenPiece, RefoldPattern } from '../board/model';
 import { completePattern, garmentDecisions, type DecisionId } from '../fold/garmentOptions';
 import { GARMENTS, type GarmentId } from '../fold/garments';
@@ -24,7 +26,10 @@ export function refoldName(design: GarmentId) {
 export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: (title: string, snapshot: FrozenPiece, pattern: RefoldPattern) => string | void, tableUrl?: string) {
   const paper = item.snapshot.materials.find(m => m.paper?.side === 'front')?.paper;
   if (!paper || !item.paperSize) return;
-  const url = new URL(tableUrl ?? location.pathname, location.origin);
+  // A path can start with two slashes when a preview server joins URLs.
+  // Stay on this host and discard the parent garment's choices.
+  const url = new URL(tableUrl ?? location.href, location.origin);
+  if (!tableUrl) { url.search = ''; url.hash = ''; }
   const params = url.searchParams;
   for (const [key, value] of Object.entries(completePattern(pattern))) params.set(key, value);
   params.set('paper', paper.id);
@@ -48,8 +53,20 @@ export function openRefoldTable(item: BoardItem, pattern: RefoldPattern, apply: 
   frame.title = title.textContent;
   const notice = document.createElement('p');
   notice.className = 'editor-readout'; notice.setAttribute('role', 'status'); notice.hidden = true;
-  frame.finishRefold = (name, snapshot, updated) => {
+  frame.finishRefold = async (name, snapshot, updated) => {
     if (!dialog.open) return;
+    const personal = snapshot.materials.find(m => m.paper?.id.startsWith('personal-'))?.paper;
+    if (personal && !PAPERS.some(p => p.id === personal.id)) {
+      finish.disabled = true;
+      await loadPersonalPapers(true);
+      if (!dialog.open) return;
+      finish.disabled = false;
+      if (!PAPERS.some(p => p.id === personal.id)) {
+        notice.textContent = 'Could not reopen the new paper. Your original piece is still in place.';
+        notice.hidden = false;
+        return;
+      }
+    }
     // Unchanged choices keep the saved pattern exactly, so a piece saved before
     // a decision existed is not rewritten by an unchanged Refold.
     const same = JSON.stringify(updated) === JSON.stringify(completePattern(pattern));

@@ -1,4 +1,5 @@
 import { captureScenery } from '../plum-stage/cutScenery';
+import { scenicPaper } from '../atmosphere';
 import { card, rect } from '../plum-stage/paperCards';
 import type { Arrangement, Point } from '../plum-stage/units';
 
@@ -17,6 +18,7 @@ function alphaAt(kind: string, p: Point, r: { x: number; y: number; w: number; h
 export function backdrop(ctx: CanvasRenderingContext2D, a: Arrangement) {
   rect(ctx, 0, 0, 1200, 900, '#e8e5d9');
   card(ctx, [[0, 680], [1200, 635], [1200, 900], [0, 900]], '#c8ccc3');
+  scenicPaper(ctx, 'rainDiorama');
   image(ctx, 'pavement', { x: 170, y: 659, w: 870, h: 175 });
   image(ctx, 'puddle', { x: 470, y: 756, w: 355, h: 65 });
   if (a.mode === 'stage') {
