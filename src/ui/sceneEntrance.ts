@@ -55,7 +55,7 @@ export class SceneEntrance {
     nav.prepend(papers);
     header.append(brand, nav, fold);
     const intro = document.createElement('div'); intro.className = 'scene-entrance-intro';
-    const hint = document.createElement('p'); hint.textContent = 'Five scenes, six moments';
+    const hint = document.createElement('p'); hint.textContent = 'Seven moments in paper';
     intro.append(this.title, hint);
     this.saved.className = 'scene-saved-board';
     const savedWords = document.createElement('span'); savedWords.textContent = 'Your arrangement is saved on this device.';
@@ -104,7 +104,16 @@ export class SceneEntrance {
       const hint = document.createElement('span'); hint.className = 'scene-card-invitation'; hint.textContent = invitation;
       words.append(label, hint); a.append(image, words); featured.append(a);
     }
-    editable.append(intro, featured);
+    const garden = document.createElement('a');
+    garden.href = appLink('studies/moon-garden/index.html?moment=7');
+    garden.className = 'moon-invitation';
+    const gardenPicture = new Image(1200, 900);
+    gardenPicture.src = new URL('../assets/studies/moon-garden.webp', import.meta.url).href;
+    gardenPicture.alt = '';
+    const story = document.createElement('span');
+    story.innerHTML = '<small>07 &nbsp; / &nbsp; THE EVENING COLLECTION</small><strong>Moon <i>Garden</i></strong><span>Pair a folded jacket with a full skirt. Try six papers inspired by hanbok in a garden of persimmons and lantern light.</span><b>Visit the garden &nbsp;→</b>';
+    garden.append(gardenPicture, story);
+    editable.append(intro, garden, featured);
     const pinboards = document.createElement('h2'); pinboards.className = 'pinboard-heading'; pinboards.textContent = 'Pinboard scenes';
     page.append(header, this.saved, editable, pinboards, grid, studies);
     this.dialog.append(page); parent.append(this.dialog);

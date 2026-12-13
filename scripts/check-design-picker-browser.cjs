@@ -20,9 +20,9 @@ fs.mkdirSync(out, { recursive: true });
    const open = page.getByRole('button', { name: 'Browse pieces', exact: true });
    await open.click();
    const dialog = page.getByRole('dialog', { name: 'Choose a piece to fold' });
-   await page.waitForFunction(() => document.querySelectorAll('.design-card svg').length === 28);
-   assert.equal(await dialog.locator('.design-card').count(), 28);
-   assert.equal(await dialog.locator('[data-design="blouse"] svg').count(), 1);
+   await page.waitForFunction(() => document.querySelectorAll('.design-card svg').length === 30);
+   assert.equal(await dialog.locator('.design-card').count(), 30);
+   for(const name of ['blouse','chima','jeogori']) assert.equal(await dialog.locator('[data-design="'+name+'"] svg').count(), 1);
    assert.equal(await dialog.locator('[data-design="umbrella"]').count(), 0, 'The experimental umbrella is scene/refold-only');
    assert.equal(await page.getByLabel('Garment design', {exact:true}).locator('option[value="umbrella"]').count(), 0);
    assert.deepEqual(await dialog.locator('.design-card').evaluateAll(cs => cs.slice(0,4).map(c => c.dataset.design)), ['kimono','coat-dress','gown','sensu']);
@@ -44,7 +44,7 @@ fs.mkdirSync(out, { recursive: true });
    await page.screenshot({ path: `${out}/workspace-${width}.png` });
   }
   assert.deepEqual(errors, []);
-  fs.writeFileSync(`${out}/results.json`, JSON.stringify({ browser: browser.version(), widths: [1280,390,320], previews:28, errors, passed:true }, null,2));
-  console.log('Design chooser passed: 28 previews, ordering, phone bounds, modal keys/focus, progress and URL preservation');
+  fs.writeFileSync(`${out}/results.json`, JSON.stringify({ browser: browser.version(), widths: [1280,390,320], previews:30, errors, passed:true }, null,2));
+  console.log('Design chooser passed: 30 previews, ordering, phone bounds, modal keys/focus, progress and URL preservation');
  } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode=1; });

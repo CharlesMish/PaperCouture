@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Moon Garden · Paper Couture</title>
+    <link rel="stylesheet" href="../plum-stage/style.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a id="back" href="../../index.html">← Paper studies</a
+        ><span>Paper Couture <i>/</i> The evening collection</span>
+      </header>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">HANBOK STUDY &nbsp; / &nbsp; TWO SQUARES</p>
+          <h1>Moon <i>Garden</i></h1>
+          <p>Choose a short jacket and a full skirt for a walk in the last light.</p>
+        </div>
+        <div class="comparison" role="group" aria-label="Compare the setting">
+          <button id="flat" aria-pressed="false">Flat arrangement</button
+          ><button id="stage" aria-pressed="true">Shallow stage</button>
+        </div>
+      </section>
+      <div class="workspace">
+        <div class="picture">
+          <div class="frame">
+            <canvas
+              id="garden"
+              width="1200"
+              height="900"
+              tabindex="0"
+              aria-label="Moon Garden. Drag her head to walk or a garment to change her outfit."
+              aria-describedby="instructions"
+            ></canvas
+            ><canvas id="flies" aria-hidden="true" width="1200" height="900"></canvas>
+          </div>
+          <p id="instructions">
+            Drag her by the head to walk. Drop the jacket or skirt by the stand to hang it. Choose a piece also
+            reaches paper behind the flowers.
+          </p>
+          <div class="foldways">
+            <a id="fold-jacket">Fold the jeogori ↗</a><a id="workshop">Fold the chima ↗</a
+            ><button id="light" aria-pressed="false">Fireflies</button>
+          </div>
+        </div>
+        <aside aria-label="Arrange Moon Garden">
+          <section class="looks">
+            <h2>Choose the papers</h2>
+            <div class="scope" role="group" aria-label="Which papers to change">
+              <button data-change="pair" aria-pressed="true">Both</button
+              ><button data-change="jeogori" aria-pressed="false">Jacket</button
+              ><button data-change="chima" aria-pressed="false">Skirt</button>
+            </div>
+            <div class="swatches">
+              <button id="silk0">Persimmon moon</button><button id="silk1">Jade pond</button
+              ><button id="silk2">Peach blossom</button>
+            </div>
+          </section>
+          <button id="hang-set" class="primary">Hang the outfit</button>
+          <div class="walk">
+            <button id="lantern">By the lantern</button><button id="moon">In moonlight</button>
+          </div>
+          <label for="selected">Choose a piece</label
+          ><select id="selected">
+            <option value="doll">Doll and her outfit</option>
+          </select>
+          <button id="dress" hidden>Put on</button>
+          <section id="garment-edit" hidden aria-label="Edit selected garment">
+            <label for="paper-size">Paper square (cm)</label>
+            <form id="resize">
+              <div class="size-row">
+                <button type="button" id="smaller" aria-label="Reduce paper square by 1 cm">−1</button
+                ><input id="paper-size" type="number" min="1" max="30" step="any" inputmode="decimal" /><button
+                  type="button"
+                  id="larger"
+                  aria-label="Increase paper square by 1 cm"
+                >
+                  +1
+                </button>
+              </div>
+              <button type="submit">Apply paper size</button>
+            </form>
+            <button id="refold">Paper, pattern &amp; Refold</button>
+            <p id="refold-note" class="small">
+              Try a new print at the folding table. Fold and return brings the same piece back here.
+            </p>
+          </section>
+          <div class="nudges" role="group" aria-label="Move the selected piece">
+            <button data-nudge="left" aria-label="Move left">←</button
+            ><button data-nudge="up" aria-label="Move up">↑</button
+            ><button data-nudge="down" aria-label="Move down">↓</button
+            ><button data-nudge="right" aria-label="Move right">→</button>
+          </div>
+          <p id="depth" class="small"></p>
+          <div class="actions">
+            <button id="undo" disabled>Undo</button><button id="reset">Restore opening</button>
+          </div>
+          <button id="photo">Photograph</button>
+          <p id="status" role="status" aria-live="polite"></p>
+          <details>
+            <summary>About these folds</summary>
+            <p>
+              The jeogori is the jacket and the chima is the skirt. Each is a new paper-doll interpretation folded
+              from one square. The contrasting trim and roundels take a cue from an ensemble in the Seok Juseon
+              Memorial Museum.
+            </p>
+            <p>
+              These folds have been simulated. For a first hand trial, try the skirt on a 15 cm square. A smaller
+              paper square makes a smaller garment. The workshop remembers your size.
+            </p>
+            <p>Fireflies are for the moving view. Photographs keep the still garden.</p>
+          </details>
+        </aside>
+      </div>
+      <footer>Paper Couture &nbsp; / &nbsp; Moon Garden</footer>
+    </main>
+  </body>
+</html>

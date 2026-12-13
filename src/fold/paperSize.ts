@@ -19,6 +19,8 @@ const recommended: Readonly<Record<string, number>> = {
   necktie: 7,
   'camp-shirt': 18,
   blouse: 21,
+  chima: 20.5,
+  jeogori: 21,
   'boot-left': 8,
   'boot-right': 8,
   zori: 8,

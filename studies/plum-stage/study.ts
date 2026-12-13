@@ -47,8 +47,8 @@ export interface StageScene {
   depthTravel(mode: Mode): number;
   /** Bound a proposed walk. `a.doll` is where she stands before this step. */
   walk(a: Arrangement, to: DollPlace, paper: PaperDoll): DollPlace;
-  /** Keep her standing legally after her outfit changes; returns a note if she moved. */
-  settle?(a: Arrangement, paper: PaperDoll): string | undefined;
+  /** Keep her standing legally after her outfit changes; returns a note if she moved. Only a completed garment drag supplies dropped, so snapping can leave keyboard nudges alone. */
+  settle?(a: Arrangement, paper: PaperDoll, dropped?: Part): string | undefined;
   /** Scenery and the doll in depth order. A scene may also set a loose piece
    * among its own layers (a garment hung behind furniture) by calling
    * `drawLoose`; pieces it does not place are drawn above it as usual. */
@@ -230,13 +230,13 @@ function mountScene(scene: StageScene) {
     }
     catch { storageAvailable = false; status.textContent += ' This arrangement could not be saved. An unreadable or newer save is left untouched; keep this tab open.'; }
   }
-  function commit(before: Arrangement, message: string) {
+  function commit(before: Arrangement, message: string, dropped?: Part) {
     if (scene.validate) {
       sync(); const problem = scene.validate(state, paper);
       if (problem) { state = before; draw(); describe(); status.textContent = problem; return; }
     }
     let note: string | undefined;
-    if (scene.settle) { sync(); note = scene.settle(state, paper); }
+    if (scene.settle) { sync(); note = scene.settle(state, paper, dropped); }
     if (JSON.stringify(before) !== JSON.stringify(state)) { history.push({ before }); if (history.length > 40) history.shift(); }
     status.textContent = note ? `${message} ${note}` : message; draw(); describe(); save();
   }
@@ -316,7 +316,7 @@ function mountScene(scene: StageScene) {
       : wore ? `${name} put on.`
       : rail && rail.part === done.part && nearRail(rail, state, paper) ? 'Back on the rail.'
       : `${name} laid down.`;
-    commit(done.before, message);
+    commit(done.before, message, done.part === 'doll' ? undefined : done.part);
   });
   canvas.addEventListener('pointercancel', cancelDrag);
   canvas.addEventListener('lostpointercapture', () => { if (drag) cancelDrag(); });

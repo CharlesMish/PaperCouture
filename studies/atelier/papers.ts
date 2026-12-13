@@ -1,5 +1,6 @@
 import type { BoardItem } from '../../src/board/model';
 import { PAPERS, type PaperDesign } from '../../src/papers';
+import { MOON_PAPERS } from '../moon-garden/papers';
 import { art } from './prints';
 
 const palette = [
@@ -70,7 +71,7 @@ export const atelierSamples = palette.map(([slug, name, key, reverse, scale]): P
   };
 });
 export function registerAtelierPapers() {
-  for (const sample of atelierSamples) if (!PAPERS.some((p) => p.id === sample.id)) PAPERS.push(sample);
+  for (const sample of [...atelierSamples,...MOON_PAPERS]) if (!PAPERS.some((p) => p.id === sample.id)) PAPERS.push(sample);
 }
 
 /** The same hand, hinge, material coordinates and stacking order. The

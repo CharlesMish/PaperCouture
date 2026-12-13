@@ -5,6 +5,6 @@ export default defineConfig({
   base: './',
   build: { target: 'es2020', chunkSizeWarningLimit: 900,
     rollupOptions: { input: ['index.html', 'experiments/bookmark/index.html', 'studies/index.html',
-      ...['bookshop', 'lookbook', 'fitting', 'pavilion', 'gate', 'rain', 'recital', 'plum-fit', 'plum-shoulder',
+      ...['moon-garden', 'bookshop', 'lookbook', 'fitting', 'pavilion', 'gate', 'rain', 'recital', 'plum-fit', 'plum-shoulder',
         'rain-blouse', 'rain-bottom', 'rain-diorama', 'tracks'].map(name => 'studies/' + name + '/index.html')] } },
 });

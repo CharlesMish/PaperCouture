@@ -59,7 +59,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') 
   return node;
 }
 function momentQuery(key: string) {
-  const id = { 'paper-couture:evening:1': 6, 'paper-couture:lantern:1': 4, 'paper-couture:plum-rail:1': 2 }[key];
+  const id = { 'paper-couture:moon-garden:1': 7, 'paper-couture:evening:1': 6, 'paper-couture:lantern:1': 4, 'paper-couture:plum-rail:1': 2 }[key];
   return id ? 'lighting=on&moment=' + id + '&' : '';
 }
 function link(text: string, path: string, cls = 'lb-link') {

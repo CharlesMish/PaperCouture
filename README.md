@@ -9,8 +9,10 @@ browser saves. No account, API key or backend is needed.
 
 [The print collection](docs/atelier/README.md) shows how to bring your own
 art into the workshop, try a piece under a coat and make a pair of photographs.
-Six playable cards lead into five settings, with separate daytime and evening
-visits to the bookshop. The pinboards follow the collection.
+Seven playable moments lead into six settings, with daytime and evening
+visits to the bookshop. In [Moon Garden](docs/moon-garden/README.md),
+fold the jeogori and chima, combine six papers and hang the outfit on the stand.
+The pinboards follow the collection.
 
 ![Paper Couture in five illustrated settings](docs/atelier/collection.webp)
 
