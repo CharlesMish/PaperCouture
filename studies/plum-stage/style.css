@@ -27,7 +27,7 @@ aside>*{min-width:0}
 aside select{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .invitation{font-size:14px;line-height:1.45;margin:0 0 15px}
 #garden{border-radius:2px;box-shadow:0 5px 18px #2c3e3020}
-.workspace button,.workspace select,.atelier-choose button,.comparison button{font-weight:400;font-size:14px;border-radius:4px;min-height:42px;line-height:1.35}
+.workspace button,.workspace select,.atelier-choose button,.comparison button{font-weight:400;font-size:14px;border-radius:4px;min-height:44px;line-height:1.35}
 .workspace button:not(.primary):not([aria-pressed=true]):not(#my-papers){color:#153d3a}
 .workspace .primary,.atelier-tools #my-papers,.comparison button[aria-pressed=true]{background:#1b4843;color:#fffef1;border-color:#1b4843}
 .workspace .primary:hover,.atelier-tools #my-papers:hover{background:#30655c}
