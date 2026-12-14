@@ -170,3 +170,7 @@
  .moon-invitation {grid-template-columns:1fr}
  .moon-invitation>span {padding:22px}
 }
+
+/* Fold a piece is the one making action in the header: fill it in the collection's deep green. */
+.scene-entrance .scene-fold-button { background: #1f4841; border-color: #1f4841; color: #fff8df; }
+.scene-entrance .scene-fold-button:hover { background: #2c5d55; border-color: #2c5d55; }
