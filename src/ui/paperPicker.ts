@@ -4,6 +4,7 @@ import { PaperDesign } from '../papers/types';
 // functions as the 3D textures; a folded-back corner shows each reverse.
 
 export interface PickerHandlers {
+  onPersonal?(): void;
   onSelect(id: string): void;
   onRotate(): void;
   onPosition(): void;
@@ -67,6 +68,11 @@ export class PaperPicker {
     this.position.addEventListener('click', h.onPosition);
     this.name.className = 'paper-name';
     this.name.setAttribute('aria-live', 'polite');
+    const prints = document.createElement('button');
+    prints.className = 'rotate my-papers'; prints.type = 'button';
+    prints.setAttribute('aria-label', 'My papers'); prints.title = 'My papers';
+    prints.innerHTML = '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 2H18V18H2Z M5 10H15 M10 5V15"/></svg><span>My papers</span>';
+    if (h.onPersonal) { prints.onclick = h.onPersonal; this.root.append(prints); }
     this.root.append(row, this.name, this.rotate, this.position);
     parent.append(this.root);
   }
@@ -87,6 +93,12 @@ export class PaperPicker {
     // after the name: a longer name takes height from the list
     const entry = this.buttons.get(current.id);
     if (entry) this.reveal(entry.btn);
+    else {
+      // A personal design lives in My papers. Keep the regular palette
+      // keyboard-accessible when none of its own swatches is selected.
+      const first = this.buttons.values().next().value;
+      if (first) first.btn.tabIndex = 0;
+    }
   }
 
   /**

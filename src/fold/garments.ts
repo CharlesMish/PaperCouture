@@ -13,6 +13,8 @@ import { buildOpenFrontCapelet, buildAnkleBoot } from './companionFolds';
 import { buildFramedBrooch } from './framedBrooch';
 import { buildNecktie } from './necktie';
 import { buildCampShirt } from './campShirt';
+import { buildJeogori } from './jeogori';
+import { buildChima } from './chima';
 import { buildBlouse } from './blouse';
 import { buildSwingCoat } from './swingCoat';
 import { buildFitFlare } from './fitFlare';
@@ -25,7 +27,7 @@ import { buildKimono, DEFAULT_KIMONO, kimonoAnchors } from './kimono';
 import { buildZori, DEFAULT_ZORI } from './zori';
 import { buildSensu, DEFAULT_SENSU } from './sensu';
 
-export type GarmentId = 'dress' | 'jacket' | 'skirt' | 'vest' | 'pleats' | 'apron' | 'clutch' | 'tunic' | 'tabard' | 'boat-top' | 'wrap-top' | 'hat' | 'capelet' | 'boot-left' | 'boot-right' | 'framed-brooch' | 'necktie' | 'camp-shirt' | 'blouse' | 'fit-flare' | 'swing-coat' | 'coat-dress' | 'gown' | 'kimono' | 'zori' | 'sensu' | 'mitten-left' | 'mitten-right' | 'umbrella';
+export type GarmentId = 'dress' | 'jacket' | 'skirt' | 'vest' | 'pleats' | 'apron' | 'clutch' | 'tunic' | 'tabard' | 'boat-top' | 'wrap-top' | 'hat' | 'capelet' | 'boot-left' | 'boot-right' | 'framed-brooch' | 'necktie' | 'camp-shirt' | 'blouse' | 'chima' | 'jeogori' | 'fit-flare' | 'swing-coat' | 'coat-dress' | 'gown' | 'kimono' | 'zori' | 'sensu' | 'mitten-left' | 'mitten-right' | 'umbrella';
 export type AttachmentPosition = 'neckline' | 'chest-left' | 'chest-right' | 'waist-left' | 'waist' | 'waist-right'
   // Positions the newer silhouettes add. Each names the accessories it accepts (`only`):
   // a collar, shoulder or clasp takes the pin; a hip takes the pin or the patch pocket.
@@ -52,7 +54,9 @@ export const GARMENTS: { id: GarmentId; name: string; experiment?: string }[] = 
   { id: 'swing-coat', name: 'Swing coat', experiment: 'One square · long front panels and folded facings over continuous lining, no through-opening or fastening' },
   { id: 'fit-flare', name: 'Fit-and-flare dress', experiment: 'One square · nipped waist from a pleat and hidden gussets folded in one rigid move; sleeveless, no armholes or neck opening' },
   { id: 'camp-shirt', name: 'Camp-collar shirt', experiment: 'One square · folded collar and cuffs on a flat shirt, no neck opening or locking tuck' },
-  { id: 'blouse', name: 'Short-sleeved blouse', experiment: 'One square · short sleeves from the panel corners, with wide edge strips folded behind and a plain band at the neck; no neck opening, armholes or lock. A fit study for the rain doll, awaiting a physical paper trial' },
+  { id: 'jeogori', name: 'Jeogori jacket', experiment: 'Moon Garden · One uncut square for a short jacket inspired by hanbok. A flat silhouette for a paper doll. Hand fold still to try.' },
+  { id: 'chima', name: 'Chima skirt', experiment: 'Moon Garden · A paper interpretation of a full skirt. Two returning pleats and a high band from one square. Hand fold still to try.' },
+  { id: 'blouse', name: 'Short-sleeved blouse', experiment: 'One square · short sleeves from the panel corners, with wide edge strips folded behind and a plain band at the neck; no neck opening, armholes or lock. A flat blouse for the rain doll. Match the neckline corners by eye before pressing the final crease.' },
   { id: 'necktie', name: 'Folded necktie', experiment: 'Small intact square · flat tie with a folded knot pleat; no neck loop and nothing is tied' },
   { id: 'capelet', name: 'Open-front capelet', experiment: 'One square · separate front panels over continuous lining, no through-opening or fastening' },
   { id: 'boot-left', name: 'Ankle boot · toe left', experiment: 'One square · flat boot silhouette; pin the other direction separately for a pair' },
@@ -82,6 +86,8 @@ export function buildGarment(id: GarmentId, selection: SilhouetteId | GarmentOpt
     case 'gown': return buildGown({ ...DEFAULT_GOWN, side: options.gownSide });
     case 'swing-coat': return buildSwingCoat();
     case 'camp-shirt': return buildCampShirt();
+    case 'jeogori': return buildJeogori();
+    case 'chima': return buildChima();
     case 'blouse': return buildBlouse();
     case 'fit-flare': return buildFitFlare();
     case 'necktie': return buildNecktie();

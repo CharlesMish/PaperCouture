@@ -51,7 +51,16 @@ fs.mkdirSync(out, { recursive: true });
     // the October integration adds four experimental papers and four curated classics.
     // The 2026-11 commission adds one experimental paper, Twice folded.
     // Keep every old raster, metadata and ordering assertion exact.
-    const added = ['asanoha', 'houndstooth', 'polka-dot', 'seigaiha', 'broken-twill', 'copper-fleck', 'crease-bloom', 'dusk-wash', 'marbled-endpaper', 'plum-seed', 'reed-study', 'riso-proof', 'sunray-pleats', 'twice-folded', 'kintsugi-celadon', 'sardine-run'].sort();
+    // Bookshop samples stay in My papers. Moon Garden sheets are also in the public palette.
+    const atelier = ['camellia', 'showers', 'ribbon', 'vessel', 'peacock', 'persimmon'].map(id => 'atelier-' + id);
+    const moon = ['ivory', 'persimmon', 'jade', 'midnight', 'shell', 'lilac'].map(id => 'moon-' + id);
+    assert.deepEqual(current.registry.slice(-12).map(p => p.id), [...atelier, ...moon]);
+    for (const id of atelier) assert.equal(current.registry.find(p => p.id === id).hidden, true, id);
+    for (const id of moon) {
+      const p = current.registry.find(p => p.id === id);
+      assert(!p.hidden && p.curation === 'experimental', id);
+    }
+    const added = [...atelier, ...moon, 'asanoha', 'houndstooth', 'polka-dot', 'seigaiha', 'broken-twill', 'copper-fleck', 'crease-bloom', 'dusk-wash', 'marbled-endpaper', 'plum-seed', 'reed-study', 'riso-proof', 'sunray-pleats', 'twice-folded', 'kintsugi-celadon', 'sardine-run'].sort();
     assert.deepEqual(current.registry.filter(p => !added.includes(p.id)), old.registry);
     assert.deepEqual(current.registry.filter(p => !old.registry.some(q => q.id === p.id)).map(p => p.id).sort(), added);
     assert.deepEqual(current.registry.find(p => p.id === 'sunray-pleats'), { id: 'sunray-pleats', name: 'Sunray pleats', hidden: false, curation: 'experimental' });

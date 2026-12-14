@@ -1,4 +1,5 @@
 import { captureScenery } from '../plum-stage/cutScenery';
+import { scenicPaper } from '../atmosphere';
 import { card, rect } from '../plum-stage/paperCards';
 import type { Arrangement, Point } from '../plum-stage/units';
 const cards = captureScenery(['snowfield', 'drift', 'young-tree', 'bare-tree']);
@@ -11,6 +12,7 @@ function image(ctx: CanvasRenderingContext2D, kind: string, r: Frame, shadow = f
 export function backdrop(ctx: CanvasRenderingContext2D, a: Arrangement) {
   rect(ctx, 0, 0, 1200, 900, '#cbd2cd');
   card(ctx, [[0, 670], [1200, 610], [1200, 900], [0, 900]], '#bbc7c2');
+  scenicPaper(ctx, 'tracksStage');
   image(ctx, 'young-tree', { x: 210, y: 410, w: 115, h: 285 }, a.mode === 'stage');
   image(ctx, 'bare-tree', { x: 820, y: 160, w: 225, h: 555 }, a.mode === 'stage');
   image(ctx, 'snowfield', { x: 160, y: 677, w: 945, h: 172 }, a.mode === 'stage');

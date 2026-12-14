@@ -1,5 +1,6 @@
 import { appLink } from '../app/links';
 import './sceneEntrance.css';
+import { studioNav } from '../../studies/atelier/entrance';
 import { MAIN_SCENES, type Scene } from '../scenes';
 
 const photographs: Record<string, string> = {
@@ -28,6 +29,7 @@ export class SceneEntrance {
 
   constructor(parent: HTMLElement, private handlers: {
     hasBoard(): boolean;
+    papers(applied: () => void): void;
     board(): void;
     scene(scene: Scene): void;
     fold(): void;
@@ -36,18 +38,24 @@ export class SceneEntrance {
     this.button.textContent = 'Scenes';
     this.button.onclick = () => this.open();
     this.dialog.className = 'scene-entrance';
-    this.dialog.setAttribute('aria-labelledby', 'scene-entrance-title');
-    this.title.id = 'scene-entrance-title';
+    this.dialog.setAttribute('aria-labelledby', 'editable-scenes-title');
+    this.title.id = 'editable-scenes-title';
     this.title.tabIndex = -1;
-    this.title.textContent = 'Choose a scene';
+    this.title.textContent = 'The print collection';
     const page = document.createElement('div'); page.className = 'scene-entrance-page';
     const header = document.createElement('header'); header.className = 'scene-entrance-header';
     const brand = document.createElement('span'); brand.className = 'scene-entrance-brand'; brand.textContent = 'Paper Couture';
     const fold = document.createElement('button'); fold.className = 'scene-fold-button'; fold.textContent = 'Fold a piece';
     fold.onclick = () => { this.close(); handlers.fold(); };
-    header.append(brand, fold);
+    const nav = studioNav();
+    const papers = document.createElement('button');
+    papers.type = 'button';
+    papers.textContent = 'My papers';
+    papers.onclick = () => handlers.papers(() => { this.close(); handlers.fold(); });
+    nav.prepend(papers);
+    header.append(brand, nav, fold);
     const intro = document.createElement('div'); intro.className = 'scene-entrance-intro';
-    const hint = document.createElement('p'); hint.textContent = 'Dress the dolls, change their papers, and make the scene your own.';
+    const hint = document.createElement('p'); hint.textContent = 'Seven moments in paper';
     intro.append(this.title, hint);
     this.saved.className = 'scene-saved-board';
     const savedWords = document.createElement('span'); savedWords.textContent = 'Your arrangement is saved on this device.';
@@ -75,26 +83,39 @@ export class SceneEntrance {
     studies.className = 'scene-studies-link'; studies.textContent = 'Paper studies';
     const editable = document.createElement('section'); editable.className = 'editable-scenes';
     editable.setAttribute('aria-labelledby', 'editable-scenes-title');
-    const heading = document.createElement('h2'); heading.id = 'editable-scenes-title'; heading.textContent = 'Editable dioramas';
-    const note = document.createElement('p'); note.textContent = 'Dress, refold and walk through a little paper world. Each scene keeps its own arrangement on this device.';
     const featured = document.createElement('div'); featured.className = 'scene-entrance-grid';
+
     const scenes = [
-      ['rain-diorama', 'A Little Rain', 'Try her skirt, open the umbrella and step toward the door.', new URL('../assets/studies/rain-bottom.webp', import.meta.url).href],
-      ['pavilion', 'The First Plum Blossom', 'Try her capelet and walk beneath the pavilion.', new URL('../assets/studies/plum-pavilion.webp', import.meta.url).href],
-      ['recital', 'Before the Recital', 'Choose her gown and coat; leave the spare on the bench or clip.', new URL('../assets/studies/recital-waiting-room.webp', import.meta.url).href],
-      ['tracks', 'First Tracks', 'Find her other mitten and follow the bootprints.', new URL('../assets/studies/first-tracks-stage.webp', import.meta.url).href],
+      ['bookshop', 'Rain at the Bookshop', 'Choose My papers to try your own print.', new URL('../assets/studies/bookshop.webp', import.meta.url).href],
+      ['pavilion', 'The First Plum Blossom', 'Lift the capelet from the pavilion rail.', new URL('../assets/studies/illustrated-pavilion.webp', import.meta.url).href],
+      ['recital', 'Before the Recital', 'Try the gown in the last of the sunlight.', new URL('../assets/studies/illustrated-recital.webp', import.meta.url).href],
+      ['rain-diorama', 'A Little Rain', 'Trade skirts under the lanterns.', new URL('../assets/studies/illustrated-rain-diorama.webp', import.meta.url).href],
+      ['tracks', 'First Tracks', 'Find her other mitten in the snow.', new URL('../assets/studies/illustrated-tracks.webp', import.meta.url).href],
+      ['bookshop', 'Back for the Cat', 'Return to the bookshop by lamplight.', new URL('../assets/studies/evening.webp', import.meta.url).href],
     ];
-    for (const [path, title, invitation, source] of scenes) {
-      const a = document.createElement('a'); a.className = 'diorama-card'; a.href = appLink(`studies/${path}/index.html`);
+    for (const [i, [path, title, invitation, source]] of scenes.entries()) {
+      const a = document.createElement('a'); a.className = 'diorama-card';
+      a.href = appLink(`studies/${path}/index.html?lighting=on&moment=${i + 1}`);
+      a.dataset.number = '0' + (i + 1);
+      if (!i) a.dataset.bookshop = '';
       const image = document.createElement('img'); image.src = source; image.alt = ''; image.width = 1200; image.height = 900;
       const words = document.createElement('span'); words.className = 'scene-card-words';
-      const label = document.createElement('strong'); label.className = 'scene-card-title'; label.textContent = title;
+      const label = document.createElement('strong'); label.className = 'scene-card-title'; label.textContent = title; label.dataset.number = a.dataset.number;
       const hint = document.createElement('span'); hint.className = 'scene-card-invitation'; hint.textContent = invitation;
       words.append(label, hint); a.append(image, words); featured.append(a);
     }
-    editable.append(heading, note, featured);
+    const garden = document.createElement('a');
+    garden.href = appLink('studies/moon-garden/index.html?moment=7');
+    garden.className = 'moon-invitation';
+    const gardenPicture = new Image(1200, 900);
+    gardenPicture.src = new URL('../assets/studies/moon-garden.webp', import.meta.url).href;
+    gardenPicture.alt = '';
+    const story = document.createElement('span');
+    story.innerHTML = '<small>07 &nbsp; / &nbsp; THE EVENING COLLECTION</small><strong>Moon <i>Garden</i></strong><span>Pair a folded jacket with a full skirt. Try six papers inspired by hanbok in a garden of persimmons and lantern light.</span><b>Visit the garden &nbsp;→</b>';
+    garden.append(gardenPicture, story);
+    editable.append(intro, garden, featured);
     const pinboards = document.createElement('h2'); pinboards.className = 'pinboard-heading'; pinboards.textContent = 'Pinboard scenes';
-    page.append(header, intro, this.saved, editable, pinboards, grid, studies);
+    page.append(header, this.saved, editable, pinboards, grid, studies);
     this.dialog.append(page); parent.append(this.dialog);
     this.dialog.addEventListener('cancel', () => handlers.fold());
   }

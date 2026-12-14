@@ -7,6 +7,15 @@ See [the editable-scenes milestone](docs/editable-scenes/README.md) for its
 compatibility comparison and validation. The app uses Three.js, TypeScript and Vite, with procedural papers and local
 browser saves. No account, API key or backend is needed.
 
+[The print collection](docs/atelier/README.md) shows how to bring your own
+art into the workshop, try a piece under a coat and make a pair of photographs.
+Seven playable moments lead into six settings, with daytime and evening
+visits to the bookshop. In [Moon Garden](docs/moon-garden/README.md),
+fold the jeogori and chima, combine six papers and hang the outfit on the stand.
+The pinboards follow the collection.
+
+![Paper Couture in five illustrated settings](docs/atelier/collection.webp)
+
 ## Run locally
 
 Use Node.js 24 in this folder:
@@ -22,10 +31,15 @@ checkout uses the commands above.
 
 ## Play
 
-- **Editable dioramas** leads with A Little Rain, the Plum pavilion, Before the
+- Open **Rain at the Bookshop** and try **My papers** on the wrap skirt.
+  Switch to Lamplight, walk to the shop and save a look. **Fitting room**
+  compares four tops with outerwear. **Lookbook** collects photographs
+  and lets you restore an earlier outfit.
+- The other **editable dioramas** are A Little Rain, the Plum pavilion, Before the
   Recital's waiting room and First Tracks. Each has the same piece selector,
-  paper/size/Refold controls, Undo and Photograph, and keeps its own save. Rain
-  opens in the tucked blouse and wrap skirt; First Tracks keeps its original outfit.
+  paper/size/Refold controls, Undo and Photograph, and keeps its own save. Lantern
+  Lane opens in the pleated skirt with a wrap on the rail. The original Rain
+  study keeps its tucked blouse and wrap skirt.
 - Start with **Fish Market Saturday**, **Before the Recital**, **The First Plum
   Blossom**, **At the Print Fair** or **First Tracks**. Each offers a first action
   and room to rearrange. **Continue my board** resumes a saved arrangement;
@@ -43,7 +57,8 @@ checkout uses the commands above.
   the composition. Boards are stored in the current browser; they are not an
   account shared across devices.
 - **Paper studies** opens A Little Rain and the Bookmark doll separately from
-  the main scenes. Their digital constructions still await physical trials.
+  the main scenes. The [short-sleeved blouse](docs/blouse/NOTES.md) has had
+  a first hand fold and is available in **Browse pieces**.
 
 See the illustrated [doll workshop](docs/doll-workshop/README.md) for dressing,
 fit, Refold, scene invitations and study limitations. The

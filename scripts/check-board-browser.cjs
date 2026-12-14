@@ -31,7 +31,7 @@ const key = 'paper-couture.pinboard.v1';
   assert.deepEqual(top.snapshot.geometries[0].position,actual.positions);assert.deepEqual(top.snapshot.geometries[0].uv,actual.uv);
   await nudge('Move up',7);await btn('Return to folding').click();await settle();
   await page.getByLabel('Garment design').selectOption('skirt');await settle();
-  await page.getByRole('radio',{name:'Plum scatter',exact:true}).click();await page.locator('.rotate').first().click();
+  await page.getByRole('radio',{name:'Plum scatter',exact:true}).click();await page.getByRole('button',{name:/^Turn paper \(now /}).click();
   await open();assert.deepEqual((await board()).items[0].snapshot,top.snapshot);assert(await btn('Pin current piece').isDisabled());await btn('Return to folding').click();
   await finish();await fold();await btn('Pinboard').click();await btn('Pin current piece').click();
   assert.equal((await board()).items.length,2);await nudge('Move down',5);await nudge('Move left',2);

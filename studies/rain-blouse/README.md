@@ -128,9 +128,9 @@ device was used and nothing was folded in paper.
   shirt aside before putting the blouse on.
 - **Beside her.** With everything laid out, pieces beside her can overlap.
   Choose a piece reaches each one.
-- **Paper.** The blouse awaits a paper trial. The
-  [design notes](../../docs/blouse/NOTES.md#paper-trial) say what to fold and
-  what to look for.
+- **Paper.** The first trial is recorded in the
+  [design notes](../../docs/blouse/NOTES.md#paper-trial). The same blouse
+  is now available in **Fold a piece**.
 
 ## Further ideas, not in this pass
 
@@ -139,5 +139,4 @@ device was used and nothing was folded in paper.
 - Sleeve ends in the reverse colour.
 - A hem as wide as the waistband.
 - Centring the skirt's waistband in the rain scenes themselves.
-- Listing the blouse under **Fold a piece**, with reviewed accessory
-  positions, after the paper trial.
+- Review accessory positions on the blouse.

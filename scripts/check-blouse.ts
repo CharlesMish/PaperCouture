@@ -40,8 +40,8 @@ assert.deepEqual(completePattern({ design: 'blouse' }), { design: 'blouse' });
 assert(validFoldChoices('blouse', { design: 'blouse' }));
 assert(!validFoldChoices('blouse', { design: 'blouse', shoulder: 'deeper' }), 'Another design\'s choice is not a blouse recipe');
 assert.deepEqual(attachmentAnchors('blouse', 1, -.06), [], 'No reviewed accessory positions yet');
-// A fit study folded through its scene and Refold; not listed in the general chooser.
-assert(!BROWSE_GARMENTS.some(g => g.id === 'blouse'));
+// The first paper trial is complete. The same construction is in Browse pieces and Refold.
+assert(BROWSE_GARMENTS.some(g => g.id === 'blouse'));
 // The study's parametric builder and this design fold the same paper.
 assert.equal(shape(tl.states.at(-1)!), shape(buildTimeline(buildStudyBlouse(RAIN_BLOUSE).ops).states.at(-1)!), 'The design is the selected study construction');
 

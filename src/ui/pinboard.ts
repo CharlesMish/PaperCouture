@@ -3,6 +3,8 @@ import { pieceTiltLimit } from '../board/model';
 import { openRefoldTable, refoldName } from './refoldTable';
 import * as THREE from 'three';
 import { PAPERS } from '../papers';
+import { dressWithPaper } from '../../studies/atelier/papers';
+import { openPersonalPaper } from './personalPaper';
 import { rotationCheckPaper } from '../papers/rotationCheck';
 import { BACKGROUNDS, Background, BoardAppearance, BoardItem, RefoldPattern, BoardState, BoardStore, copyBoard, defaultAppearance, emptyBoard, FIGURE_ARM_LIMIT, FIGURE_HAIR, FIGURE_HEAD_LIMIT, FigureHair, FigureLook, GuideId, GuideTransform, isArrangement, MAX_PIECES, MAX_SCENERY, SCENERY_KINDS, SceneryKind, visibleSurface } from '../board/model';
 import { FRONT_SCENERY, SCENERY_NAMES, SCENERY_SHAPES, SCENERY_WORDS } from '../board/scenery';
@@ -78,7 +80,7 @@ export class Pinboard {
   private photo: HTMLButtonElement;
   private photoSave: HTMLButtonElement;
   private state: BoardState = emptyBoard();
-  private store = new BoardStore(() => localStorage, [...PAPERS.map(p => p.id), rotationCheckPaper.id]);
+  private store = new BoardStore(() => localStorage, () => [...PAPERS.map(p => p.id), rotationCheckPaper.id]);
   private groups = new Map<string, THREE.Group>();
   private history: BoardState[] = [];
   private title = document.createElement('h2');
@@ -97,6 +99,7 @@ export class Pinboard {
   private fitPaperForm = document.createElement('form');
   private savedSize = document.createElement('p');
   private refold: HTMLButtonElement;
+  private myPapers: HTMLButtonElement;
   private matchPairInput = document.createElement('input');
   private matchPairLabel = document.createElement('label');
   private pairNote = document.createElement('p');
@@ -236,6 +239,26 @@ export class Pinboard {
       });
       this.status.textContent = matched ? 'Pair matched to the selected piece. Paper, print placement and size change together; each piece moves and turns separately.' : 'Matching off. Each piece can be changed separately.';
     };
+    this.myPapers = this.button('My papers', () => {
+      const item = this.selected();
+      if (!item?.foldRecipe) return;
+      this.cancelSceneLoad();
+      openPersonalPaper({
+        item, design: item.foldRecipe.design, sideCm: item.paperSize?.sideCm, title: item.title,
+        paperId: item.snapshot.materials.find(m => m.paper?.side === 'front')?.paper?.id,
+        apply: design => {
+          const next = dressWithPaper(item,design), partner = matchedPartner(this.state,item);
+          const replacement = partner && matchPair(next,partner);
+          if (partner && (!replacement || !this.replacementFits(partner,replacement.snapshot,new THREE.Vector3())))
+            throw new Error('Move the matching piece away from the board edge first.');
+          this.mutate(() => {
+            if (partner && replacement) Object.assign(partner,replacement);
+            Object.assign(item,next);
+          });
+          this.status.textContent = 'New paper applied. Undo restores the previous paper.';
+        },
+      });
+    });
     this.refold = this.button('Refold', () => {
       const item = this.selected();
       const pattern = item?.foldRecipe;
@@ -470,7 +493,7 @@ export class Pinboard {
     this.sceneryPanel.addEventListener('toggle', () => { this.refresh(); this.render(); });
     finishBody.append(this.sceneryPanel);
     finish.append(summary, finishBody);
-    tools.append(this.sceneAsk, this.tryLayer, this.umbrellaToggle, this.refold, this.matchPairLabel, this.pairNote, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
+    tools.append(this.sceneAsk, this.tryLayer, this.umbrellaToggle, this.refold, this.myPapers, this.matchPairLabel, this.pairNote, sourceLabel, sizeLabel, this.sizeNote, this.add, scenes, workshop, finish, formatLabel, selectionLabel, this.savedSize, this.fitPaperForm, bg, angle, nudges, edits, this.undo, this.download, back, this.note, this.storageStatus, this.retry, this.status);
     const photoBar = document.createElement('div'); photoBar.className = 'board-photo-bar';
     this.photoSave = this.button('Save photograph', () => { void this.exportPNG(); }); this.photoSave.classList.add('btn-primary');
     photoBar.append(this.button('Back to arranging', () => this.setPhotoMode(false)), this.photoSave);
@@ -910,7 +933,7 @@ export class Pinboard {
     this.matchPairInput.checked = !!saved?.pair?.matched && !!partner?.pair?.matched;
     this.pairNote.textContent = partner ? `With ${partner.title}. Matches paper, print placement and size. Move and tilt each piece separately.` : '';
     const pattern = saved?.foldRecipe;
-    this.refold.hidden = !pattern;
+    this.refold.hidden = this.myPapers.hidden = !pattern;
     if (pattern) this.refold.textContent = `Refold this ${refoldName(pattern.design)}`;
     const umbrella = this.chosenUmbrella();
     this.umbrellaToggle.hidden = !umbrella;

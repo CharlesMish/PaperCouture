@@ -199,12 +199,12 @@ export function isArrangement(s: BoardState): boolean {
 export class BoardStore {
   private last: string | null = null;
   private blocked = false;
-  constructor(private storage: () => Pick<Storage, 'getItem' | 'setItem'>, private paperIds: readonly string[]) {}
+  constructor(private storage: () => Pick<Storage, 'getItem' | 'setItem'>, private paperIds: readonly string[] | (() => readonly string[])) {}
   /** Read a board from text under the same rules as the saved one. Nothing is stored. */
-  parse(text: string): BoardState { return parseBoard(text, this.paperIds); }
+  parse(text: string): BoardState { return parseBoard(text, typeof this.paperIds === 'function' ? this.paperIds() : this.paperIds); }
   load(): BoardState {
     this.last = this.storage().getItem(BOARD_KEY);
-    try { return this.last === null ? emptyBoard() : parseBoard(this.last, this.paperIds); }
+    try { return this.last === null ? emptyBoard() : this.parse(this.last); }
     catch (error) { this.blocked = true; throw error; }
   }
   save(state: BoardState): void {
@@ -213,7 +213,7 @@ export class BoardStore {
     if (storage.getItem(BOARD_KEY) !== this.last) throw new Error('The saved board changed in another tab. It has not been replaced.');
     const next = JSON.stringify(state);
     if (next.length > MAX_SAVE_LENGTH) throw new Error('Board exceeds the local save limit.');
-    parseBoard(next, this.paperIds);
+    this.parse(next);
     storage.setItem(BOARD_KEY, next); // Atomic: a quota failure leaves the previous record intact.
     this.last = next;
   }

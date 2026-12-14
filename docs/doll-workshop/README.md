@@ -7,7 +7,7 @@ pinboards and comparison studies keep their URLs and saves.
 
 ## Choose a scene
 
-A fresh visit opens five photographed scenes with one invitation each. **Continue my board** resumes a saved arrangement. **Fold a piece** opens the folding table; explicit garment and refold links still go directly there. The whole chooser page scrolls on a phone. Choosing a different scene asks before replacing an arrangement and creates one Undo step.
+A fresh visit opens [the print collection](../atelier/README.md) with six playable cards. The five pinboards follow the cards. **Continue my board** resumes a saved arrangement. **Fold a piece** opens the folding table; explicit garment and refold links still go directly there. The whole chooser page scrolls on a phone. Choosing a different pinboard asks before replacing an arrangement and creates one Undo step.
 
 ![Earlier six-scene entrance; A Little Rain now lives in Paper studies](scene-entrance.jpg)
 
@@ -269,8 +269,9 @@ below its sleeves, above the elbow, and the umbrella stays in her hand.
 - **Restore opening** returns to the original outfit. The study saves
   separately; the rain doorway study and the rain scenes are unchanged.
 
-The blouse has been checked in the folding simulation and in a desktop browser
-only. It awaits a trial in real paper. See the
+The blouse is now available through **Fold a piece**. A first real fold
+confirmed the short sleeves and identified the neckline as the tricky step.
+See the
 [study notes](../../studies/rain-blouse/README.md) and the
 [design notes and paper-trial instructions](../blouse/NOTES.md).
 

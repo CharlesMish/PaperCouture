@@ -1,4 +1,5 @@
 import { H, W, type Mode } from './model';
+import { scenicPaper } from '../atmosphere';
 import { card, ellipse, grain, rect, type XY } from '../plum-stage/paperCards';
 export { contact } from '../plum-stage/paperCards';
 
@@ -8,6 +9,7 @@ export { contact } from '../plum-stage/paperCards';
 export function backdrop(ctx: CanvasRenderingContext2D, mode: Mode) {
   ctx.fillStyle = '#e9e6db'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle = ctx.createPattern(grain,'repeat')!; ctx.fillRect(0,0,W,H);
+  scenicPaper(ctx, 'pavilionStudy');
   // A broad empty backdrop preserves the paper outfit's small print.
   card(ctx, [[38,663],[124,619],[221,633],[343,607],[490,627],[631,602],[793,630],[888,658],[931,757],[903,844],[96,850],[41,789]], '#b8beaa');
   card(ctx, [[63,711],[214,666],[404,653],[655,650],[846,697],[900,786],[833,833],[285,846],[82,817]], '#d3d2bf', mode === 'stage' ? 2 : 0);

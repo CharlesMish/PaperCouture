@@ -121,7 +121,7 @@ const out = process.env.OUT_DIR || '/tmp/rain-blouse-check'; fs.mkdirSync(out, {
     const returned = async () => { await button('Fold and return').click(); await page.locator('.refold-table').waitFor({ state: 'detached' }); };
     await choose('blouse'); const before = await state();
     await refold('Refold this short-sleeved blouse');
-    assert.equal(await table.getByLabel('Garment design', { exact: true }).evaluate(s => s.selectedOptions[0].textContent), 'Short-sleeved blouse study');
+    assert.equal(await table.getByLabel('Garment design', { exact: true }).evaluate(s => s.selectedOptions[0].textContent), 'Short-sleeved blouse');
     assert.equal(await page.locator('.refold-table iframe').evaluate(f => new URL(f.src).searchParams.get('design')), 'blouse');
     assert.equal(await page.locator('.refold-table iframe').evaluate(f => f.contentWindow.paperCouture.controller.count), 10, 'its own ten folding steps');
     // Cancel discards a paper change.
@@ -224,13 +224,13 @@ const out = process.env.OUT_DIR || '/tmp/rain-blouse-check'; fs.mkdirSync(out, {
     }
     await page.setViewportSize({ width: 1440, height: 1100 });
 
-    // The folding table folds the blouse as its own design from a link; the general chooser does not list it.
+    // The folding table folds the blouse as its own design from a link; the general chooser also lists it.
     await page.goto(new URL('index.html?design=blouse&paper=slate-grain&step=0', base).href); await page.waitForFunction(() => window.paperCouture && !paperCouture.controller.moving);
     assert.equal(await page.evaluate(() => paperCouture.controller.count), 10);
-    assert.equal(await page.getByLabel('Garment design', { exact: true }).evaluate(s => `${s.value}|${s.selectedOptions[0].textContent}`), 'blouse|Short-sleeved blouse study');
+    assert.equal(await page.getByLabel('Garment design', { exact: true }).evaluate(s => `${s.value}|${s.selectedOptions[0].textContent}`), 'blouse|Short-sleeved blouse');
     assert.equal(await page.getByLabel('Garment design', { exact: true }).locator('option[value="camp-shirt"]').count(), 1);
     await page.goto(new URL('index.html?design=camp-shirt&paper=slate-grain&step=0', base).href); await page.waitForFunction(() => window.paperCouture && !paperCouture.controller.moving);
-    assert.equal(await page.evaluate(() => paperCouture.controller.count), 14); assert.equal(await page.getByLabel('Garment design', { exact: true }).locator('option[value="blouse"]').count(), 0, 'not offered in the general Design menu');
+    assert.equal(await page.evaluate(() => paperCouture.controller.count), 14); assert.equal(await page.getByLabel('Garment design', { exact: true }).locator('option[value="blouse"]').count(), 1, "offered in the general Design menu");
 
     assert.deepEqual(await page.evaluate(keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), Object.keys(others)), others, 'other saves untouched');
     assert.deepEqual(errors, []);

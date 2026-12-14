@@ -5,7 +5,7 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:5637';
 const out = process.env.CAPTURE_DIR || '.design-picker-qa';
 fs.mkdirSync(out, { recursive: true });
 (async () => {
- const browser = await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
  try {
   const context = await browser.newContext({ reducedMotion: 'reduce', hasTouch: true });
   const page = await context.newPage(); page.setDefaultTimeout(30000);
@@ -20,8 +20,9 @@ fs.mkdirSync(out, { recursive: true });
    const open = page.getByRole('button', { name: 'Browse pieces', exact: true });
    await open.click();
    const dialog = page.getByRole('dialog', { name: 'Choose a piece to fold' });
-   await page.waitForFunction(() => document.querySelectorAll('.design-card svg').length === 27);
-   assert.equal(await dialog.locator('.design-card').count(), 27);
+   await page.waitForFunction(() => document.querySelectorAll('.design-card svg').length === 30);
+   assert.equal(await dialog.locator('.design-card').count(), 30);
+   for(const name of ['blouse','chima','jeogori']) assert.equal(await dialog.locator('[data-design="'+name+'"] svg').count(), 1);
    assert.equal(await dialog.locator('[data-design="umbrella"]').count(), 0, 'The experimental umbrella is scene/refold-only');
    assert.equal(await page.getByLabel('Garment design', {exact:true}).locator('option[value="umbrella"]').count(), 0);
    assert.deepEqual(await dialog.locator('.design-card').evaluateAll(cs => cs.slice(0,4).map(c => c.dataset.design)), ['kimono','coat-dress','gown','sensu']);
@@ -43,7 +44,7 @@ fs.mkdirSync(out, { recursive: true });
    await page.screenshot({ path: `${out}/workspace-${width}.png` });
   }
   assert.deepEqual(errors, []);
-  fs.writeFileSync(`${out}/results.json`, JSON.stringify({ browser: browser.version(), widths: [1280,390,320], previews:27, errors, passed:true }, null,2));
-  console.log('Design chooser passed: 27 previews, ordering, phone bounds, modal keys/focus, progress and URL preservation');
+  fs.writeFileSync(`${out}/results.json`, JSON.stringify({ browser: browser.version(), widths: [1280,390,320], previews:30, errors, passed:true }, null,2));
+  console.log('Design chooser passed: 30 previews, ordering, phone bounds, modal keys/focus, progress and URL preservation');
  } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode=1; });

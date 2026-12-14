@@ -17,7 +17,7 @@ const out = process.env.OUT_DIR || '/tmp/editable-scenes-check'; fs.mkdirSync(ou
  const others={'paper-couture.pinboard.v1':'workshop-kept','paper-couture:pavilion-study:1':'plum-kept','paper-couture:rain-doorway-stage:1':'rain-kept','paper-couture:recital-room-study:1':'recital-kept'};
  await page.goto(new URL('index.html',base).href);
  await page.locator('.editable-scenes').waitFor();
- assert.equal(await page.locator('.diorama-card').count(),4);assert.equal(await page.locator('.scene-card').count(),5);
+ assert.equal(await page.locator('.diorama-card').count(),6);assert.equal(await page.locator('.scene-card').count(),5);
  await page.evaluate(o=>Object.entries(o).forEach(([k,v])=>localStorage.setItem(k,v)),others);
  await page.locator('.diorama-card').filter({hasText:'First Tracks'}).click();await ready();
  const initial=await state();assert(!initial.worn.rightMitten);const feet=await inspect();assert(Math.abs(feet.paintedBottom-feet.ground)<1,'painted boot soles touch the snow');await photo('tracks-opening');
@@ -45,7 +45,8 @@ const out = process.env.OUT_DIR || '/tmp/editable-scenes-check'; fs.mkdirSync(ou
  await choose('rightMitten');await button('Put on').click();assert((await state()).worn.rightMitten);
  await choose('coat');await button('Lay beside her').click();assert(!(await state()).worn.coat);await photo('tracks-coat-aside');await button('Put on').click();
  // Both scenes return to the same scene collection without overwriting other saves.
- await page.getByRole('link',{name:'← Paper studies',exact:true}).click();
+ await page.getByRole('link',{name:'← Print collection',exact:true}).click();
+ await page.locator('.scene-studies-link').click();
  await page.getByRole('region',{name:'Editable dioramas'}).getByRole('link').filter({hasText:'A Little Rain'}).click();hook='rainDiorama';await ready();
  const rain=await state(),j=(await inspect()).junction;assert(rain.worn.over&&!rain.worn.under);assert.equal(j.bottom,'skirt');assert(j.over);assert.equal(j.visible.cardBetween,0);await photo('rain-opening');
  await button('Open umbrella').click();await button('Approach the doorway').click();assert((await inspect()).gripFromHandPx<.01);await photo('rain-approach');

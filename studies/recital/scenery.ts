@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { scenicPaper } from '../atmosphere';
 import backgroundSvg from './open-waiting/open-background.svg?raw';
 import foregroundSvg from './open-waiting/open-foreground.svg?raw';
 import { makeScenery, SCENERY_SHAPES } from '../../src/board/scenery';
@@ -75,6 +76,7 @@ export const ticketPlace = () => ({ x: ticket!.x, y: ticket!.y, w: ticket!.w, h:
 export function room(ctx: CanvasRenderingContext2D, mode: Mode) {
   ctx.fillStyle = '#efebe0'; ctx.fillRect(0, 0, W, H);
   ctx.drawImage(layers.get(`wall-${mode}`)!.picture, 0, 0);
+  scenicPaper(ctx, 'recitalStudy');
   const t = ticket!; ctx.save();
   ctx.shadowColor = 'rgba(40,36,28,.18)'; ctx.shadowBlur = 3; ctx.shadowOffsetX = 1.5; ctx.shadowOffsetY = 2;
   ctx.drawImage(t.image, t.x, t.y, t.w, t.h); ctx.restore();
@@ -117,5 +119,15 @@ const maskAt = (mask: Uint8ClampedArray, x: number, y: number) => {
 };
 
 /** Seat, front legs and the wall return. */
-export function front(ctx: CanvasRenderingContext2D, mode: Mode) { ctx.drawImage(layers.get(`front-${mode}`)!.picture, 0, 0); }
+export function front(ctx: CanvasRenderingContext2D, mode: Mode) {
+  ctx.drawImage(layers.get(`front-${mode}`)!.picture, 0, 0);
+  // In the golden-hour setting the curtain wraps the side return. Restrict
+  // this finish to the kit's return, inside its 6 mm outer margin. Its
+  // silhouette and hit mask stay exactly those of the original room.
+  const { returnL, X, Y } = screen(nook);
+  ctx.save(); ctx.beginPath();
+  ctx.rect(returnL, Y(6), X(nook.width - 6) - returnL, GROUND_Y - Y(6)); ctx.clip();
+  scenicPaper(ctx, 'recitalStudy');
+  ctx.restore();
+}
 export const frontAt = (x: number, y: number, mode: Mode) => maskAt(layers.get(`front-${mode}`)!.mask!, x, y);
