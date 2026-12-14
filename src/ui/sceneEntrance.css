@@ -170,3 +170,19 @@
  .moon-invitation {grid-template-columns:1fr}
  .moon-invitation>span {padding:22px}
 }
+
+/* A turned-down corner on the Moon Garden invitation: the feature card reads as a sheet of paper. */
+.moon-invitation { position: relative; }
+.moon-invitation::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(225deg, #f5f1e7 0 50%, #e2d6bd 50% 100%);
+  box-shadow: -2px 2px 5px #0c201f40;
+  border-bottom-left-radius: 3px;
+  pointer-events: none;
+}
+@media(max-width:720px){ .moon-invitation::after { width: 26px; height: 26px; } }
